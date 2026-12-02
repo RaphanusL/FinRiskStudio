@@ -155,7 +155,9 @@ class LLMClient:
                 reply.data = arguments.model_dump(exclude={"answer"}, exclude_unset=True)
                 return reply
             elif strategy == "delimiter":
-                lines = reply.text.splitlines()
+                lines = reply.text.rstrip(" \t\r\n").splitlines()
+                if len(lines) >= 3 and lines[-1].strip(" \t") == MARKER:
+                    lines = lines[:-1]
                 if lines.count(MARKER) != 1:
                     raise ValueError("missing or duplicate separator")
                 at = lines.index(MARKER)

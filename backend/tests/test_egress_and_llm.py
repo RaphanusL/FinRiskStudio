@@ -131,9 +131,14 @@ def test_strict_candidate_can_enter_pending_queue():
     ("```json\n", "\n```\n<<<END>>>", True),
     ("", "\r\n<<<END_PROPOSALS>>>\r\n", True),
     ("", "\n<<</PROPOSALS>>>", True),
+    ("", "\n" + MARKER, True),
+    ("```json\n", "\n```\n" + MARKER + "\r\n", True),
     ("", "<<<END>>>", False),
+    ("", MARKER, False),
     ("", "\n<<<UNKNOWN>>>", False),
     ("", "\n<<<END>>>\n乱码", False),
+    ("", "\n" + MARKER + "\n乱码", False),
+    ("", "\n" + MARKER + "\n" + MARKER, False),
     ("```json\n", "\n```\n乱码\n<<<END>>>", False),
 ])
 def test_delimiter_closing_line(prefix, suffix, valid):
