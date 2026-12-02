@@ -81,10 +81,15 @@ class LLMClient:
         self.transport = transport
 
     def chat(self, messages, *, strategy="plain", provenance=None, sensitivity="public",
-             evidence=(), workspace_zone="standard", session_id=None):
+             evidence=(), workspace_zone="standard", session_id=None, workspace_id=None):
 
         if strategy not in {"plain", "delimiter", "tool", "two_step"}:
             raise ValueError("未知输出策略")
+        if session_id:
+            session = self.gate.db.execute("SELECT workspace_id FROM sessions WHERE id=?", (session_id,)).fetchone()
+            if session is None or (workspace_id is not None and workspace_id != session[0]):
+                raise ValueError("会话与工作区不匹配")
+            workspace_id = session[0]
         reply = Reply()
         raw_answer = ""
         base = self.settings.endpoint.rstrip("/")
@@ -102,7 +107,7 @@ class LLMClient:
             payload = dict(model=self.settings.model, messages=turns, temperature=0, **extra)
             codes = self.gate.inspect(base, payload, provenance=provenance, sensitivity=sensitivity,
                                       evidence=evidence, workspace_zone=workspace_zone,
-                                      blacklist=self.settings.blacklist)
+                                      blacklist=self.settings.blacklist, workspace_id=workspace_id)
             if codes:
                 raise PermissionError("blocked:" + ",".join(codes))
             reply.calls += 1

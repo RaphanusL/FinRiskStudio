@@ -1,0 +1,63 @@
+{
+  "B03": {
+    "dependency_scan": {
+      "if_entity_affected": "Bank-U",
+      "findings": [
+        {
+          "corridor_id": "rail/COR-A",
+          "flow_id": "rail-flow/COR-A",
+          "impact": "indirect",
+          "reason": "upstream_correspondent_entity_id"
+        },
+        {
+          "corridor_id": "rail/COR-B",
+          "flow_id": "rail-flow/COR-B",
+          "impact": "indirect",
+          "reason": "upstream_correspondent_entity_id"
+        },
+        {
+          "corridor_id": "rail/COR-C",
+          "flow_id": "rail-flow/COR-C",
+          "impact": "needs_verification",
+          "reason": "missing_via_account"
+        }
+      ]
+    },
+    "controls": []
+  },
+  "B04": {
+    "controls": [
+      {
+        "id": "CTRL-UBO-01",
+        "name": "UBO 穿透核查",
+        "scope_desc": "COR-A 电子出口；COR-B 香港本地 DPMS A 类珠宝商，纯对公银行转账",
+        "implementation_status": "operational",
+        "verification_conclusion": "evidence_expired",
+        "last_verified_at": "2026-04-02",
+        "review_due_date": null,
+        "links": [
+          {
+            "corridor_id": "COR-A",
+            "entity_id": null
+          },
+          {
+            "corridor_id": "COR-B",
+            "entity_id": null
+          }
+        ]
+      }
+    ],
+    "control_impacts": [
+      {
+        "control_id": "CTRL-UBO-01",
+        "corridor_id": "COR-A",
+        "conclusion": "evidence_expired"
+      },
+      {
+        "control_id": "CTRL-UBO-01",
+        "corridor_id": "COR-B",
+        "conclusion": "evidence_expired"
+      }
+    ]
+  }
+}

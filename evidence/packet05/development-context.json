@@ -1,0 +1,104 @@
+[
+  {
+    "case": "B01",
+    "revealed": null,
+    "date": "2026-12-02",
+    "cards": [
+      "CN-F4-AML-LAW-2025",
+      "CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION",
+      "CN-F3-DUAL-USE-EXPORT",
+      "CN-SPP-SAFE-NETTING-01"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B02",
+    "revealed": null,
+    "date": "2026-12-02",
+    "cards": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B03",
+    "revealed": null,
+    "date": "2026-12-02",
+    "cards": [
+      "RAIL-F6-DERISKING-AND-OFAC"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B04",
+    "revealed": null,
+    "date": "2026-12-02",
+    "cards": [
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-P0-DPMS-UNREGISTERED-CASH-120K",
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B05",
+    "revealed": null,
+    "date": "2026-12-02",
+    "cards": [
+      "TAX-CN-EXPORT-REFUND-2026",
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-TAX-MAIDAN-2025-01"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B06",
+    "revealed": null,
+    "date": "2026-12-02",
+    "cards": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-MSO-2026-002",
+      "HK-P0-WIRE-STRIPPING-AND-TIPPING-OFF",
+      "CN-F5-DATA-CROSSBORDER-AND-DSL36"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B02",
+    "revealed": "H1",
+    "date": "2026-12-02",
+    "cards": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "HK-F3-TID-STRATEGIC-CONTROL",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "HK-TID-STRATEGIC-TRANSHIP-01"
+    ],
+    "later_excluded": []
+  },
+  {
+    "case": "B05",
+    "revealed": "H1",
+    "date": "2025-10-15",
+    "cards": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-F4-AML-LAW-2025",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG"
+    ],
+    "later_excluded": [
+      {
+        "id": "TAX-CN-EXPORT-REFUND-2026",
+        "title": "大陆出口退税三流一致性与境外扣费差额举证（国家税务总局公告 2026 年第 5 号）",
+        "effective_from": "2026-01-01"
+      },
+      {
+        "id": "CN-TAX-MAIDAN-2025-01",
+        "title": "刘敬伟控制七户企业买单配票骗取出口退税案",
+        "effective_from": "2026-02-27"
+      }
+    ]
+  }
+]

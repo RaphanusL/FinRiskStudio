@@ -76,9 +76,10 @@ def benchmark_settings(args):
     return settings, info
 
 
-def call_model(client, turns, arm):
+def call_model(client, turns, arm, workspace_id=None):
     begin = time.perf_counter()
-    response = client.chat(turns, provenance="synthetic", strategy="delimiter" if arm == "C" else "plain")
+    response = client.chat(turns, provenance="synthetic", strategy="delimiter" if arm == "C" else "plain",
+                           workspace_id=workspace_id)
     return {"text": response.text, "raw_text": getattr(response, "raw_text", "") or response.text,
             "appendix": response.data, "degraded": response.degraded_mode,
             "reason": response.reason, "usage": response.usage, "calls": response.calls,
@@ -125,8 +126,9 @@ def run(args):
     lock = {"cases": digest(suite), "pack": digest(verify_pack()),
             "baseline": hashlib.sha256((PACKS / "skill-baseline.md").read_bytes()).hexdigest(),
             "protocol": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in (
-                "evals/materials.py", "evals/oracle.py", "evals/scoring.py", "evals/stage0_blind_eval.py",
-                "backend/app/context_assembler.py", "backend/app/knowledge.py", "backend/app/llm_client.py")}}
+                "evals/materials.py", "evals/oracle.py", "evals/scoring.py", "evals/stage0_blind_eval.py", "evals/probe.py",
+                "backend/app/context_assembler.py", "backend/app/knowledge.py", "backend/app/region_names.tsv",
+                "backend/app/impact.py", "backend/app/egress.py", "backend/app/llm_client.py")}}
     if args.mode == "score":
         state = read(state_path)
         if state.get("lock") != lock:
@@ -161,7 +163,7 @@ def run(args):
         state = {"info": info, "lock": lock, "records": anonymous_set(suite), "safety": run_probe(),
                  "capabilities": {"A": "同一模型裸聊，无机构档案、无检索",
                   "B": "原版 v2.2.0 SKILL.md + 同版原档词项检索（每轮最多四片）+ Markdown 机构档案；无网络或任意文件工具",
-                  "C": "SQLite 档案及控制状态 + 时点过滤的 CJK 检索（每轮最多四片）+ 单请求分隔结构化提案",
+                  "C": "SQLite 档案及已指定的依赖/控制扫描 + 双轨时点检索（现行及通知合计最多四片）+ 单请求分隔结构化提案",
                   "conditions": "三组重置对话，共用相同模型与端点；API 请求均 temperature=0。离线导出需操作员保证参数一致。"}}
         write(state_path, state)
     if args.answers and args.mode != "export":
@@ -175,6 +177,10 @@ def run(args):
     try:
         load_pack(conn)
         seed_profiles(conn, suite)
+        if gate_db is not conn:
+            with gate_db:
+                gate_db.executemany("INSERT OR IGNORE INTO workspaces(id,name) VALUES(?,?)",
+                                    conn.execute("SELECT id,name FROM workspaces"))
         client = (LLMClient(settings, gate_db, transport=mock_model(suite) if args.mock else None)
                   if settings else None)
         for n in (0, 1):
@@ -185,7 +191,7 @@ def run(args):
                     turns = messages(conn, case, arm, rec["answers"][0]["text"] if n else None,
                                      rec.get("followup", "") if n else "")
                     if client:
-                        answer = call_model(client, turns, arm)
+                        answer = call_model(client, turns, arm, case["id"])
                     elif sid in supplied and supplied[sid].get("round") == n+1:
                         item = supplied[sid]
                         if not args.model_label or item.get("model") != args.model_label:

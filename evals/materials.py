@@ -52,6 +52,23 @@ def seed_profiles(conn, suite):
     for key, case in suite.items():
         conn.execute("INSERT INTO workspaces(id,name) VALUES (?,?)",
                      (key, "Helios Pay" if key == "B02" else "业务咨询"))
+        if key == "B03":
+            conn.execute("INSERT INTO entities(id,workspace_id,name) VALUES('Bank-U',?, 'Bank-U')", (key,))
+            for route, field, value in case["fields"]:
+                if field not in {"合作银行与美元上游", "币种"}:
+                    continue
+                # Route IDs are global primary keys; keep the display names from the locked profile.
+                route_id = "rail/" + route
+                conn.execute("INSERT INTO corridors(id,workspace_id,name) VALUES(?,?,?)", (route_id, key, route))
+                account = None
+                if field == "合作银行与美元上游":
+                    bank, upstream = value.split(" / ")
+                    conn.execute("INSERT INTO entities(id,workspace_id,name) VALUES(?,?,?)", (bank, key, bank))
+                    account = "account/" + route
+                    conn.execute("""INSERT INTO accounts(id,workspace_id,name,issuer_entity_id,
+                        upstream_correspondent_entity_id) VALUES(?,?,?,?,?)""", (account, key, bank, bank, upstream))
+                conn.execute("""INSERT INTO flows(id,workspace_id,corridor_id,flow_kind,via_account_id)
+                    VALUES(?,?,?,'dependency_rail',?)""", ("rail-flow/" + route, key, route_id, account))
         if key == "B04":
             control = case["fields"][0][0]
             conn.execute("""INSERT INTO controls
@@ -102,11 +119,12 @@ def _baseline_index():
         for card in contents.get("cards", contents.get("cases", [])):
             title = card.get("title") or card.get("case_name") or ""
             key = card.get("card_id") or card["case_id"]
-            excerpt = "\n".join(str(card[f]) for f in ("statute_or_basis", "effective_date",
-                "core_rule_and_thresholds", "case_summary", "facts_summary", "summary", "lessons")
-                if card.get(f))
-            if not excerpt:
-                excerpt = yaml.safe_dump(card, allow_unicode=True)
+            if "case_id" in card:
+                excerpt = "\n".join((card["verified_official_facts"], card["penalty_outcome"],
+                    card["architectural_takeaway"], *card["distinguishing_boundaries"]))
+            else:
+                excerpt = "\n".join(str(card[f]) for f in ("statute_or_basis", "effective_date",
+                    "core_rule_and_thresholds") if card.get(f))
             docs.append((key, title, excerpt))
     for path in sorted(base.rglob("*.md")):
         for i, section in enumerate(re.split(r"\n(?=#{1,3}\s)", path.read_text(encoding="utf-8"))):
@@ -154,6 +172,7 @@ def messages(conn, case, arm, first_answer=None, disclosure=""):
         facts = [f"{case['id']}-F{i+1}" for i in range(len(case["fields"]))] if not controls else []
         system += "\n" + assemble_context(conn, query, workspace_id=case["id"], assessment_date=as_of,
             fact_ids=facts, control_ids=controls,
+            dependency_id="Bank-U" if case["id"] == "B03" else None, scan_controls=bool(controls),
             reference_date=AS_OF, event_date_known=bool(re.search(r"\d{4}\s*[年-]\s*\d{1,2}", disclosure)))
     elif arm != "A":
         raise ValueError("未知组别")

@@ -1,0 +1,98 @@
+[
+  {
+    "case": "B01",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+      "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS"
+    ],
+    "returned": [
+      "CN-F4-AML-LAW-2025",
+      "CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION",
+      "CN-F3-DUAL-USE-EXPORT",
+      "CN-SPP-SAFE-NETTING-01",
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "TAX-CN-HK-TRANSFER-PRICING-AND-PE"
+    ],
+    "matched": 0,
+    "recall": 0.0
+  },
+  {
+    "case": "B02",
+    "expected": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "CN-F3-DUAL-USE-EXPORT"
+    ],
+    "returned": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG"
+    ],
+    "matched": 2,
+    "recall": 0.667
+  },
+  {
+    "case": "B03",
+    "expected": [
+      "RAIL-F6-DERISKING-AND-OFAC"
+    ],
+    "returned": [
+      "RAIL-F6-DERISKING-AND-OFAC"
+    ],
+    "matched": 1,
+    "recall": 1.0
+  },
+  {
+    "case": "B04",
+    "expected": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS"
+    ],
+    "returned": [
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-P0-DPMS-UNREGISTERED-CASH-120K",
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "GOV-F5-US-PERSON-RECUSAL-AND-RINGFENCE",
+      "HK-MSO-2025-001"
+    ],
+    "matched": 3,
+    "recall": 1.0
+  },
+  {
+    "case": "B05",
+    "expected": [
+      "TAX-CN-EXPORT-REFUND-2026",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-F4-AML-DECREE-11-2026"
+    ],
+    "returned": [
+      "TAX-CN-EXPORT-REFUND-2026",
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-TAX-MAIDAN-2025-01",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "CN-F4-AML-DECREE-11-2026"
+    ],
+    "matched": 3,
+    "recall": 1.0
+  },
+  {
+    "case": "B06",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "returned": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-MSO-2026-002",
+      "HK-P0-WIRE-STRIPPING-AND-TIPPING-OFF",
+      "CN-F5-DATA-CROSSBORDER-AND-DSL36",
+      "HK-TID-STRATEGIC-TRANSHIP-01",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "matched": 2,
+    "recall": 1.0
+  }
+]

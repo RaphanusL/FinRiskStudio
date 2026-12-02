@@ -348,6 +348,14 @@ a,
   color: #47654b;
   padding: 2px 6px;
 }
+.endpoint-external {
+  border-color: #b89a65;
+  background: #faf5e9;
+  color: #735d38;
+}
+.endpoint-external i {
+  background: #a1814a;
+}
 .transcript {
   overflow-y: auto;
   flex: 1;

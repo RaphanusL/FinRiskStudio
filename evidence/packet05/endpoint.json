@@ -1,0 +1,29 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0",
+  "runs": [
+    {
+      "zoom": 1,
+      "local": [
+        "本机模型",
+        "rgb(203, 220, 204)"
+      ],
+      "external": [
+        "外部API·仅脱敏",
+        "rgb(184, 154, 101)"
+      ],
+      "switched_back": true
+    },
+    {
+      "zoom": 0.8,
+      "local": [
+        "本机模型",
+        "rgb(203, 220, 204)"
+      ],
+      "external": [
+        "外部API·仅脱敏",
+        "rgb(184, 154, 101)"
+      ],
+      "switched_back": true
+    }
+  ]
+}

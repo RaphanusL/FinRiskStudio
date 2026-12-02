@@ -604,7 +604,7 @@ export function App() {
                   <span>{quick ? "未挂载走廊" : id + " · " + c.corridor}</span>
                   <span>基准日 {day}</span>
                   <button
-                    className="endpoint"
+                    className={model === "本机模型" ? "endpoint" : "endpoint endpoint-external"}
                     title="切换模拟端点状态"
                     onClick={() =>
                       setModel(

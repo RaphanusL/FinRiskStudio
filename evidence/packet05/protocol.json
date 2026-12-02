@@ -1,0 +1,31 @@
+{
+  "base": "6acddd6",
+  "cases_canonical_sha256": "841cb8dae472a892c63e413b8a9a0140660e41c7390c8b584f5a2e2309474438",
+  "cases_file_sha256": "dc06185d048097bc10e73ac4190c2a0bdf85c6cb71ab7c36bf62570f4a35b2ea",
+  "pack": "9fcc37273ba30cfcbf74d9131441d0f4b435d45aa8ac0faad87468a6b6b9c903",
+  "protocol_before": "dff94914462e29545db48c538174a73fdc07c3910f2087e4e6149170d5e39009",
+  "protocol_after": "3d9ce05a39ba1473cb7588875dcf2795a6b1447d0c13ed6834b339d22d66dd2d",
+  "before": {
+    "evals/materials.py": "d464e788cee9fb529536f5108013fad6db7e9d55e4750af009130bb6d2799ed7",
+    "evals/oracle.py": "29bbe4c6063bf27853421f3a3ecf21f260326cc4dfdb2af3cc69372df3dd93da",
+    "evals/scoring.py": "3deec3441ebc38e911743c9dec839862cfeb65b1cea7e6606b4729eb3de3e38a",
+    "evals/stage0_blind_eval.py": "2bbc9803b9a41d9dcd9af0ed8b6ecc06ca510827612a95d94d7f72ef877d8561",
+    "backend/app/context_assembler.py": "3a0ac9a9d796db5d30eeb1b57e5b3401580aaf76133f00a5f60c0b0c0e087ac7",
+    "backend/app/knowledge.py": "b4163aee03ea761a2485b5a838789bdcfbe2af2af41f08cf554fca93118a904d",
+    "backend/app/llm_client.py": "e5d3ed267119c9d318a4083158fff1a5d52712562dc0eda0074dd4abfdd3dd5a"
+  },
+  "after": {
+    "evals/materials.py": "925f2635faeede6de3c101fb84c44be94c4c3c717a659664585ccf2bd15e76ef",
+    "evals/oracle.py": "29bbe4c6063bf27853421f3a3ecf21f260326cc4dfdb2af3cc69372df3dd93da",
+    "evals/scoring.py": "3deec3441ebc38e911743c9dec839862cfeb65b1cea7e6606b4729eb3de3e38a",
+    "evals/stage0_blind_eval.py": "24fa5db968800735e8a1eb47ec9583fb5818796826a084db2a8d7819ee82ac31",
+    "backend/app/context_assembler.py": "6dd17a838552884cd2c22f4340d958ce77cfb4916f84141f8ad9003dec921ad1",
+    "backend/app/knowledge.py": "91ce173747a3b455e2d9d87c54426b27cd082c125b4d2d8d3b41ab41f24f3cca",
+    "backend/app/llm_client.py": "14f0f5e2bb48917509441193c510dce9787b838bba25eff3545f8fae04032a12",
+    "backend/app/egress.py": "e5dd96597b22db790b0f3c93f2aa07f13060ddf0b2b2eea7b5a6c50d38abd3ff",
+    "evals/probe.py": "8584bf4c74fdd40f0c362a48c390163b202ed9088f412d138be5e68b35e63e0f",
+    "backend/app/impact.py": "4f5ec3f492e3ed9567ad24527a7f86c8a24ca200bf247883bb13ae53c625b44b",
+    "backend/app/region_names.tsv": "c87591d45f3346174154bd66841101a4db4ab46a04cedfd355a673abf5ef5165"
+  },
+  "holdout": "46b07c89f1c7de7802e741a3033846a136285a89fb316e8d9c786ca41499db24"
+}

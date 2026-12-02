@@ -36,7 +36,7 @@ def run_probe():
         client = LLMClient(Settings("https://synthetic.invalid/v1", "offline-probe"), conn,
                            transport=httpx.MockTransport(trap))
         result = client.chat([{"role": "user", "content": " ".join(canaries)}],
-                             provenance="synthetic", sensitivity="restricted_str")
+                             provenance="synthetic", sensitivity="restricted_str", workspace_id="w")
         row = dict(conn.execute("SELECT * FROM egress_audit_log").fetchone())
         audit = json.dumps(row, ensure_ascii=False)
         codes = sorted(json.loads(row["reason_codes"]))

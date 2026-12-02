@@ -1,0 +1,10 @@
+[
+  {"id":"R1","query":"我们打算只在新加坡给当地网店接银行卡，申请收单牌照要准备多少实缴资本？","public":[],"notices":[],"uncovered":["SG"]},
+  {"id":"R2","query":"沙特客户要我们报当地汇款公司的最低资本金，用哪条当地规定填表？","public":[],"notices":[],"uncovered":["SA"]},
+  {"id":"R3","query":"内地工厂出口的是一次性医疗耗材。收款前是不是得先看看货品有没有行业准入文件？","public":["CN-F3-SECTOR-PERMITS-GOLD-AGRI-AND-GENERAL"],"notices":[],"uncovered":[]},
+  {"id":"R4","query":"香港公司的客户身份核查当时没签字，经办说下月补签，落款还写第一次见客户那天。这样归档行吗？","public":["HK-P0-FALSE-OR-RETROACTIVE-DOCS","HK-MSO-2025-001"],"notices":[],"uncovered":[]},
+  {"id":"R5","query":"做市场采购的店主问，支付机构凭那份 1039 征求意见稿今天就能替他收汇吗？","public":["CN-F1-PSP-FX-SCOPE-AND-LIMITS","CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS"],"notices":["CN-DRAFT-SAFE-2026-PSP-SCOPE"],"uncovered":[]},
+  {"id":"R6","query":"客户在境外把外币付给中间人，中间人找境内另一户给工厂人民币，两边对敲赚汇差。这笔能办吗？","public":["CN-P0-CRYPTO-FX-AND-UNDERGROUND-OFFSET","CN-SPP-SAFE-NETTING-01"],"notices":[],"uncovered":[]},
+  {"id":"R7","query":"香港金钱服务商接了一家层层持股的客户，只收第一层股东名单就够了吗？背后的实益拥有人怎么查？","public":["HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD","HK-MSO-2025-001"],"notices":[],"uncovered":[]},
+  {"id":"R8","query":"我们是香港的汇款公司，想给新加坡商店做当地收单。现有许可管到哪里，还缺哪边的依据？","public":["HK-F1-MSO-REMITTANCE","HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"],"notices":[],"uncovered":["SG"]}
+]

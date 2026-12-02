@@ -16,13 +16,15 @@ class EgressGate:
         self.db = db
 
     def inspect(self, endpoint, payload, *, provenance=None, sensitivity="public", evidence=(),
-                workspace_zone="standard", blacklist=()):
+                workspace_zone="standard", blacklist=(), workspace_id=None):
         kind = endpoint_type(endpoint)
         wire = wire_bytes(payload)
         text = unicodedata.normalize("NFKC", wire.decode()).casefold()
         codes = []
         restricted_tag = re.search(r"(?<![a-z0-9_])restricted_str(?![a-z0-9_])", text)
-        confidential_tag = re.search(r"(?<![a-z0-9_])confidential(?![a-z0-9_])", text)
+        confidential_tag = re.search(
+            r"\[\s*confidential\s*\]|(?:密级|classification|sensitivity)[\"']?\s*[:=]\s*"
+            r"[\"']?\s*(?:机密|confidential(?![a-z0-9_]))", text)
         if workspace_zone == "restricted_reserved" or sensitivity == "restricted_str" or restricted_tag or any(
                 e.get("sensitivity") == "restricted_str" for e in evidence):
             codes.append("restricted_str")
@@ -47,7 +49,7 @@ class EgressGate:
         fields = sorted(set(payload) & {"model", "messages", "temperature", "tools", "tool_choice"})
         with atomic(self.db):
             self.db.execute("""INSERT INTO egress_audit_log
-                (endpoint_type,field_names,decision,reason_codes,payload_sha256) VALUES(?,?,?,?,?)""",
-                (kind, json.dumps(fields), "block" if codes else "allow", json.dumps(codes),
+                (workspace_id,endpoint_type,field_names,decision,reason_codes,payload_sha256) VALUES(?,?,?,?,?,?)""",
+                (workspace_id, kind, json.dumps(fields), "block" if codes else "allow", json.dumps(codes),
                  hashlib.sha256(wire).hexdigest()))
         return tuple(codes)
