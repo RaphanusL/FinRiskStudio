@@ -26,8 +26,11 @@ import {
   Workflow,
   X,
 } from "lucide-react"
+import { Modal } from "./components/ui/dialog"
+import { Hint } from "./components/ui/tooltip"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/ui/collapsible"
 import { Button } from "./components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "./components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/ui/tabs"
 import { cases, refs, day, type CaseId, type Proposal } from "./data"
 import { Graph } from "./Graph"
 import type { GraphDetail } from "./graph-data"
@@ -56,52 +59,6 @@ function Brand() {
     <span aria-hidden="true" className="brand-icon">
       <Workflow size={22} />
     </span>
-  )
-}
-function Modal({
-  title,
-  children,
-  close,
-}: {
-  title: string
-  children: ReactNode
-  close: () => void
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    el?.showModal()
-    return () => el?.close()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target === ref.current) {
-          const r = ref.current.getBoundingClientRect()
-          if (
-            e.clientX < r.left ||
-            e.clientX > r.right ||
-            e.clientY < r.top ||
-            e.clientY > r.bottom
-          )
-            close()
-        }
-      }}
-    >
-      <div className="modal-title">
-        <h2>{title}</h2>
-        <button aria-label="关闭弹窗" className="icon-btn" onClick={close}>
-          <X size={18} />
-        </button>
-      </div>
-      {children}
-    </dialog>
   )
 }
 function Citations({ s, open }: { s: string; open: (id: string) => void }) {
@@ -172,12 +129,14 @@ function Diffs({
   return (
     <div className="rail-content">
       {cite && (
-        <article className="ref-panel">
+        <article className="ref-panel" key={cite}>
           <div className="rail-section-title">
             <h3>引用依据</h3>
-            <button className="icon-btn" title="收起引用" onClick={clearRef}>
-              <X size={14} />
-            </button>
+            <Hint label="收起引用">
+              <button className="icon-btn" aria-label="收起引用" onClick={clearRef}>
+                <X size={14} />
+              </button>
+            </Hint>
           </div>
           <b>
             {cite} · {refs[cite].title}
@@ -193,18 +152,20 @@ function Diffs({
           )}
         </article>
       )}
-      <details className="facts-fold">
-        <summary>
+      <Collapsible className="facts-fold">
+        <CollapsibleTrigger>
           <FileText size={15} />
           走廊关键事实
           <ChevronDown size={15} />
-        </summary>
-        <ul>
-          {summary.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      </details>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <ul>
+            {summary.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
       <div className="rail-section-title">
         <h3>待确认变更</h3>
         <span className="count">{pending.length}</span>
@@ -379,15 +340,17 @@ export function App() {
     [model, setModel] = useState("本机模型"),
     [input, setInput] = useState(""),
     [extra, setExtra] = useState<Record<string, Message[]>>({}),
-    [toast, setToast] = useState("")
+    [toast, setToast] = useState({ message: "", visible: false })
   const scroll = useRef<HTMLDivElement>(null)
   const c = cases[id],
     key = quick ? "quick" : id
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(""), 2800)
-    return () => clearTimeout(timer)
-  }, [toast])
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
+  function notify(message: string) {
+    clearTimeout(toastTimer.current)
+    setToast({ message, visible: true })
+    toastTimer.current = setTimeout(() => setToast({ message, visible: false }), 2800)
+  }
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
   }, [id, quick])
@@ -454,7 +417,7 @@ export function App() {
       ...prev,
       [id]: prev[id].map((old) => (old.id === p.id ? p : old)),
     }))
-    setToast(
+    notify(
       p.status === "confirmed"
         ? "已确认，可在事实与控制账本查看"
         : "已忽略此项变更",
@@ -516,13 +479,15 @@ export function App() {
             <>
               <div className="space-name">
                 <span>工作空间</span>
-                <button
-                  className="icon-btn"
-                  aria-label="收起左栏"
-                  onClick={() => setLeft(false)}
-                >
-                  <PanelLeftClose size={16} />
-                </button>
+                <Hint label="收起左栏">
+                  <button
+                    className="icon-btn"
+                    aria-label="收起左栏"
+                    onClick={() => setLeft(false)}
+                  >
+                    <PanelLeftClose size={16} />
+                  </button>
+                </Hint>
               </div>
               <button
                 className={"quick " + (quick && page === "工作台" ? "on" : "")}
@@ -559,13 +524,15 @@ export function App() {
               </div>
             </>
           ) : (
-            <button
-              className="icon-btn"
-              aria-label="展开左栏"
-              onClick={() => setLeft(true)}
-            >
-              <PanelLeftOpen size={16} />
-            </button>
+            <Hint label="展开左栏">
+              <button
+                className="icon-btn"
+                aria-label="展开左栏"
+                onClick={() => setLeft(true)}
+              >
+                <PanelLeftOpen size={16} />
+              </button>
+            </Hint>
           )}
         </aside>
         {page === "工作台" ? (
@@ -585,37 +552,40 @@ export function App() {
                 </div>
                 <div className="title-line">
                   <h1>{quick ? "一句话快问" : c.title}</h1>
-                  <button
-                    className="icon-btn"
-                    aria-label={rail ? "收起右轨" : "展开右轨"}
-                    onClick={() => {
-                      setRail(!rail)
-                      setExpanded(false)
-                    }}
-                  >
-                    {rail ? (
-                      <PanelRightClose size={17} />
-                    ) : (
-                      <PanelRightOpen size={17} />
-                    )}
-                  </button>
+                  <Hint label={rail ? "收起右轨" : "展开右轨"}>
+                    <button
+                      className="icon-btn"
+                      aria-label={rail ? "收起右轨" : "展开右轨"}
+                      onClick={() => {
+                        setRail(!rail)
+                        setExpanded(false)
+                      }}
+                    >
+                      {rail ? (
+                        <PanelRightClose size={17} />
+                      ) : (
+                        <PanelRightOpen size={17} />
+                      )}
+                    </button>
+                  </Hint>
                 </div>
                 <div className="meta">
                   <span>{quick ? "未挂载走廊" : id + " · " + c.corridor}</span>
                   <span>基准日 {day}</span>
-                  <button
-                    className={model === "本机模型" ? "endpoint" : "endpoint endpoint-external"}
-                    title="切换模拟端点状态"
-                    onClick={() =>
-                      setModel(
-                        model === "本机模型" ? "外部API·仅脱敏" : "本机模型",
-                      )
-                    }
-                  >
-                    <i />
-                    {model}
-                    <ChevronDown size={11} />
-                  </button>
+                  <Hint label={model === "本机模型" ? "当前模拟本机处理，点击切换端点" : "当前模拟外部 API，仅允许脱敏材料"}>
+                    <button
+                      className={model === "本机模型" ? "endpoint" : "endpoint endpoint-external"}
+                      onClick={() =>
+                        setModel(
+                          model === "本机模型" ? "外部API·仅脱敏" : "本机模型",
+                        )
+                      }
+                    >
+                      <i />
+                      {model}
+                      <ChevronDown size={11} />
+                    </button>
+                  </Hint>
                 </div>
               </div>
               <div ref={scroll} className="transcript">
@@ -695,59 +665,61 @@ export function App() {
                     <Layers3 size={15} />
                     研判侧栏
                   </span>
-                  <button
-                    className="icon-btn"
-                    aria-label="关闭研判侧栏"
-                    onClick={() => {
-                      setRail(false)
-                      setExpanded(false)
-                    }}
-                  >
-                    <ChevronRight size={16} />
-                  </button>
+                  <Hint label="关闭研判侧栏">
+                    <button
+                      className="icon-btn"
+                      aria-label="关闭研判侧栏"
+                      onClick={() => {
+                        setRail(false)
+                        setExpanded(false)
+                      }}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </Hint>
                 </div>
                 {quick ? (
                   <p className="empty">快问未挂载走廊。</p>
                 ) : (
-                  <>
-                    <Tabs
-                      value={tab}
-                      onValueChange={(v) => {
-                        setTab(v)
-                        setExpanded(false)
-                      }}
-                    >
-                      <TabsList className="rail-tabs">
-                        <TabsTrigger value="facts">
-                          <GitCompareArrows size={14} />
-                          事实与变更
-                        </TabsTrigger>
-                        <TabsTrigger value="graph">
-                          <Network size={14} />
-                          路径拓扑
-                        </TabsTrigger>
-                      </TabsList>
-                    </Tabs>
-                    {tab === "facts" ? (
-                      <Diffs
-                        key={id}
-                        list={ledger[id]}
-                        update={update}
-                        finalize={() => setDraftOpen(true)}
-                        summary={c.facts}
-                        cite={cite}
-                        openRef={openRef}
-                        clearRef={() => setCite("")}
-                      />
-                    ) : (
-                      <Graph
-                        id={id}
-                        expanded={expanded}
-                        toggle={() => setExpanded(!expanded)}
-                        detail={openDetail}
-                      />
-                    )}
-                  </>
+                  <Tabs
+                    value={tab}
+                    onValueChange={(v) => {
+                      setTab(v)
+                      setExpanded(false)
+                    }}
+                  >
+                    <TabsList className="rail-tabs">
+                      <TabsTrigger value="facts">
+                        <GitCompareArrows size={14} />
+                        事实与变更
+                      </TabsTrigger>
+                      <TabsTrigger value="graph">
+                        <Network size={14} />
+                        路径拓扑
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value={tab}>
+                      {tab === "facts" ? (
+                        <Diffs
+                          key={id}
+                          list={ledger[id]}
+                          update={update}
+                          finalize={() => setDraftOpen(true)}
+                          summary={c.facts}
+                          cite={cite}
+                          openRef={openRef}
+                          clearRef={() => setCite("")}
+                        />
+                      ) : (
+                        <Graph
+                          id={id}
+                          expanded={expanded}
+                          toggle={() => setExpanded(!expanded)}
+                          detail={openDetail}
+                        />
+                      )}
+                    </TabsContent>
+                  </Tabs>
                 )}
               </aside>
             )}
@@ -826,7 +798,7 @@ export function App() {
                     },
                   ])
                   setDraftOpen(false)
-                  setToast("已生成新的只读定稿版本")
+                  notify("已生成新的只读定稿版本")
                 }}
               >
                 定稿归档
@@ -836,12 +808,10 @@ export function App() {
           </div>
         </Modal>
       )}
-      {toast && (
-        <div className="toast" role="status">
-          <Check size={15} />
-          {toast}
-        </div>
-      )}
+      <div className="toast" role="status" data-visible={toast.visible} aria-hidden={!toast.visible}>
+        <Check size={15} />
+        {toast.message}
+      </div>
     </div>
   )
 }

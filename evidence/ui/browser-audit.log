@@ -3,7 +3,7 @@
 > node scripts/browser-audit.mjs
 
 
-  VITE v7.3.8  ready in 308 ms
+  VITE v7.3.8  ready in 350 ms
 
   ➜  Local:   http://127.0.0.1:4177/
 Geometric measurements 100 {"before":{"railWidthCss":417.59375,"graphWidthCss":382.59375,"nodeWidthCss":84.025634765625,"nodeLabelPhysicalPx":9.42,"pairs":[{"pair":["b2-pay","b2-goods"],"midpointCssPx":0,"minimumCssPx":0,"samplesWithin2Px":5,"outOf":21},{"pair":["b2-pay","b2-match"],"midpointCssPx":0,"minimumCssPx":0,"samplesWithin2Px":21,"outOf":21},{"pair":["b2-goods","b2-match"],"midpointCssPx":0,"minimumCssPx":0,"samplesWithin2Px":5,"outOf":21}]},"after":{"railWidthCss":417.59375,"graphWidthCss":382.59375,"nodeWidthCss":137.39013671875,"nodeLabelPhysicalPx":15.4,"pairs":[{"pair":["b2-pay","b2-goods"],"midpointCssPx":35.48,"minimumCssPx":35.07,"samplesWithin2Px":0,"outOf":21},{"pair":["b2-pay","b2-match"],"midpointCssPx":68.7,"minimumCssPx":68.7,"samplesWithin2Px":0,"outOf":21},{"pair":["b2-goods","b2-match"],"midpointCssPx":35.48,"minimumCssPx":35.07,"samplesWithin2Px":0,"outOf":21}]}}

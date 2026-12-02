@@ -1,0 +1,659 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0",
+  "method": "chrome.tabs.setZoom and getZoom in an isolated extension; same physical 1440 × 900 browser viewport",
+  "at": "2026-12-02T06:34:33.786Z",
+  "runs": [
+    {
+      "percent": 100,
+      "checks": [
+        "Live tab zoom, viewport and horizontal overflow verified",
+        "Quick mode and canned send; endpoint toggle; citations and known facts",
+        "B02/B03/B04 corridor and session navigation; confirm/edit/ignore Diff and inspect ledger",
+        "Three graph layers; node legal name/set-off/control details; edge detail; drag only changed UI coordinates; reset; expanded drawer",
+        "Four archive tabs, conflicting sources, control states, legal verification date, evidence note",
+        "Immutable two-version snapshots and Markdown download; action completion; five decision filters; both statutory exemptions disabled; lawful decision recorded",
+        "In-memory prototype backup restore and compare"
+      ],
+      "baseViewport": {
+        "zoom": 1,
+        "cssViewport": [
+          1440,
+          900
+        ],
+        "dpr": 1,
+        "railWidth": 417.59375,
+        "bodyOverflows": false
+      },
+      "before": {
+        "railWidthCss": 417.59375,
+        "graphWidthCss": 382.59375,
+        "nodeWidthCss": 84.025634765625,
+        "nodeLabelPhysicalPx": 9.42,
+        "pairs": [
+          {
+            "pair": [
+              "b2-pay",
+              "b2-goods"
+            ],
+            "midpointCssPx": 0,
+            "minimumCssPx": 0,
+            "samplesWithin2Px": 5,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-pay",
+              "b2-match"
+            ],
+            "midpointCssPx": 0,
+            "minimumCssPx": 0,
+            "samplesWithin2Px": 21,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-goods",
+              "b2-match"
+            ],
+            "midpointCssPx": 0,
+            "minimumCssPx": 0,
+            "samplesWithin2Px": 5,
+            "outOf": 21
+          }
+        ]
+      },
+      "viewport": {
+        "zoom": 1,
+        "cssViewport": [
+          1440,
+          900
+        ],
+        "dpr": 1,
+        "railWidth": 417.59375,
+        "bodyOverflows": false
+      },
+      "firstAnswers": {
+        "B02": {
+          "paragraphs": 4,
+          "han": 473,
+          "characters": 513
+        },
+        "B03": {
+          "paragraphs": 4,
+          "han": 459,
+          "characters": 507
+        },
+        "B04": {
+          "paragraphs": 4,
+          "han": 464,
+          "characters": 505
+        }
+      },
+      "after": {
+        "railWidthCss": 417.59375,
+        "graphWidthCss": 382.59375,
+        "nodeWidthCss": 137.39013671875,
+        "nodeLabelPhysicalPx": 15.4,
+        "pairs": [
+          {
+            "pair": [
+              "b2-pay",
+              "b2-goods"
+            ],
+            "midpointCssPx": 35.48,
+            "minimumCssPx": 35.07,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-pay",
+              "b2-match"
+            ],
+            "midpointCssPx": 68.7,
+            "minimumCssPx": 68.7,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-goods",
+              "b2-match"
+            ],
+            "midpointCssPx": 35.48,
+            "minimumCssPx": 35.07,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          }
+        ]
+      },
+      "expanded": {
+        "railWidthCss": 625.25,
+        "graphWidthCss": 590.25,
+        "nodeWidthCss": 137.39007568359375,
+        "nodeLabelPhysicalPx": 15.4,
+        "pairs": [
+          {
+            "pair": [
+              "b2-pay",
+              "b2-goods"
+            ],
+            "midpointCssPx": 35.48,
+            "minimumCssPx": 35.07,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-pay",
+              "b2-match"
+            ],
+            "midpointCssPx": 68.7,
+            "minimumCssPx": 68.7,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-goods",
+              "b2-match"
+            ],
+            "midpointCssPx": 35.48,
+            "minimumCssPx": 35.07,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          }
+        ]
+      },
+      "boundaries": [
+        {
+          "expectedRailCss": 380,
+          "before": {
+            "railWidthCss": 380,
+            "graphWidthCss": 345,
+            "nodeWidthCss": 75.5982666015625,
+            "nodeLabelPhysicalPx": 8.47,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 21,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              }
+            ]
+          },
+          "after": {
+            "railWidthCss": 380,
+            "graphWidthCss": 345,
+            "nodeWidthCss": 137.39007568359375,
+            "nodeLabelPhysicalPx": 15.4,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 35.48,
+                "minimumCssPx": 35.07,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 68.7,
+                "minimumCssPx": 68.7,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 35.48,
+                "minimumCssPx": 35.07,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              }
+            ]
+          }
+        },
+        {
+          "expectedRailCss": 440,
+          "before": {
+            "railWidthCss": 440,
+            "graphWidthCss": 405,
+            "nodeWidthCss": 88.4871826171875,
+            "nodeLabelPhysicalPx": 9.92,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 21,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              }
+            ]
+          },
+          "after": {
+            "railWidthCss": 440,
+            "graphWidthCss": 405,
+            "nodeWidthCss": 137.39013671875,
+            "nodeLabelPhysicalPx": 15.4,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 35.48,
+                "minimumCssPx": 35.07,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 68.7,
+                "minimumCssPx": 68.7,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 35.48,
+                "minimumCssPx": 35.07,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "percent": 80,
+      "checks": [
+        "Live tab zoom, viewport and horizontal overflow verified",
+        "Quick mode and canned send; endpoint toggle; citations and known facts",
+        "B02/B03/B04 corridor and session navigation; confirm/edit/ignore Diff and inspect ledger",
+        "Three graph layers; node legal name/set-off/control details; edge detail; drag only changed UI coordinates; reset; expanded drawer",
+        "Four archive tabs, conflicting sources, control states, legal verification date, evidence note",
+        "Immutable two-version snapshots and Markdown download; action completion; five decision filters; both statutory exemptions disabled; lawful decision recorded",
+        "In-memory prototype backup restore and compare"
+      ],
+      "baseViewport": {
+        "zoom": 0.8,
+        "cssViewport": [
+          1800,
+          1125
+        ],
+        "dpr": 0.800000011920929,
+        "railWidth": 440,
+        "bodyOverflows": false
+      },
+      "before": {
+        "railWidthCss": 440,
+        "graphWidthCss": 404.765625,
+        "nodeWidthCss": 88.23623657226562,
+        "nodeLabelPhysicalPx": 7.91,
+        "pairs": [
+          {
+            "pair": [
+              "b2-pay",
+              "b2-goods"
+            ],
+            "midpointCssPx": 0,
+            "minimumCssPx": 0,
+            "samplesWithin2Px": 5,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-pay",
+              "b2-match"
+            ],
+            "midpointCssPx": 0,
+            "minimumCssPx": 0,
+            "samplesWithin2Px": 21,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-goods",
+              "b2-match"
+            ],
+            "midpointCssPx": 0,
+            "minimumCssPx": 0,
+            "samplesWithin2Px": 5,
+            "outOf": 21
+          }
+        ]
+      },
+      "viewport": {
+        "zoom": 0.8,
+        "cssViewport": [
+          1800,
+          1125
+        ],
+        "dpr": 0.800000011920929,
+        "railWidth": 440,
+        "bodyOverflows": false
+      },
+      "firstAnswers": {
+        "B02": {
+          "paragraphs": 4,
+          "han": 473,
+          "characters": 513
+        },
+        "B03": {
+          "paragraphs": 4,
+          "han": 459,
+          "characters": 507
+        },
+        "B04": {
+          "paragraphs": 4,
+          "han": 464,
+          "characters": 505
+        }
+      },
+      "after": {
+        "railWidthCss": 440,
+        "graphWidthCss": 404.765625,
+        "nodeWidthCss": 139.19540405273438,
+        "nodeLabelPhysicalPx": 12.48,
+        "pairs": [
+          {
+            "pair": [
+              "b2-pay",
+              "b2-goods"
+            ],
+            "midpointCssPx": 35.95,
+            "minimumCssPx": 35.54,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-pay",
+              "b2-match"
+            ],
+            "midpointCssPx": 69.61,
+            "minimumCssPx": 69.61,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-goods",
+              "b2-match"
+            ],
+            "midpointCssPx": 35.95,
+            "minimumCssPx": 35.54,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          }
+        ]
+      },
+      "expanded": {
+        "railWidthCss": 808.8671875,
+        "graphWidthCss": 773.6328125,
+        "nodeWidthCss": 139.19540405273438,
+        "nodeLabelPhysicalPx": 12.48,
+        "pairs": [
+          {
+            "pair": [
+              "b2-pay",
+              "b2-goods"
+            ],
+            "midpointCssPx": 35.95,
+            "minimumCssPx": 35.54,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-pay",
+              "b2-match"
+            ],
+            "midpointCssPx": 69.61,
+            "minimumCssPx": 69.61,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          },
+          {
+            "pair": [
+              "b2-goods",
+              "b2-match"
+            ],
+            "midpointCssPx": 35.95,
+            "minimumCssPx": 35.54,
+            "samplesWithin2Px": 0,
+            "outOf": 21
+          }
+        ]
+      },
+      "boundaries": [
+        {
+          "expectedRailCss": 380,
+          "before": {
+            "railWidthCss": 380,
+            "graphWidthCss": 344.765625,
+            "nodeWidthCss": 75.347900390625,
+            "nodeLabelPhysicalPx": 6.76,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 21,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              }
+            ]
+          },
+          "after": {
+            "railWidthCss": 380,
+            "graphWidthCss": 344.765625,
+            "nodeWidthCss": 138.8299560546875,
+            "nodeLabelPhysicalPx": 12.45,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 35.85,
+                "minimumCssPx": 35.45,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 69.43,
+                "minimumCssPx": 69.43,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 35.85,
+                "minimumCssPx": 35.45,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              }
+            ]
+          }
+        },
+        {
+          "expectedRailCss": 440,
+          "before": {
+            "railWidthCss": 440,
+            "graphWidthCss": 404.765625,
+            "nodeWidthCss": 88.23623657226562,
+            "nodeLabelPhysicalPx": 7.91,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 21,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 0,
+                "minimumCssPx": 0,
+                "samplesWithin2Px": 5,
+                "outOf": 21
+              }
+            ]
+          },
+          "after": {
+            "railWidthCss": 440,
+            "graphWidthCss": 404.765625,
+            "nodeWidthCss": 139.19540405273438,
+            "nodeLabelPhysicalPx": 12.48,
+            "pairs": [
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-goods"
+                ],
+                "midpointCssPx": 35.95,
+                "minimumCssPx": 35.54,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-pay",
+                  "b2-match"
+                ],
+                "midpointCssPx": 69.61,
+                "minimumCssPx": 69.61,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              },
+              {
+                "pair": [
+                  "b2-goods",
+                  "b2-match"
+                ],
+                "midpointCssPx": 35.95,
+                "minimumCssPx": 35.54,
+                "samplesWithin2Px": 0,
+                "outOf": 21
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "browserErrors": [],
+  "httpOrigins": [
+    "http://127.0.0.1:4176",
+    "http://127.0.0.1:4177"
+  ],
+  "status": "passed"
+}

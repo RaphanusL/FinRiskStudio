@@ -1,7 +1,7 @@
 {
   "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0",
   "method": "chrome.tabs.setZoom and getZoom in an isolated extension; same physical 1440 × 900 browser viewport",
-  "at": "2026-12-02T06:07:59.644Z",
+  "at": "2026-12-02T07:40:16.753Z",
   "runs": [
     {
       "percent": 100,
@@ -12,7 +12,8 @@
         "Three graph layers; node legal name/set-off/control details; edge detail; drag only changed UI coordinates; reset; expanded drawer",
         "Four archive tabs, conflicting sources, control states, legal verification date, evidence note",
         "Immutable two-version snapshots and Markdown download; action completion; five decision filters; both statutory exemptions disabled; lawful decision recorded",
-        "In-memory prototype backup restore and compare"
+        "In-memory prototype backup restore and compare",
+        "Font faces, answer hierarchy, archive label fit, immediate typing/drag, tooltip skip-delay, keyboard collapse, disabled reason, reduced motion and dialog focus return"
       ],
       "baseViewport": {
         "zoom": 1,
@@ -89,6 +90,70 @@
           "characters": 505
         }
       },
+      "pageWidths": {
+        "workspace": {
+          "viewport": 1440,
+          "document": 1440,
+          "content": 1226,
+          "main": 1226
+        },
+        "archive": {
+          "viewport": 1440,
+          "document": 1440,
+          "content": 1226,
+          "main": 1226
+        },
+        "history": {
+          "viewport": 1440,
+          "document": 1440,
+          "content": 1226,
+          "main": 1226
+        }
+      },
+      "type": {
+        "firstWeight": "500",
+        "firstColor": "rgb(29, 27, 24)",
+        "secondColor": "rgb(52, 48, 43)",
+        "cssFontPx": 16,
+        "lineWidth": 695.40625,
+        "paragraphGap": "11px"
+      },
+      "fonts": {
+        "answer": [
+          {
+            "familyName": "Noto Serif SC",
+            "glyphCount": 150
+          }
+        ],
+        "heading": [
+          {
+            "familyName": "Noto Serif SC",
+            "glyphCount": 8
+          }
+        ],
+        "navigation": [
+          {
+            "familyName": "Noto Sans SC",
+            "glyphCount": 3
+          }
+        ],
+        "citation": [
+          {
+            "familyName": "Cascadia Mono",
+            "glyphCount": 5
+          }
+        ]
+      },
+      "referenceMotion": {
+        "duration": "0.18s",
+        "finalTransform": "none",
+        "finalOpacity": "1",
+        "neighborTravelCssPx": 0
+      },
+      "inputNextFrame": {
+        "ms": 10.7,
+        "canSend": true
+      },
       "after": {
         "railWidthCss": 417.59375,
         "graphWidthCss": 382.59375,
@@ -164,6 +229,15 @@
             "outOf": 21
           }
         ]
+      },
+      "drag": {
+        "dxBeforeRelease": 19,
+        "transitionDuration": "0s"
+      },
+      "reducedMotion": {
+        "animation": "none",
+        "transform": "none",
+        "transitionDuration": "0s"
       },
       "boundaries": [
         {
@@ -335,7 +409,8 @@
         "Three graph layers; node legal name/set-off/control details; edge detail; drag only changed UI coordinates; reset; expanded drawer",
         "Four archive tabs, conflicting sources, control states, legal verification date, evidence note",
         "Immutable two-version snapshots and Markdown download; action completion; five decision filters; both statutory exemptions disabled; lawful decision recorded",
-        "In-memory prototype backup restore and compare"
+        "In-memory prototype backup restore and compare",
+        "Font faces, answer hierarchy, archive label fit, immediate typing/drag, tooltip skip-delay, keyboard collapse, disabled reason, reduced motion and dialog focus return"
       ],
       "baseViewport": {
         "zoom": 0.8,
@@ -412,6 +487,70 @@
           "characters": 505
         }
       },
+      "pageWidths": {
+        "workspace": {
+          "viewport": 1800,
+          "document": 1800,
+          "content": 1586,
+          "main": 1586
+        },
+        "archive": {
+          "viewport": 1800,
+          "document": 1800,
+          "content": 1586,
+          "main": 1586
+        },
+        "history": {
+          "viewport": 1800,
+          "document": 1800,
+          "content": 1586,
+          "main": 1586
+        }
+      },
+      "type": {
+        "firstWeight": "500",
+        "firstColor": "rgb(29, 27, 24)",
+        "secondColor": "rgb(52, 48, 43)",
+        "cssFontPx": 16,
+        "lineWidth": 740,
+        "paragraphGap": "11px"
+      },
+      "fonts": {
+        "answer": [
+          {
+            "familyName": "Noto Serif SC",
+            "glyphCount": 150
+          }
+        ],
+        "heading": [
+          {
+            "familyName": "Noto Serif SC",
+            "glyphCount": 8
+          }
+        ],
+        "navigation": [
+          {
+            "familyName": "Noto Sans SC",
+            "glyphCount": 3
+          }
+        ],
+        "citation": [
+          {
+            "familyName": "Cascadia Mono",
+            "glyphCount": 5
+          }
+        ]
+      },
+      "referenceMotion": {
+        "duration": "0.18s",
+        "finalTransform": "none",
+        "finalOpacity": "1",
+        "neighborTravelCssPx": 0
+      },
+      "inputNextFrame": {
+        "ms": 8,
+        "canSend": true
+      },
       "after": {
         "railWidthCss": 440,
         "graphWidthCss": 404.765625,
@@ -487,6 +626,15 @@
             "outOf": 21
           }
         ]
+      },
+      "drag": {
+        "dxBeforeRelease": 20,
+        "transitionDuration": "0s"
+      },
+      "reducedMotion": {
+        "animation": "none",
+        "transform": "none",
+        "transitionDuration": "0s"
       },
       "boundaries": [
         {

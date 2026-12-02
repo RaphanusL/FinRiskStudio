@@ -1,0 +1,1 @@
+PASS repository isolation; private data: D:\AI\FinRiskStudio-data

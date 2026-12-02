@@ -16,8 +16,9 @@ import {
   TableHead,
   TableCell,
 } from "./components/ui/table"
+import { Hint } from "./components/ui/tooltip"
 import { Button } from "./components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "./components/ui/tabs"
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/ui/tabs"
 import {
   cases,
   day,
@@ -118,9 +119,11 @@ function InlineNote({
           maxLength={200}
           required
         />
-        <button title="保存" aria-label="保存备注">
-          <Check size={14} />
-        </button>
+        <Hint label="保存备注">
+          <button aria-label="保存备注">
+            <Check size={14} />
+          </button>
+        </Hint>
         <button type="button" onClick={() => setEdit(false)}>
           取消
         </button>
@@ -189,167 +192,169 @@ export function Records({
             </TabsTrigger>
           ))}
         </TabsList>
-      </Tabs>
-      <section className="sheet">
-        <div className="sheet-title">
-          <h2>{tab}</h2>
-        </div>
-        {tab === tabs[0] && (
-          <Grid
-            head={[
-              "法人 / 编号",
-              "机构身份",
-              "已知权限",
-              "材料状态",
-              "证据备注",
-            ]}
-            rows={[
-              [
-                "境内支付主体 · CN-PSP",
-                "境内支付机构",
-                "跨境电商登记",
-                "一般贸易待复核",
-                note("CN-PSP"),
-              ],
-              [
-                "香港汇款主体 · HK-MSO",
-                "香港持牌主体",
-                "货币服务经营者",
-                "有效（案例预置）",
-                note("HK-MSO"),
-              ],
-              [
-                "境内技术主体 · CN-Tech",
-                "技术服务商",
-                "技术服务",
-                "无支付牌照",
-                note("CN-Tech"),
-              ],
-            ]}
-          />
-        )}
-        {tab === tabs[1] && (
-          <Grid
-            head={[
-              "走廊",
-              "账户 / 开户行",
-              "上游清算行",
-              "业务状态",
-              "证据备注",
-            ]}
-            rows={[
-              [
-                "COR-A · 美元主路",
-                "香港甲银行",
-                "Bank-U",
-                <Pill tone="amber">共同依赖</Pill>,
-                note("COR-A"),
-              ],
-              [
-                "COR-B · 美元备路",
-                "香港乙银行",
-                "Bank-U",
-                <Pill tone="amber">尚无热测</Pill>,
-                note("COR-B"),
-              ],
-              [
-                "COR-C · 欧元",
-                "未知",
-                "未知",
-                <Pill>资料缺失待核</Pill>,
-                note("COR-C"),
-              ],
-            ]}
-          />
-        )}
-        {tab === tabs[2] && (
-          <>
-            <Grid
-              head={[
-                "事实 / 控制",
-                "类别",
-                "记录值 / 实施态",
-                "证据 / 验证结论",
-                "证据备注",
-              ]}
-              rows={[
-                [
-                  "回款时效",
-                  <Pill>计划</Pill>,
-                  "T+2",
-                  "方案排期",
-                  note("planned"),
-                ],
-                ...(observed.status === "ignored"
-                  ? []
-                  : [
-                      [
-                        "回款时效",
-                        <Pill tone="teal">实测</Pill>,
-                        observed.after,
-                        "运营记录 · " + evidenceState(observed),
-                        note("observed"),
-                      ],
-                    ]),
-                [
-                  "单笔额度 · CG-02",
-                  <Pill tone="amber">冲突 · 协议</Pill>,
-                  "5 万美元",
-                  "正式协议",
-                  note("limit-agreement"),
-                ],
-                ...(oral.status === "ignored"
-                  ? []
-                  : [
-                      [
-                        "单笔额度 · CG-02",
-                        <Pill tone="amber">冲突 · 口头</Pill>,
-                        oral.after,
-                        "客户经理访谈 · " + evidenceState(oral),
-                        note("limit-oral"),
-                      ],
-                    ]),
-                [
-                  "CTRL-UBO-01",
-                  <Pill>共享控制</Pill>,
-                  "运行中",
-                  <Pill tone="red">核验证据过期</Pill>,
-                  note("CTRL-UBO-01"),
-                ],
-              ]}
-            />
-            <h3 className="subhead">本次确认入账</h3>
-            {Object.values(ledger)
-              .flat()
-              .some((p) => p.status === "confirmed") ? (
+        <TabsContent value={tab} asChild>
+          <section className="sheet">
+            <div className="sheet-title">
+              <h2>{tab}</h2>
+            </div>
+            {tab === tabs[0] && (
               <Grid
-                head={["编号", "类型", "字段", "确认值", "来源"]}
-                rows={Object.values(ledger)
-                  .flat()
-                  .filter((p) => p.status === "confirmed")
-                  .map((p) => [p.id, p.kind, p.field, p.after, p.evidence])}
+                head={[
+                  "法人 / 编号",
+                  "机构身份",
+                  "已知权限",
+                  "材料状态",
+                  "证据备注",
+                ]}
+                rows={[
+                  [
+                    "境内支付主体 · CN-PSP",
+                    "境内支付机构",
+                    "跨境电商登记",
+                    "一般贸易待复核",
+                    note("CN-PSP"),
+                  ],
+                  [
+                    "香港汇款主体 · HK-MSO",
+                    "香港持牌主体",
+                    "货币服务经营者",
+                    "有效（案例预置）",
+                    note("HK-MSO"),
+                  ],
+                  [
+                    "境内技术主体 · CN-Tech",
+                    "技术服务商",
+                    "技术服务",
+                    "无支付牌照",
+                    note("CN-Tech"),
+                  ],
+                ]}
               />
-            ) : (
-              <p className="table-empty">本次尚无确认入账的变更。</p>
             )}
-          </>
-        )}
-        {tab === tabs[3] && (
-          <Grid
-            head={["公开法理", "来源", "公开资料核验日", "机构私有备注"]}
-            rows={["Cap. 60G", "Cap. 615"].map((k) => [
-              <button className="text-link" onClick={() => openRef(k)}>
-                {k} · {refs[k].title}
-              </button>,
-              <a href={refs[k].url} target="_blank" rel="noreferrer">
-                香港电子版法例 ↗
-              </a>,
-              refs[k].date,
-              note(k),
-            ])}
-          />
-        )}
-      </section>
+            {tab === tabs[1] && (
+              <Grid
+                head={[
+                  "走廊",
+                  "账户 / 开户行",
+                  "上游清算行",
+                  "业务状态",
+                  "证据备注",
+                ]}
+                rows={[
+                  [
+                    "COR-A · 美元主路",
+                    "香港甲银行",
+                    "Bank-U",
+                    <Pill tone="amber">共同依赖</Pill>,
+                    note("COR-A"),
+                  ],
+                  [
+                    "COR-B · 美元备路",
+                    "香港乙银行",
+                    "Bank-U",
+                    <Pill tone="amber">尚无热测</Pill>,
+                    note("COR-B"),
+                  ],
+                  [
+                    "COR-C · 欧元",
+                    "未知",
+                    "未知",
+                    <Pill tone="amber">资料缺失待核</Pill>,
+                    note("COR-C"),
+                  ],
+                ]}
+              />
+            )}
+            {tab === tabs[2] && (
+              <>
+                <Grid
+                  head={[
+                    "事实 / 控制",
+                    "类别",
+                    "记录值 / 实施态",
+                    "证据 / 验证结论",
+                    "证据备注",
+                  ]}
+                  rows={[
+                    [
+                      "回款时效",
+                      <Pill>计划</Pill>,
+                      "T+2",
+                      "方案排期",
+                      note("planned"),
+                    ],
+                    ...(observed.status === "ignored"
+                      ? []
+                      : [
+                          [
+                            "回款时效",
+                            <Pill tone="teal">实测</Pill>,
+                            observed.after,
+                            "运营记录 · " + evidenceState(observed),
+                            note("observed"),
+                          ],
+                        ]),
+                    [
+                      "单笔额度 · CG-02",
+                      <Pill tone="amber">冲突 · 协议</Pill>,
+                      "5 万美元",
+                      "正式协议",
+                      note("limit-agreement"),
+                    ],
+                    ...(oral.status === "ignored"
+                      ? []
+                      : [
+                          [
+                            "单笔额度 · CG-02",
+                            <Pill tone="amber">冲突 · 口头</Pill>,
+                            oral.after,
+                            "客户经理访谈 · " + evidenceState(oral),
+                            note("limit-oral"),
+                          ],
+                        ]),
+                    [
+                      "CTRL-UBO-01",
+                      <Pill>共享控制</Pill>,
+                      "运行中",
+                      <Pill tone="red">核验证据过期</Pill>,
+                      note("CTRL-UBO-01"),
+                    ],
+                  ]}
+                />
+                <h3 className="subhead">本次确认入账</h3>
+                {Object.values(ledger)
+                  .flat()
+                  .some((p) => p.status === "confirmed") ? (
+                  <Grid
+                    head={["编号", "类型", "字段", "确认值", "来源"]}
+                    rows={Object.values(ledger)
+                      .flat()
+                      .filter((p) => p.status === "confirmed")
+                      .map((p) => [p.id, p.kind, p.field, p.after, p.evidence])}
+                  />
+                ) : (
+                  <p className="table-empty">本次尚无确认入账的变更。</p>
+                )}
+              </>
+            )}
+            {tab === tabs[3] && (
+              <Grid
+                head={["公开法理", "来源", "公开资料核验日", "机构私有备注"]}
+                rows={["Cap. 60G", "Cap. 615"].map((k) => [
+                  <button className="text-link" onClick={() => openRef(k)}>
+                    {k} · {refs[k].title}
+                  </button>,
+                  <a href={refs[k].url} target="_blank" rel="noreferrer">
+                    香港电子版法例 ↗
+                  </a>,
+                  refs[k].date,
+                  note(k),
+                ])}
+              />
+            )}
+          </section>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
@@ -595,21 +600,17 @@ export function History({
             </p>
           )}
           <div className="decision-buttons">
-            {(Object.keys(kinds) as Kind[]).map((k) => (
-              <Button
-                key={k}
-                size="sm"
-                variant="outline"
-                disabled={
-                  blocked &&
-                  (k === "accept_lawful_residual_risk" ||
-                    k === "approve_internal_policy_exception")
-                }
-                onClick={() => decision(k)}
-              >
-                {kinds[k]}
-              </Button>
-            ))}
+            {(Object.keys(kinds) as Kind[]).map((k) => {
+              const disabled = blocked && (k === "accept_lawful_residual_risk" ||
+                k === "approve_internal_policy_exception")
+              const action = <Button key={k} size="sm" variant="outline" disabled={disabled}
+                onClick={() => decision(k)}>{kinds[k]}</Button>
+              return disabled ? (
+                <Hint key={k} label="法定尽调缺口须先补证，无法用内部决定豁免。">
+                  <span tabIndex={0} className="disabled-action" aria-label={kinds[k] + "，不可用"}>{action}</span>
+                </Hint>
+              ) : action
+            })}
           </div>
           {status && (
             <p role="status">

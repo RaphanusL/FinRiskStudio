@@ -44,6 +44,31 @@ const context = await chromium.launchPersistentContext("", {
   ignoreDefaultArgs: ["--disable-extensions"],
 })
 const page = context.pages()[0]
+const cdp = await context.newCDPSession(page)
+await cdp.send("DOM.enable")
+await cdp.send("CSS.enable")
+const previous = JSON.parse(await readFile(resolve(output, "packet05-before/browser-results.json"), "utf8"))
+async function fontsUsed(selector) {
+  const { root } = await cdp.send("DOM.getDocument")
+  const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector })
+  const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId })
+  return fonts.map(({ familyName, glyphCount }) => ({ familyName, glyphCount }))
+}
+async function checkWidth() {
+  const width = await page.evaluate(() => ({
+    viewport: innerWidth, document: document.documentElement.scrollWidth,
+    content: document.querySelector("main").scrollWidth, main: document.querySelector("main").clientWidth,
+  }))
+  assert(width.document <= width.viewport + 1 && width.content <= width.main + 1)
+  return width
+}
+function checkGeometry(actual, reference) {
+  assert(actual.nodeLabelPhysicalPx >= reference.nodeLabelPhysicalPx - 0.03)
+  for (const pair of actual.pairs) {
+    const old = reference.pairs.find(p => p.pair.join("/") === pair.pair.join("/"))
+    assert(old && pair.minimumCssPx >= old.minimumCssPx - 0.1 && !pair.samplesWithin2Px)
+  }
+}
 const browserErrors = [],
   requests = new Set()
 page.on("pageerror", (err) => browserErrors.push(err.message))
@@ -204,10 +229,32 @@ try {
       run.firstAnswers[caseId] = counts
     }
     await page.locator(".corridor").filter({ hasText: "工业配件出口" }).click()
+    await page.evaluate(() => document.fonts.ready.then(() => true))
+    run.pageWidths = { workspace: await checkWidth() }
+    run.type = await page.locator(".reply").first().evaluate(el => {
+      const [first, second] = el.querySelectorAll("p")
+      return { firstWeight: getComputedStyle(first).fontWeight, firstColor: getComputedStyle(first).color,
+        secondColor: getComputedStyle(second).color, cssFontPx: parseFloat(getComputedStyle(first).fontSize),
+        lineWidth: first.getBoundingClientRect().width, paragraphGap: getComputedStyle(first).marginBottom }
+    })
+    assert.equal(run.type.firstWeight, "500")
+    assert.equal(run.type.firstColor, "rgb(29, 27, 24)")
+    assert.equal(run.type.secondColor, "rgb(52, 48, 43)")
+    assert(run.type.lineWidth <= 740.1 && run.type.paragraphGap === "11px")
+    run.fonts = { answer: await fontsUsed(".reply p"), heading: await fontsUsed(".title-line h1"),
+      navigation: await fontsUsed(".topbar nav button"), citation: await fontsUsed(".cite") }
     await snap("workspace-" + pct)
     checks.push("Live tab zoom, viewport and horizontal overflow verified")
     await click("本机模型")
     assert(await button("外部API·仅脱敏").isVisible())
+    const endpoint = button("外部API·仅脱敏")
+    assert.equal(await endpoint.evaluate(el => getComputedStyle(el).borderTopColor), "rgb(154, 97, 24)")
+    await page.mouse.move(1, 1)
+    await endpoint.hover()
+    await page.getByRole("tooltip").filter({ hasText: "仅允许脱敏材料" }).waitFor()
+    const railToggle = await button("收起右轨").boundingBox()
+    await page.mouse.move(railToggle.x + railToggle.width / 2, railToggle.y + railToggle.height / 2, { steps: 6 })
+    await page.locator('[data-slot="tooltip-content"][data-state="instant-open"]').waitFor()
     await click("外部API·仅脱敏")
     await page.locator(".cite").first().click()
     assert(
@@ -216,14 +263,44 @@ try {
         .getByText(/核验 2026-12-02/)
         .isVisible(),
     )
+    run.referenceMotion = await page.locator(".ref-panel").evaluate(async panel => {
+      const neighbor = panel.nextElementSibling
+      const positions = [neighbor.getBoundingClientRect().top]
+      const start = performance.now()
+      do {
+        await new Promise(requestAnimationFrame)
+        positions.push(neighbor.getBoundingClientRect().top)
+      } while (performance.now() - start < 220)
+      const style = getComputedStyle(panel)
+      return { duration: style.animationDuration, finalTransform: style.transform,
+        finalOpacity: style.opacity, neighborTravelCssPx: Math.max(...positions) - Math.min(...positions) }
+    })
+    assert.deepEqual(run.referenceMotion, { duration: "0.18s", finalTransform: "none",
+      finalOpacity: "1", neighborTravelCssPx: 0 })
     await click("收起引用")
-    await page.locator(".facts-fold summary").click()
+    await button("走廊关键事实").click()
     assert(await page.getByText("协议限额 · USD 50,000").isVisible())
+    await button("走廊关键事实").press("Space")
+    await page.getByText("协议限额 · USD 50,000").waitFor({ state: "hidden" })
     await click("一句话快问")
     assert.equal(await page.locator(".rail").count(), 0)
+    await page.locator("textarea").evaluate(el => {
+      el.addEventListener("input", () => {
+        const start = performance.now()
+        requestAnimationFrame(() => {
+          el.dataset.nextFrame = JSON.stringify({
+            ms: +(performance.now() - start).toFixed(1),
+            canSend: !document.querySelector('[aria-label="发送问题"]').disabled,
+          })
+        })
+      }, { once: true })
+    })
     await page
       .getByRole("textbox", { name: "输入演练问题" })
       .fill("这条模拟路径需要先核实什么？")
+    await page.waitForFunction(() => document.querySelector("textarea").dataset.nextFrame)
+    run.inputNextFrame = JSON.parse(await page.locator("textarea").getAttribute("data-next-frame"))
+    assert(run.inputNextFrame.canSend)
     await click("发送问题")
     assert(await page.getByText(/这是无走廊的静态快问演练/).isVisible())
     await snap("quick-" + pct)
@@ -232,6 +309,8 @@ try {
     assert.equal(await page.locator(".react-flow__edge-path").count(), 2)
     await allLayers()
     run.after = await measure()
+    const old = previous.runs.find(r => r.percent === pct)
+    checkGeometry(run.after, old.after)
     await snap("graph-after-" + pct)
     console.log(
       "Geometric measurements",
@@ -254,6 +333,7 @@ try {
       () => document.querySelector(".rail").getBoundingClientRect().width > 500,
     )
     run.expanded = await measure()
+    checkGeometry(run.expanded, old.expanded)
     await snap("graph-expanded-" + pct)
     await click("收回")
     const node = page.locator('.react-flow__node[data-id="seller"]')
@@ -261,7 +341,8 @@ try {
     assert(await page.getByRole("dialog").getByText("银行抵销权").isVisible())
     assert(await page.getByRole("dialog").getByText("控制验证态").isVisible())
     await snap("node-detail-" + pct)
-    await click("关闭弹窗")
+    await page.keyboard.press("Escape")
+    await page.getByRole("dialog").waitFor({ state: "hidden" })
     const position = await page
       .locator('[data-id="b2-match"] .react-flow__edge-path')
       .evaluate((p) => {
@@ -282,6 +363,11 @@ try {
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x + 22, y + 18, { steps: 10 })
+    const moved = await node.boundingBox()
+    assert(Math.abs(moved.x - bounds.x) > 5, "node must follow pointer before release")
+    run.drag = { dxBeforeRelease: +(moved.x - bounds.x).toFixed(2),
+      transitionDuration: await node.evaluate(el => getComputedStyle(el).transitionDuration) }
+    assert.equal(run.drag.transitionDuration, "0s")
     await page.mouse.up()
     const afterPrefs = await page.evaluate(() =>
       sessionStorage.getItem("ui_layout_prefs:B02"),
@@ -296,10 +382,12 @@ try {
     await tab("事实与变更").click()
     assert.equal(await button("确认入账").count(), 2)
     await button("确认入账").first().click()
+    await page.locator('.toast[data-visible="true"]').filter({ hasText: "已确认，可在事实与控制账本查看" }).waitFor()
     await button("编辑").first().click()
     await page.getByLabel("修改拟记值").fill("口头 8 万美元（需书面确认）")
     await click("保存并入账")
     await click("档案")
+    run.pageWidths.archive = await checkWidth()
     for (const n of [
       "法人与牌照",
       "账户与资金路径",
@@ -308,6 +396,10 @@ try {
     ])
       await tab(n).click()
     const actual = page.locator("table").last()
+    assert.equal(await actual.evaluate(el => getComputedStyle(el).fontVariantNumeric), "tabular-nums")
+    const tabTextFits = await page.locator(".doc-tabs button").evaluateAll(tabs =>
+      tabs.every(tab => tab.scrollWidth <= tab.clientWidth + 1))
+    assert(tabTextFits, "archive tab labels overlap")
     assert(await actual.getByText("6 天", { exact: true }).isVisible())
     assert(await actual.getByText("口头 8 万美元（需书面确认）").isVisible())
     await snap("archive-" + pct)
@@ -335,6 +427,7 @@ try {
     await tab("路径拓扑").click()
     assert.equal(await layer("控制").getAttribute("aria-pressed"), "true")
     await click("历史与待办")
+    run.pageWidths.history = await checkWidth()
     const latest = await page.getByLabel("对比版本").inputValue()
     assert.equal(latest, "3")
     const downloading = page.waitForEvent("download")
@@ -363,6 +456,9 @@ try {
     const decisionRows = page.locator(".sheet").last().locator("tbody tr")
     const countBefore = await decisionRows.count()
     await page.getByLabel("决定理由").fill("禁止放行的合成测试")
+    const disabledHint = page.locator(".disabled-action").first()
+    await disabledHint.focus()
+    await page.getByRole("tooltip").filter({ hasText: "法定尽调缺口须先补证" }).waitFor()
     await button("批准内部政策例外").scrollIntoViewIfNeeded()
     for (const name of ["接受合法剩余风险", "批准内部政策例外"]) {
       const box = await button(name).boundingBox()
@@ -392,6 +488,16 @@ try {
     await click("恢复并校验")
     assert(await page.getByText("逐字段恢复校验通过").isVisible())
     await click("关闭弹窗")
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await click("存储工具")
+    run.reducedMotion = await page.getByRole("dialog").evaluate(el => ({
+      animation: getComputedStyle(el).animationName, transform: getComputedStyle(el).transform,
+      transitionDuration: getComputedStyle(el.querySelector("button")).transitionDuration,
+    }))
+    assert.deepEqual(run.reducedMotion, { animation: "none", transform: "none", transitionDuration: "0s" })
+    await page.keyboard.press("Escape")
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "存储工具")
+    await page.emulateMedia({ reducedMotion: "no-preference" })
     checks.push(
       "Quick mode and canned send; endpoint toggle; citations and known facts",
       "B02/B03/B04 corridor and session navigation; confirm/edit/ignore Diff and inspect ledger",
@@ -399,6 +505,7 @@ try {
       "Four archive tabs, conflicting sources, control states, legal verification date, evidence note",
       "Immutable two-version snapshots and Markdown download; action completion; five decision filters; both statutory exemptions disabled; lawful decision recorded",
       "In-memory prototype backup restore and compare",
+      "Font faces, answer hierarchy, archive label fit, immediate typing/drag, tooltip skip-delay, keyboard collapse, disabled reason, reduced motion and dialog focus return",
     )
     run.boundaries = []
     for (const [widthCss, expected] of [
@@ -426,6 +533,7 @@ try {
         )
       }
       run.boundaries.push(result)
+      checkGeometry(result.after, old.boundaries.find(b => b.expectedRailCss === expected).after)
     }
     await page.setViewportSize({ width: 1440, height: 900 })
     report.runs.push(run)
