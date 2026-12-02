@@ -1,6 +1,7 @@
 import hashlib
 from pathlib import Path
 import json
+import sqlite3
 
 import httpx
 import pytest
@@ -160,3 +161,18 @@ def test_contract_live_recording_without_network(tmp_path, monkeypatch):
     conn = open_db(out / "audit.db")
     assert 24 == sum(r["calls"] for r in private) == conn.execute("SELECT count(*) FROM egress_audit_log").fetchone()[0]
     conn.close()
+
+    # Packet 0.6 stopped after B01, with failed rows and no separate blind prose file.
+    legacy = tmp_path / "partial"
+    legacy.mkdir()
+    original = [{k: v for k, v in row.items() if k != "body"} for row in private[:3]]
+    for row in original:
+        row.update(valid=False, reason="invalid_response")
+    (legacy / "private-results.json").write_text(json.dumps(original), encoding="utf-8")
+    compare(live=True, workers=3, out=legacy)
+    resumed = json.loads((legacy / "private-results.json").read_bytes())
+    assert resumed[:3] == original and len({(r["case"], r["strategy"]) for r in resumed}) == 18
+    projected = {r["sample"]: r["body"] for r in json.loads((legacy / "blind-prose.json").read_bytes())}
+    assert all(projected[r["sample"]] == r["body"] for r in private[:3])
+    with sqlite3.connect(legacy / "audit.db") as audit:
+        assert audit.execute("SELECT count(*) FROM egress_audit_log").fetchone()[0] == 20

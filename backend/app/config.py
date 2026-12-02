@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 import ipaddress
+import math
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -46,10 +47,13 @@ class Settings:
     api_key: str = field(default="", repr=False)
     blacklist: tuple[str, ...] = ()
     data_dir: Path = DEFAULT_DATA
+    timeout: float = 180.0
 
     def __post_init__(self):
         validate_data_dir(self.data_dir)
         endpoint_type(self.endpoint)
+        if not math.isfinite(self.timeout) or self.timeout <= 0:
+            raise ValueError("FINRISK_TIMEOUT 须为正的有限秒数")
         if not self.model.strip():
             raise ValueError("请配置 FINRISK_MODEL")
 
@@ -71,4 +75,4 @@ class Settings:
         return cls(values.get("FINRISK_ENDPOINT", ""), values.get("FINRISK_MODEL", ""),
                    values.get("FINRISK_API_KEY", ""),
                    tuple(x.strip() for x in values.get("FINRISK_BLACKLIST", "").split(",") if x.strip()),
-                   data_dir)
+                   data_dir, float(values.get("FINRISK_TIMEOUT", "180")))

@@ -1,13 +1,14 @@
 """Exercise both operator commands over loopback with a synthetic provider."""
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
-from threading import Thread
+from threading import Barrier, Lock, Thread
 
 import httpx
+import pytest
 
 from backend.app.llm_client import MARKER
 from evals.materials import ROOT, cases
@@ -15,9 +16,12 @@ from evals.stage0_blind_eval import mock_model
 from scripts.compare_contracts import SAMPLE
 
 
-def test_live_cli_and_rate_limit_resume(tmp_path, monkeypatch):
+@pytest.mark.parametrize("parallel", [False, True])
+def test_live_cli_and_rate_limit_resume(tmp_path, monkeypatch, parallel):
     benchmark = mock_model(cases())
     attempts = []
+    counter_lock = Lock()
+    compare_batch, blind_batch = Barrier(3, timeout=10), Barrier(4, timeout=10)
     class Provider(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -26,8 +30,14 @@ def test_live_cli_and_rate_limit_resume(tmp_path, monkeypatch):
             assert self.path == "/v1/chat/completions"
             raw = self.rfile.read(int(self.headers["Content-Length"]))
             data = json.loads(raw)
-            attempts.append(data["model"])
-            if len(attempts) == 25:
+            with counter_lock:
+                attempts.append(data["model"])
+                number = len(attempts)
+            if parallel and number <= 3:
+                compare_batch.wait()
+            if parallel and 25 <= number <= 28:
+                blind_batch.wait()
+            if number == 25:
                 self.send_response(429)
                 self.send_header("Retry-After", "1")
                 self.end_headers()
@@ -50,7 +60,7 @@ def test_live_cli_and_rate_limit_resume(tmp_path, monkeypatch):
             self.end_headers()
             self.wfile.write(body)
 
-    with HTTPServer(("127.0.0.1", 0), Provider) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -62,15 +72,24 @@ def test_live_cli_and_rate_limit_resume(tmp_path, monkeypatch):
             def cli(*args):
                 return subprocess.run([sys.executable, "-X", "utf8", "-B", *args], cwd=ROOT,
                                       capture_output=True, encoding="utf-8", timeout=90)
-            compare = cli("scripts/compare_contracts.py", "--live")
+            command = ["scripts/compare_contracts.py", "--live"]
+            if parallel:
+                command.extend(["--workers", "3", "--out", str(tmp_path / "compare")])
+            compare = cli(*command)
             assert compare.returncode == 0, compare.stderr
             out = Path(json.loads(compare.stdout)["private_directory"])
             records = json.loads((out / "private-results.json").read_bytes())
             assert len(records) == 18 and all(r["valid"] for r in records)
             assert len(attempts) == 24
+            with sqlite3.connect(out / "audit.db") as audit:
+                assert audit.execute("SELECT count(*) FROM egress_audit_log").fetchone()[0] == 24
+            if parallel:
+                assert cli(*command).returncode == 0 and len(attempts) == 24
 
             run = tmp_path / "blind-trial"
             command = ("evals/stage0_blind_eval.py", "--mode", "live", "--out", str(run))
+            if parallel:
+                command += ("--workers", "4")
             first = cli(*command)
             assert first.returncode == 2 and len(attempts) == 42
             failed, = json.loads((run / "private/failed.json").read_bytes())

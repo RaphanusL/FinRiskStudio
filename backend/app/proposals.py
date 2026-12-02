@@ -1,8 +1,10 @@
 """Human-reviewed, transactionally committed packages with package-local @ references."""
 import json
-import re
 from datetime import date, datetime
+from typing import Annotated, Literal, Self
 from uuid import uuid4
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from .db import atomic
 
@@ -12,25 +14,6 @@ TABLES = {
     "entity": "entities", "account": "accounts", "corridor": "corridors",
     "flow": "flows", "evidence": "evidences", "fact": "facts", "control": "controls",
 }
-REQUIRED = {
-    "entity": {"name"}, "account": {"name"}, "corridor": {"name"},
-    "flow": {"corridor_id", "flow_kind"}, "evidence": {"description"},
-    "fact": {"field_name", "value", "state_layer", "epistemic_status"},
-    "control": {"name", "scope_desc"},
-}
-OPTIONAL = {
-    "entity": {"entity_kind", "jurisdiction"},
-    "account": {"account_kind", "issuer_entity_id", "legal_holder_entity_id",
-                "instruction_controller_entity_id", "upstream_correspondent_entity_id",
-                "legal_ownership_status", "setoff_waived_status"},
-    "corridor": {"owner_entity_id"},
-    "flow": {"from_entity_id", "to_entity_id", "via_account_id"},
-    "evidence": {"status"},
-    "fact": {"entity_id", "account_id", "corridor_id", "flow_id", "conflict_group_id",
-             "valid_from", "valid_to", "verified_at", "evidence_ids"},
-    "control": {"implementation_status", "verification_conclusion", "evidence_id",
-                "last_verified_at", "review_due_date", "corridor_ids", "entity_ids"},
-}
 REFERENCES = {
     "issuer_entity_id": "entity", "legal_holder_entity_id": "entity",
     "instruction_controller_entity_id": "entity", "upstream_correspondent_entity_id": "entity",
@@ -39,17 +22,172 @@ REFERENCES = {
     "corridor_id": "corridor", "flow_id": "flow", "evidence_id": "evidence",
     "evidence_ids": "evidence", "corridor_ids": "corridor", "entity_ids": "entity",
 }
-ENUMS = {
-    "state_layer": {"planned", "observed", "verified_test"},
-    "epistemic_status": {"verified", "claimed", "assumed", "unknown", "conflicted",
-                         "disproved", "not_applicable", "stale"},
-    "flow_kind": {"fund_flow", "goods_flow", "contract_relation", "payment_instruction",
-                  "data_transfer", "control_authority", "dependency_rail"},
-    "implementation_status": {"not_built", "designed", "implemented_unverified", "operational"},
-    "verification_conclusion": {"unverified", "verified_effective_in_scope", "deficient", "evidence_expired"},
-    # Existing evidence can be verified independently. Chat alone does not verify an exhibit.
-    "status": {"unverified"},
-}
+
+
+class Closed(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+
+Text = Annotated[str, Field(pattern=r"\S")]
+
+
+def iso_date(value):
+    date.fromisoformat(value)
+    return value
+
+
+def iso_datetime(value):
+    datetime.fromisoformat(value)
+    return value
+
+
+DateText = Annotated[str, AfterValidator(iso_date), Field(description="ISO 8601 date")]
+DateTimeText = Annotated[str, AfterValidator(iso_datetime), Field(description="ISO 8601 datetime")]
+
+
+class EntityFields(Closed):
+    name: Text
+    entity_kind: Text = "unknown"
+    jurisdiction: Text | None = None
+
+
+class AccountFields(Closed):
+    name: Text
+    account_kind: Text = "unknown"
+    issuer_entity_id: Text | None = None
+    legal_holder_entity_id: Text | None = None
+    instruction_controller_entity_id: Text | None = None
+    upstream_correspondent_entity_id: Text | None = None
+    legal_ownership_status: Text = "unknown"
+    setoff_waived_status: Text = "unknown"
+
+
+class CorridorFields(Closed):
+    name: Text
+    owner_entity_id: Text | None = None
+
+
+class FlowFields(Closed):
+    corridor_id: Text
+    flow_kind: Literal["fund_flow", "goods_flow", "contract_relation", "payment_instruction",
+                       "data_transfer", "control_authority", "dependency_rail"]
+    from_entity_id: Text | None = None
+    to_entity_id: Text | None = None
+    via_account_id: Text | None = None
+
+
+class FactFields(Closed):
+    field_name: Text
+    value: JsonValue
+    state_layer: Literal["planned", "observed", "verified_test"]
+    epistemic_status: Literal["verified", "claimed", "assumed", "unknown", "conflicted",
+                              "disproved", "not_applicable", "stale"]
+    entity_id: Text | None = None
+    account_id: Text | None = None
+    corridor_id: Text | None = None
+    flow_id: Text | None = None
+    conflict_group_id: Text | None = None
+    valid_from: DateText | None = None
+    valid_to: DateText | None = None
+    verified_at: DateTimeText | None = None
+    evidence_ids: list[Text] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_claim(self) -> Self:
+        _json(self.value)
+        if self.epistemic_status == "conflicted" and not self.conflict_group_id:
+            raise ValueError("Conflicted facts need a group")
+        if self.valid_from and self.valid_to and self.valid_from > self.valid_to:
+            raise ValueError("Invalid business date range")
+        if (self.epistemic_status == "verified" or self.state_layer == "verified_test") and not self.evidence_ids:
+            raise ValueError("Verified fact requires verified evidence")
+        return self
+
+
+class ControlFields(Closed):
+    name: Text
+    scope_desc: Text
+    implementation_status: Literal["not_built", "designed", "implemented_unverified", "operational"] = "not_built"
+    verification_conclusion: Literal["unverified", "verified_effective_in_scope", "deficient", "evidence_expired"] = "unverified"
+    evidence_id: Text | None = None
+    last_verified_at: DateTimeText | None = None
+    review_due_date: DateText | None = None
+    corridor_ids: list[Text] = Field(default_factory=list)
+    entity_ids: list[Text] = Field(default_factory=list)
+
+
+class EvidenceFields(Closed):
+    description: Text
+    status: Literal["unverified"] = "unverified"
+
+
+class LocalCandidate(Closed):
+    ref: str = Field(pattern=r"^@[\w.-]+$")
+
+
+class EntityCandidate(LocalCandidate):
+    kind: Literal["entity"]
+    fields: EntityFields
+
+
+class AccountCandidate(LocalCandidate):
+    kind: Literal["account"]
+    fields: AccountFields
+
+
+class CorridorCandidate(LocalCandidate):
+    kind: Literal["corridor"]
+    fields: CorridorFields
+
+
+class FlowCandidate(LocalCandidate):
+    kind: Literal["flow"]
+    fields: FlowFields
+
+
+class FactCandidate(LocalCandidate):
+    kind: Literal["fact"]
+    fields: FactFields
+
+
+class ControlCandidate(LocalCandidate):
+    kind: Literal["control"]
+    fields: ControlFields
+
+
+class EvidenceCandidate(LocalCandidate):
+    kind: Literal["evidence"]
+    fields: EvidenceFields
+
+
+Candidate = Annotated[EntityCandidate | AccountCandidate | CorridorCandidate | FlowCandidate |
+                      FactCandidate | ControlCandidate | EvidenceCandidate, Field(discriminator="kind")]
+
+
+class Package(Closed):
+    objects: list[Candidate] = Field(min_length=1)
+
+    def references(self):
+        for obj in self.objects:
+            for key in obj.fields.model_fields_set & REFERENCES.keys():
+                value = getattr(obj.fields, key)
+                if isinstance(value, list):
+                    if len(set(value)) != len(value):
+                        raise ValueError("Duplicate evidence or control link")
+                    for ref in value:
+                        yield ref, REFERENCES[key]
+                elif value is not None:
+                    yield value, REFERENCES[key]
+
+    @model_validator(mode="after")
+    def check_local_references(self) -> Self:
+        kinds = {obj.ref: obj.kind for obj in self.objects}
+        if len(kinds) != len(self.objects):
+            raise ValueError("Duplicate package-local ref")
+        for ref, kind in self.references():
+            if ref.startswith("@") and kinds.get(ref) != kind:
+                raise ValueError("Missing or mistyped package-local reference")
+        return self
 
 
 def _json(value):
@@ -58,59 +196,8 @@ def _json(value):
 
 def validate_package(package):
     """Check the JSON structure, types, local references and provenance claims without database writes."""
-    if not isinstance(package, dict) or set(package) != {"objects"}:
-        raise ValueError("Expected an objects package")
-    objects = package["objects"]
-    if not isinstance(objects, list) or not objects:
-        raise ValueError("Expected one or more objects")
-    ref_kinds = {}
-    refs = []
-    for obj in objects:
-        if not isinstance(obj, dict) or set(obj) != {"ref", "kind", "fields"}:
-            raise ValueError("Expected ref, kind and fields")
-        ref, kind, fields = obj["ref"], obj["kind"], obj["fields"]
-        if not isinstance(ref, str) or not re.fullmatch(r"@[\w.-]+", ref) or ref in ref_kinds:
-            raise ValueError("Invalid or duplicate package-local ref")
-        if not isinstance(kind, str) or kind not in TABLES or not isinstance(fields, dict):
-            raise ValueError("Unknown object type")
-        if REQUIRED[kind] - fields.keys() or fields.keys() - (REQUIRED[kind] | OPTIONAL[kind]):
-            raise ValueError("Missing or unrecognized fields")
-        ref_kinds[ref] = kind
-        for key, value in fields.items():
-            if key == "value":
-                _json(value)
-                continue
-            if key.endswith("_ids"):
-                if not isinstance(value, list) or any(not isinstance(v, str) or not v.strip() for v in value):
-                    raise ValueError("Expected list of reference IDs")
-                if len(set(value)) != len(value):
-                    raise ValueError("Duplicate evidence or control link")
-                refs.extend((v, REFERENCES[key]) for v in value)
-                continue
-            if value is None and key not in REQUIRED[kind]:
-                continue
-            if not isinstance(value, str) or not value.strip():
-                raise ValueError("Expected a nonempty text field")
-            if key in REFERENCES:
-                refs.append((value, REFERENCES[key]))
-            if key in ENUMS and value not in ENUMS[key]:
-                raise ValueError(f"Invalid {key}")
-            if key in ("valid_from", "valid_to", "review_due_date"):
-                date.fromisoformat(value)
-            if key in ("verified_at", "last_verified_at"):
-                datetime.fromisoformat(value)
-        if kind == "fact":
-            if fields["epistemic_status"] == "conflicted" and not fields.get("conflict_group_id"):
-                raise ValueError("Conflicted facts need a group")
-            if fields.get("valid_from") and fields.get("valid_to") and fields["valid_from"] > fields["valid_to"]:
-                raise ValueError("Invalid business date range")
-            if fields["epistemic_status"] == "verified" or fields["state_layer"] == "verified_test":
-                if not fields.get("evidence_ids"):
-                    raise ValueError("Verified fact requires verified evidence")
-    for ref, target in refs:
-        if ref.startswith("@") and ref_kinds.get(ref) != target:
-            raise ValueError("Missing or mistyped package-local reference")
-    return [(ref, target) for ref, target in refs if not ref.startswith("@")]
+    parsed = Package.model_validate(package)
+    return [(ref, kind) for ref, kind in parsed.references() if not ref.startswith("@")]
 
 
 def _validate_in_workspace(db, workspace_id, package):

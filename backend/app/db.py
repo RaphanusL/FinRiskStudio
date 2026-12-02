@@ -73,11 +73,11 @@ def _private_path(path):
     return resolved
 
 
-def open_db(path=":memory:"):
+def open_db(path=":memory:", *, check_same_thread=True):
     if str(path) != ":memory:":
         path = _private_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path)
+    db = sqlite3.connect(path, check_same_thread=check_same_thread)
     db.row_factory = sqlite3.Row
     try:
         db.execute("PRAGMA foreign_keys=ON")

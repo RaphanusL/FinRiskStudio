@@ -1,5 +1,6 @@
 """Two-turn same-model benchmark; see evals/README.md for operator and rater commands."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 from pathlib import Path
@@ -20,18 +21,12 @@ from backend.app.llm_client import LLMClient, MARKER
 from evals.materials import PACKS, ROOT, cases, messages, seed_profiles, verify_pack
 from evals.oracle import analyze, reply
 from evals.probe import run_probe
+from evals.run_io import LOCK_FILE, completed_jobs, exclusive_run, write_json as write
 from evals.scoring import HARD, grade, meaningful, score_template, statistics
 
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
-
-
-def write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    temp.replace(path)
 
 
 def digest(data):
@@ -118,8 +113,42 @@ def public_sample(rec, case, safety):
     return doc
 
 
+def round_entries(records, n, suite, conn, client, workers):
+    # Only the coordinator reads profiles or mutates answers and oracle decisions.
+    jobs = []
+    for rec in records:
+        if len(rec["answers"]) > n:
+            yield rec, None, None
+            continue
+        case, arm = suite[rec["case"]], rec["arm"]
+        turns = messages(conn, case, arm, rec["answers"][0]["text"] if n else None,
+                         rec["followup"] if n else "")
+        if client:
+            jobs.append((rec, (client, turns, arm, case["id"])))
+        else:
+            yield rec, turns, None
+    for rec, answer in completed_jobs(call_model, jobs, workers):
+        yield rec, None, answer
+
+
 def run(args):
-    out = args.out.resolve()
+    workers = getattr(args, "workers", 1)
+    if workers < 1 or (workers != 1 and args.mode != "live"):
+        raise ValueError("并行 --workers 须为正整数且仅用于 live")
+    if args.mock and args.mode != "live":
+        raise ValueError("--mock 仅用于 live 链路演练")
+    settings, info = benchmark_settings(args) if args.mode != "score" else (None, None)
+    if args.mode == "live" and not args.mock:
+        out = validate_data_dir(args.out)
+        if settings.data_dir.resolve() not in out.parents:
+            raise ValueError("真实调用须把运行目录放在 FINRISK_DATA_DIR 私有目录内")
+    else:
+        out = args.out.resolve()
+    with exclusive_run(out) if args.mode == "live" else nullcontext():
+        return _run(args, out, settings, info, workers)
+
+
+def _run(args, out, settings, info, workers):
     state_path = out / "private/state.json"
     bundle_path = out / "blind/answers.json"
     suite = cases()
@@ -128,7 +157,8 @@ def run(args):
             "protocol": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in (
                 "evals/materials.py", "evals/oracle.py", "evals/scoring.py", "evals/stage0_blind_eval.py", "evals/probe.py",
                 "backend/app/context_assembler.py", "backend/app/knowledge.py", "backend/app/region_names.tsv",
-                "backend/app/impact.py", "backend/app/egress.py", "backend/app/llm_client.py")}}
+                "backend/app/impact.py", "backend/app/egress.py", "backend/app/llm_client.py",
+                "backend/app/proposals.py", "evals/run_io.py")}}
     if args.mode == "score":
         state = read(state_path)
         if state.get("lock") != lock:
@@ -144,13 +174,6 @@ def run(args):
         write(out / "private/scored_results.json", summary)
         return {"status": "VALID", "run_type": state["info"]["run_type"],
                 "graded_samples": len(summary["outcomes"]), "product_decision": summary["product_decision"]}
-    if args.mock and args.mode != "live":
-        raise ValueError("--mock 仅用于 live 链路演练")
-    settings, info = benchmark_settings(args)
-    if args.mode == "live" and not args.mock:
-        validate_data_dir(out)
-        if not out.is_relative_to(settings.data_dir.resolve()):
-            raise ValueError("真实调用须把运行目录放在 FINRISK_DATA_DIR 私有目录内")
     if state_path.exists():
         state = read(state_path)
         if state["info"] != info or state["lock"] != lock:
@@ -158,7 +181,7 @@ def run(args):
         if state.get("status") == "awaiting_blind_scores":
             return {"status": state["status"], "run_type": info["run_type"], "samples": 18}
     else:
-        if out.exists() and any(out.iterdir()):
+        if out.exists() and any(p.name != LOCK_FILE for p in out.iterdir()):
             raise ValueError("输出目录非空且无本次运行状态")
         state = {"info": info, "lock": lock, "records": anonymous_set(suite), "safety": run_probe(),
                  "capabilities": {"A": "同一模型裸聊，无机构档案、无检索",
@@ -173,7 +196,8 @@ def run(args):
         raise ValueError("手工答案必须以本批匿名样本码为键")
     reviewer = read(args.decisions) if args.decisions else {}
     conn = open_db()
-    gate_db = open_db(out / "private/egress.sqlite3") if settings and not args.mock else conn
+    gate_db = open_db(out / "private/egress.sqlite3" if settings and not args.mock else ":memory:",
+                      check_same_thread=workers == 1) if settings else conn
     try:
         load_pack(conn)
         seed_profiles(conn, suite)
@@ -185,19 +209,15 @@ def run(args):
                   if settings else None)
         for n in (0, 1):
             export_cards, pending, bad = [], [], []
-            for rec in state["records"]:
+            for rec, turns, answer in round_entries(state["records"], n, suite, conn, client, workers):
                 case, arm, sid = suite[rec["case"]], rec["arm"], rec["sample"]
                 if len(rec["answers"]) == n:
-                    turns = messages(conn, case, arm, rec["answers"][0]["text"] if n else None,
-                                     rec.get("followup", "") if n else "")
-                    if client:
-                        answer = call_model(client, turns, arm, case["id"])
-                    elif sid in supplied and supplied[sid].get("round") == n+1:
+                    if turns is not None and sid in supplied and supplied[sid].get("round") == n+1:
                         item = supplied[sid]
                         if not args.model_label or item.get("model") != args.model_label:
                             raise ValueError("离线答卷必须声明相同模型并与 --model-label 一致")
                         answer = offline_response(conn, turns, arm, item)
-                    else:
+                    elif turns is not None:
                         if arm == "C":
                             from backend.app.llm_client import SEPARATOR
                             turns[0]["content"] += "\n" + SEPARATOR
@@ -267,6 +287,7 @@ def main():
     parser.add_argument("--mode", choices=("export", "live", "score"), required=True)
     parser.add_argument("--out", type=Path, required=True, help="独立运行目录；相同配置可继续")
     parser.add_argument("--mock", action="store_true", help="httpx 内存 transport，无网络调用")
+    parser.add_argument("--workers", type=int, default=1, help="live 同轮并行样本数，默认 1")
     parser.add_argument("--model-label", help="离线手工同模型标签，首次导出时指定")
     parser.add_argument("--answers", type=Path, help="离线各匿名样本本轮的实际答案")
     parser.add_argument("--decisions", type=Path, help="主持人的 Oracle 逐条件引文裁决")

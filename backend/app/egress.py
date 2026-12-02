@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from threading import Lock
 import unicodedata
 
 from .config import endpoint_type
@@ -14,6 +15,7 @@ def wire_bytes(payload):
 class EgressGate:
     def __init__(self, db):
         self.db = db
+        self.audit_lock = Lock()
 
     def inspect(self, endpoint, payload, *, provenance=None, sensitivity="public", evidence=(),
                 workspace_zone="standard", blacklist=(), workspace_id=None):
@@ -47,7 +49,7 @@ class EgressGate:
                 codes.append("sensitive_entity")
         # Only static schema field names can appear in audit metadata.
         fields = sorted(set(payload) & {"model", "messages", "temperature", "tools", "tool_choice"})
-        with atomic(self.db):
+        with self.audit_lock, atomic(self.db):
             self.db.execute("""INSERT INTO egress_audit_log
                 (workspace_id,endpoint_type,field_names,decision,reason_codes,payload_sha256) VALUES(?,?,?,?,?,?)""",
                 (workspace_id, kind, json.dumps(fields), "block" if codes else "allow", json.dumps(codes),

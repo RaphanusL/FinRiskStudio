@@ -1,7 +1,6 @@
 """One gated transport. A successful parse produces review candidates only."""
 from dataclasses import dataclass, field
 import json
-from typing import Literal
 from uuid import uuid4
 from urllib.parse import urlsplit, urlunsplit
 
@@ -10,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .db import atomic
 from .egress import EgressGate, wire_bytes
-from .proposals import validate_package
+from .proposals import Candidate as Candidate, Package
 
 
 class Closed(BaseModel):
@@ -22,16 +21,6 @@ class Issue(Closed):
     issue_category: str = Field(min_length=1)
     statutory_block: bool
     evidence_refs: list[str]
-
-
-class Candidate(Closed):
-    ref: str = Field(pattern=r"^@[A-Za-z0-9_-]+$")
-    kind: Literal["entity", "account", "corridor", "flow", "fact", "control", "evidence"]
-    fields: dict = Field(min_length=1)
-
-
-class Package(Closed):
-    objects: list[Candidate] = Field(min_length=1)
 
 
 class Proposals(Closed):
@@ -54,6 +43,7 @@ def unframe(raw):
 MARKER = "<<<PROPOSALS>>>"
 SCHEMA = Proposals.model_json_schema()
 DESCRIPTION = ("只提议新信息。无提案时两个列表均为空。每包用 @ref 串起新对象，可在未知主体时先留草稿。"
+               "存在 @ref 依赖的对象必须放在同一个 fact_proposals[i].objects 数组中，禁止跨包引用 @ref。"
                "fact fields 用 field_name,value,state_layer,epistemic_status 及主体外键；"
                "用户陈述用 claimed。不得把推断写成 verified 或自动批准。"
                "正文用自然中文，勿向用户展示字段名。")
@@ -111,7 +101,7 @@ class LLMClient:
             if codes:
                 raise PermissionError("blocked:" + ",".join(codes))
             reply.calls += 1
-            with httpx.Client(timeout=60, follow_redirects=False, trust_env=False,
+            with httpx.Client(timeout=self.settings.timeout, follow_redirects=False, trust_env=False,
                               transport=self.transport) as client:
                 result = client.post(url, headers=headers, content=wire_bytes(payload))
                 result.raise_for_status()
@@ -154,9 +144,13 @@ class LLMClient:
                 tool_json = call["function"]["arguments"]
                 raw_answer = raw_answer or tool_json
                 reply.raw_text = reply.raw_text or tool_json
-                arguments = ToolAnswer.model_validate_json(tool_json)
-                reply.text = raw_answer = arguments.answer
-                raw = arguments.model_dump_json(exclude={"answer"})
+                payload = json.loads(tool_json)
+                if isinstance(payload, dict) and isinstance(payload.get("answer"), str) and payload["answer"].strip():
+                    reply.text = payload["answer"].strip()
+                arguments = ToolAnswer.model_validate(payload)
+                reply.text = arguments.answer
+                reply.data = arguments.model_dump(exclude={"answer"}, exclude_unset=True)
+                return reply
             elif strategy == "delimiter":
                 lines = reply.text.splitlines()
                 if lines.count(MARKER) != 1:
@@ -173,9 +167,7 @@ class LLMClient:
                                {"role": "user", "content": json.dumps(
                                    {"context": messages, "answer": reply.text}, ensure_ascii=False)}])["content"]
             parsed_proposals = Proposals.model_validate_json(unframe(raw))
-            for package in parsed_proposals.fact_proposals:
-                validate_package(package.model_dump())
-            reply.data = parsed_proposals.model_dump()
+            reply.data = parsed_proposals.model_dump(exclude_unset=True)
         except PermissionError as exc:
             reply.reason = str(exc)
         except httpx.TimeoutException:

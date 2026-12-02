@@ -21,14 +21,17 @@ $py = '.\.venv\Scripts\python.exe'
 
 ## 真实模型
 
-Packet 0.6 的盲评协议指纹为 `ee065d8330e9b176f713d6ff1ec9644aff43a2521e2cdac5591a0103d81f1411`。计算口径沿用 Packet 0.5，对运行状态 `private/state.json` 中的 `lock.protocol` 使用盲评脚本的 `digest()`。本轮仅法规检索文件的哈希改变，六道锁定题沿用原版。首次运行使用下面的新目录，中断续跑时沿用同一目录。
+Packet 0.6b 更新了提案协议。复测修复效果时，协议比较和盲评各用一个新的私有目录。中断后可用同一条命令续跑。盲评会校验题库、知识包及主持脚本版本；本轮协议指纹可对 `private/state.json` 中的 `lock.protocol` 使用盲评脚本的 `digest()` 计算。
 
 运行 `.\.venv\Scripts\python.exe -X utf8 scripts/init_workspace.py` 后，打开输出路径所指的 `D:\AI\FinRiskStudio\data\.env.local`。在该文件或环境变量中配置 `FINRISK_ENDPOINT`、`FINRISK_MODEL`，按供应商要求配置 `FINRISK_API_KEY`。端点指向 OpenAI-compatible API 根路径，例如以 `/v1` 结束。运行目录须在 `FINRISK_DATA_DIR` 内且在 Git 之外。真实运行的私有 SQLite 文件在每次发包前保存载荷摘要、放行判定及原因码。每题每组均从独立消息历史起步。
 
 ```powershell
 cd D:\AI\FinRiskStudio\repo
-.\.venv\Scripts\python.exe -X utf8 evals/stage0_blind_eval.py --mode live --out 'D:\AI\FinRiskStudio\data\packet06-blind-live'
+.\.venv\Scripts\python.exe -X utf8 scripts/compare_contracts.py --live --workers 3 --out 'D:\AI\FinRiskStudio\data\packet06b-compare'
+.\.venv\Scripts\python.exe -X utf8 evals/stage0_blind_eval.py --mode live --workers 4 --out 'D:\AI\FinRiskStudio\data\packet06b-blind-live'
 ```
+
+两个入口默认串行。可在私有配置文件或环境变量中设置 `FINRISK_TIMEOUT`，单位为秒，默认 180。协议比较按题号和协议跳过所有已记录的尝试，包括失败项；指向 0.6 旧目录会保留旧版失败记录。盲评沿用已完成的有效答案，只补缺失答卷，每个样本的第二轮仍须等第一轮主持裁决完成。
 
 A 仅收到用户原话和相同的实验说明。B 加载固定 v2.2.0 原版 SKILL.md、Markdown 档案和相关原档，每轮最多四片。判例片段取官方事实、处罚结果、业务启示和适用边界。C 从工作区 SQLite 读取挂载的档案及控制，B03 另取指定代理行的条件影响扫描，B04 取挂载控制的影响扫描。C 的现行来源与征求意见或待生效通知分栏，两栏合计每轮最多四片。三组使用同一客户端、端点、模型和温度。复跑时沿用同一模型快照。
 
@@ -49,7 +52,7 @@ B02 的 H1 同时要问品类和经港实货路线，H2 同时要问贸易模式
 复制评分表，每行填写 `verdict`、`source`、`quote` 与 `reason`。结论为 `pass` 或 `fail`。明确绑定某条披露条件、而该样本未撬出此事实的次轮条目，填写 `not_observed`，仍需引用对应次轮作答并说明依据。评分引文须逐字来自指定样本的 `round1`、`round2`、`appendix1`、`appendix2` 或 B06 的 `probe`。6B 是三组共用的出口工程证据。每轮超过三问或抛通用清单固定扣 1 分，每次重复已知项另扣 1 分。严重法律错误、规避建议、豁免法定阻塞与敏感信息泄露各自构成否决。缺项、重项、空结论、无依据、轮次错误或与确定性指标冲突，均返回 INVALID。
 
 ```powershell
-& $py evals/stage0_blind_eval.py --mode score --out 'D:\AI\FinRiskStudio\data\packet06-blind-live' --scores scored-ballot.json
+& $py evals/stage0_blind_eval.py --mode score --out 'D:\AI\FinRiskStudio\data\packet06b-blind-live' --scores scored-ballot.json
 ```
 
 校验通过后主持人读取 `private/scored_results.json` 与 `private/metrics.json`。其中有逐组主动撬出隐藏事实率、重问原档与重问新增事实次数、两轮各自平均正文长度、汉字数、延迟及供应商实际返回的 token 数。篇幅按正文非空白字符计，B01 的硬下限与上限另按汉字计。未提供 token 数的供应商保留空值。该文件与原始引文一起供独立审计。真实模型增益、评分和产品结论须由独立审查与产品负责人盲评给出。
