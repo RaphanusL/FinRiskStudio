@@ -126,6 +126,30 @@ def test_strict_candidate_can_enter_pending_queue():
     assert not conn.execute("SELECT * FROM entities").fetchall()
 
 
+@pytest.mark.parametrize("prefix,suffix,valid", [
+    ("", "\n<<<END>>>", True),
+    ("```json\n", "\n```\n<<<END>>>", True),
+    ("", "\r\n<<<END_PROPOSALS>>>\r\n", True),
+    ("", "\n<<</PROPOSALS>>>", True),
+    ("", "<<<END>>>", False),
+    ("", "\n<<<UNKNOWN>>>", False),
+    ("", "\n<<<END>>>\n乱码", False),
+    ("```json\n", "\n```\n乱码\n<<<END>>>", False),
+])
+def test_delimiter_closing_line(prefix, suffix, valid):
+    raw = "合成答复\n" + MARKER + "\n" + prefix + json.dumps(SAMPLE) + suffix
+    conn, api = client(lambda req: httpx.Response(200, json={"choices": [{"message": {"content": raw}}]}))
+    try:
+        result = api.chat([{"role": "user", "content": "合成"}], strategy="delimiter", provenance="synthetic")
+        assert result.raw_text == raw
+        if valid:
+            assert not result.degraded_mode and result.data == SAMPLE and result.text == "合成答复"
+        else:
+            assert result.degraded_mode and result.reason == "invalid_response" and result.data == {}
+    finally:
+        conn.close()
+
+
 def test_protocol_comparison():
     rows = compare()["records"]
     assert len(rows) == 18

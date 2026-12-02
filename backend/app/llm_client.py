@@ -33,7 +33,10 @@ class ToolAnswer(Proposals):
 
 
 def unframe(raw):
-    """Allow one provider Markdown wrapper. The enclosed JSON is still validated strictly."""
+    """Allow a Markdown fence and one known closing line around otherwise strict JSON."""
+    body, newline, tail = raw.rstrip(" \t\r\n").rpartition("\n")
+    if newline and tail.strip(" \t") in ("<<<END>>>", "<<<END_PROPOSALS>>>", "<<</PROPOSALS>>>"):
+        raw = body
     lines = raw.strip().splitlines()
     if len(lines) >= 3 and lines[0].lower() in ("```json", "```") and lines[-1] == "```":
         return "\n".join(lines[1:-1])
@@ -47,7 +50,7 @@ DESCRIPTION = ("只提议新信息。无提案时两个列表均为空。每包�
                "fact fields 用 field_name,value,state_layer,epistemic_status 及主体外键；"
                "用户陈述用 claimed。不得把推断写成 verified 或自动批准。"
                "正文用自然中文，勿向用户展示字段名。")
-SEPARATOR = ("在自然语言正文后另起一行写 " + MARKER + "，下一行为符合下述结构的 JSON。"
+SEPARATOR = ("在自然语言正文后另起一行写 " + MARKER + "，下一行为符合下述结构的 JSON。JSON 末尾不要添加任何结束标记。"
              + DESCRIPTION + "\n" + json.dumps(SCHEMA, ensure_ascii=False))
 TOOL = {"type": "function", "function": {"name": "propose_changes",
         "description": DESCRIPTION + " answer 是独立可读正文。", "parameters": ToolAnswer.model_json_schema()}}
