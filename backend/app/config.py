@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATA = Path(r"D:\AI\FinRiskStudio-data")
+DEFAULT_DATA = ROOT.parent / "data"
 
 
 def validate_data_dir(path):

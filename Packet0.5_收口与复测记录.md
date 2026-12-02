@@ -41,12 +41,12 @@ B01–B06 的题干、预置档案、隐藏事实及评分标准保持原始规�
 
 1. **200 张卡最先要测的是前四片有没有被挤掉。** 同一业务在新加坡、欧盟、香港可能共用“汇款”“收单”字样；中文原话与英文术语也可能没有共同二元组。本轮混合法域题已经把香港战略物品卡带进收单问题。建议先给新卡维护少量可审计的 `business_triggers`、适用活动和法域，复用现有 SQLite FTS5，将标题、触发词和正文分列做 BM25 加权。日期与法律状态仍是硬过滤。用独审人新留的跨法域原话，在相同四片预算下比较召回率、误召占比、纯库外弃答和延迟；200 条容量与获益尚未实测。[SQLite FTS5 字段加权](https://www.sqlite.org/fts5.html#the_bm25_function)
 2. **自动扫描要有具体对象和业务问题。** 建议把“用户点击影响排查”或“已挂载的主体/控制 + 能唯一指向它的影响问题”作为触发条件。问某代理行停办会波及哪些路线，运行依赖扫描；问已过期证据影响哪些业务，运行控制扫描。闲聊、法条释义和无挂载快问跳过；有两家候选银行时先问指哪一家。只注入有变化的关联、依据、缺口与评估时点；待核线路保留待核。上线前用闲聊、歧义指代和明确排查请求分别计误触发与漏触发。本轮只实现预置评测调用。即使 C 赢，也只能证明整套工作台输入有增益；要归因于扫描，可在盲评后固定同一输入，仅移除扫描摘要做配对复核。
-3. **先做协议比较，再生成盲包。** 在私有目录 `D:\AI\FinRiskStudio-data\.env.local` 配置 `FINRISK_ENDPOINT`（服务商的兼容 API 根路径）、`FINRISK_MODEL` 和 `FINRISK_API_KEY`。使用同一模型快照；同名进程环境变量优先于文件。以下命令适用于 PowerShell，第一次用新目录，恢复时沿用它。
+3. **先做协议比较，再生成盲包。** 在私有目录 `D:\AI\FinRiskStudio\data\.env.local` 配置 `FINRISK_ENDPOINT`（服务商的兼容 API 根路径）、`FINRISK_MODEL` 和 `FINRISK_API_KEY`。使用同一模型快照；同名进程环境变量优先于文件。以下命令适用于 PowerShell，第一次用新目录，恢复时沿用它。
 
 ```powershell
-cd D:\AI\FinRiskStudio
+cd D:\AI\FinRiskStudio\repo
 $py = '.\.venv\Scripts\python.exe'
-$run = 'D:\AI\FinRiskStudio-data\packet05-blind-live'
+$run = 'D:\AI\FinRiskStudio\data\packet06-blind-live'
 & $py -X utf8 scripts/compare_contracts.py --live
 & $py -X utf8 evals/stage0_blind_eval.py --mode live --out $run
 ```

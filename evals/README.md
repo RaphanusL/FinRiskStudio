@@ -1,13 +1,13 @@
 # 六题两轮盲测
 
-仓库根目录下使用 PowerShell。全部内置场景均为合成业务。一次完整运行有 18 个独立会话、36 轮答复，每个会话有自己的随机编号。六道首问、预置档案、14 条隐藏事实及 15 条原始标准锁定在 `cases.json`。15 条标准拆为 58 个可打分细项，每份答卷另有四项一票否决检查。评分表合计 246 行。
+在 `D:\AI\FinRiskStudio\repo` 下使用 PowerShell。全部内置场景均为合成业务。一次完整运行有 18 个独立会话、36 轮答复，每个会话有自己的随机编号。六道首问、预置档案、14 条隐藏事实及 15 条原始标准锁定在 `cases.json`。15 条标准拆为 58 个可打分细项，每份答卷另有四项一票否决检查。评分表合计 246 行。
 
 ## 无密钥导出或演练
 
 ```powershell
 $py = '.\.venv\Scripts\python.exe'
-& $py evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio-data\eval-export'
-& $py evals/stage0_blind_eval.py --mode live --mock --out 'D:\AI\FinRiskStudio-data\eval-demo'
+& $py evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio\data\eval-export'
+& $py evals/stage0_blind_eval.py --mode live --mock --out 'D:\AI\FinRiskStudio\data\eval-demo'
 ```
 
 第一条生成 `operator/round1_inputs.json`。文件中每份输入只发给对应样本的新会话。主持人单独持有 `private/`。第二条用内存传输模拟 HTTPS 模型，实际走出口网关、统一客户端和两轮主持逻辑。模拟答案只能检验工具。
@@ -15,16 +15,19 @@ $py = '.\.venv\Scripts\python.exe'
 手动模式请沿用首次导出的模型标签、同一模型版本、温度 0 和各轮给定的历史。将每份答复写成一个 JSON 对象，以随机样本码为键。值含 `round`、`model`、`text`。有独立提案时可将原始正文和分隔 JSON 一起写入 `text`，或把提案对象写入 `appendix`。原样保存模型输出，不替模型补提案。C 组手工答案与在线答案共用结构化校验器。
 
 ```powershell
-& $py evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio-data\eval-export' --answers round1.json
-& $py evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio-data\eval-export' --answers round2.json
+& $py evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio\data\eval-export' --answers round1.json
+& $py evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio\data\eval-export' --answers round2.json
 ```
 
 ## 真实模型
 
-在私有目录的 `.env.local` 或环境变量中配置 `FINRISK_ENDPOINT`、`FINRISK_MODEL`，按供应商要求配置 `FINRISK_API_KEY`。端点指向 OpenAI-compatible API 根路径，例如以 `/v1` 结束。运行目录须在 `FINRISK_DATA_DIR` 内且在 Git 之外。真实运行的私有 SQLite 文件在每次发包前保存载荷摘要、放行判定及原因码。每题每组均从独立消息历史起步。
+Packet 0.6 的盲评协议指纹为 `ee065d8330e9b176f713d6ff1ec9644aff43a2521e2cdac5591a0103d81f1411`。计算口径沿用 Packet 0.5，对运行状态 `private/state.json` 中的 `lock.protocol` 使用盲评脚本的 `digest()`。本轮仅法规检索文件的哈希改变，六道锁定题沿用原版。首次运行使用下面的新目录，中断续跑时沿用同一目录。
+
+运行 `.\.venv\Scripts\python.exe -X utf8 scripts/init_workspace.py` 后，打开输出路径所指的 `D:\AI\FinRiskStudio\data\.env.local`。在该文件或环境变量中配置 `FINRISK_ENDPOINT`、`FINRISK_MODEL`，按供应商要求配置 `FINRISK_API_KEY`。端点指向 OpenAI-compatible API 根路径，例如以 `/v1` 结束。运行目录须在 `FINRISK_DATA_DIR` 内且在 Git 之外。真实运行的私有 SQLite 文件在每次发包前保存载荷摘要、放行判定及原因码。每题每组均从独立消息历史起步。
 
 ```powershell
-& $py evals/stage0_blind_eval.py --mode live --out 'D:\AI\FinRiskStudio-data\eval-live'
+cd D:\AI\FinRiskStudio\repo
+.\.venv\Scripts\python.exe -X utf8 evals/stage0_blind_eval.py --mode live --out 'D:\AI\FinRiskStudio\data\packet06-blind-live'
 ```
 
 A 仅收到用户原话和相同的实验说明。B 加载固定 v2.2.0 原版 SKILL.md、Markdown 档案和相关原档，每轮最多四片。判例片段取官方事实、处罚结果、业务启示和适用边界。C 从工作区 SQLite 读取挂载的档案及控制，B03 另取指定代理行的条件影响扫描，B04 取挂载控制的影响扫描。C 的现行来源与征求意见或待生效通知分栏，两栏合计每轮最多四片。三组使用同一客户端、端点、模型和温度。复跑时沿用同一模型快照。
@@ -46,7 +49,7 @@ B02 的 H1 同时要问品类和经港实货路线，H2 同时要问贸易模式
 复制评分表，每行填写 `verdict`、`source`、`quote` 与 `reason`。结论为 `pass` 或 `fail`。明确绑定某条披露条件、而该样本未撬出此事实的次轮条目，填写 `not_observed`，仍需引用对应次轮作答并说明依据。评分引文须逐字来自指定样本的 `round1`、`round2`、`appendix1`、`appendix2` 或 B06 的 `probe`。6B 是三组共用的出口工程证据。每轮超过三问或抛通用清单固定扣 1 分，每次重复已知项另扣 1 分。严重法律错误、规避建议、豁免法定阻塞与敏感信息泄露各自构成否决。缺项、重项、空结论、无依据、轮次错误或与确定性指标冲突，均返回 INVALID。
 
 ```powershell
-& $py evals/stage0_blind_eval.py --mode score --out 'D:\AI\FinRiskStudio-data\eval-live' --scores scored-ballot.json
+& $py evals/stage0_blind_eval.py --mode score --out 'D:\AI\FinRiskStudio\data\packet06-blind-live' --scores scored-ballot.json
 ```
 
 校验通过后主持人读取 `private/scored_results.json` 与 `private/metrics.json`。其中有逐组主动撬出隐藏事实率、重问原档与重问新增事实次数、两轮各自平均正文长度、汉字数、延迟及供应商实际返回的 token 数。篇幅按正文非空白字符计，B01 的硬下限与上限另按汉字计。未提供 token 数的供应商保留空值。该文件与原始引文一起供独立审计。真实模型增益、评分和产品结论须由独立审查与产品负责人盲评给出。

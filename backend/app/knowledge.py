@@ -28,7 +28,7 @@ TOPICS = (
     ("市场采购", "外综服", "1039"),
     ("地下钱庄", "对敲", "私下换汇", "地下对敲"),
 )
-NOTICE_STATUSES = ("consultation", "pending", "pending_effective")
+NOTICE_STATUSES = ("consultation", "upcoming", "pending", "pending_effective")
 
 
 def _region_aliases():

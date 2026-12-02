@@ -35,12 +35,32 @@ def test_private_root_refuses_git(tmp_path, marker):
 
 
 def test_project_refs_and_data_defaults(tmp_path):
+    assert DEFAULT_DATA == PACK.parent.parent / "data"
     assert validate_data_dir(DEFAULT_DATA) == DEFAULT_DATA.resolve()
     path = tmp_path / "FinRisk_Studio_总体规划与任务书.md"
     path.write_text("workbench" + "2.0", encoding="utf-8")
     assert scan(tmp_path) == [path.name]
     with pytest.raises(ValueError):
         validate_data_dir(PACK / "db")
+
+
+def test_initialize_creates_blank_config_and_preserves_edits(tmp_path, monkeypatch, capsys):
+    from scripts.init_workspace import initialize
+
+    data = tmp_path / "private"
+    config = data / ".env.local"
+    monkeypatch.setenv("FINRISK_DATA_DIR", str(data))
+    initialize()
+    assert str(config) in capsys.readouterr().out
+    settings = [line for line in config.read_text(encoding="utf-8").splitlines()
+                if line and not line.startswith("#")]
+    assert settings == ["FINRISK_ENDPOINT=", "FINRISK_MODEL=", "FINRISK_API_KEY=", "FINRISK_BLACKLIST="]
+
+    edited = b"# operator settings\r\nFINRISK_MODEL=fixture-only\r\n"
+    config.write_bytes(edited)
+    initialize()
+    assert str(config) in capsys.readouterr().out
+    assert config.read_bytes() == edited
 
 
 def test_config_priority_without_secret_in_repr(tmp_path, monkeypatch):

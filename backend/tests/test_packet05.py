@@ -39,6 +39,9 @@ def test_notices_use_knowledge_date_and_separate_authority(kernel):
     assert not at("2025-10-15")["pending_or_consultation_notices"]
     assert not at("2026-11-30")["pending_or_consultation_notices"][0]["transition_notes"]
 
+    kernel.execute("UPDATE knowledge_items SET legal_status='upcoming' WHERE id=?", (key,))
+    assert (key, "upcoming") in {(r["id"], r["legal_status"]) for r in at(AS_OF)["pending_or_consultation_notices"]}
+
     # The pinned pack has no pending-effective example. Reuse the indexed subject
     # in this in-memory transaction to test a published future rule.
     for status in ("pending_effective", "in_force"):

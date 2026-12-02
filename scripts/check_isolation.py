@@ -49,6 +49,6 @@ if __name__ == "__main__":
         bad = scan(ROOT)
         if bad:
             raise ValueError("项目引用或链接越界：" + ", ".join(bad))
-        print("PASS repository isolation; private data:", directory)
+        print(f"PASS repository isolation | repository: {ROOT} | private data: {directory}")
     except ValueError as exc:
         sys.exit(str(exc))

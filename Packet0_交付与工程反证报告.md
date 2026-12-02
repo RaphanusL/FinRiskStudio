@@ -11,7 +11,7 @@
 以下命令在 Windows PowerShell 运行。全新安装可用 Python 3.12 执行 `python -m venv .venv`，再以该环境执行 `-m pip install -r requirements.txt`。前端一键启动器按锁文件安装缺少的依赖。
 
 ```powershell
-cd D:\AI\FinRiskStudio
+cd D:\AI\FinRiskStudio\repo
 $py = '.\.venv\Scripts\python.exe'
 & $py -X utf8 scripts/check_isolation.py
 & $py -X utf8 scripts/init_workspace.py
@@ -19,15 +19,15 @@ $testDir = Join-Path ([IO.Path]::GetTempPath()) ('FinRiskPacket0-' + [guid]::New
 & $py -X utf8 -B -m pytest -p no:cacheprovider --basetemp $testDir -v
 npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend run audit
-& $py -X utf8 evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio-data\eval-export'
+& $py -X utf8 evals/stage0_blind_eval.py --mode export --model-label my-fixed-model --out 'D:\AI\FinRiskStudio\data\eval-export'
 ```
 
-首轮导出包含 18 套独立输入。已生成的输入位于私有目录下的 `packet0-eval-locked-20261202/export/operator/round1_inputs.json`，同目录的 `private/` 由主持人保管。交给评分人的是双轮作答后的匿名正文及评分表。[模拟匿名包](evidence/eval/locked/mock-blind/answers.json) · [逐项评分表](evidence/eval/locked/mock-blind/ballot.json) · [主持和评分手册](evals/README.md)
+首轮导出包含 18 套独立输入。上面导出命令生成的输入位于私有目录下的 `eval-export/operator/round1_inputs.json`，同目录的 `private/` 由主持人保管。交给评分人的是双轮作答后的匿名正文及评分表。[模拟匿名包](evidence/eval/locked/mock-blind/answers.json) · [逐项评分表](evidence/eval/locked/mock-blind/ballot.json) · [主持和评分手册](evals/README.md)
 
-检查时，项目专用环境变量与私有 `.env.local` 均未提供模型端点。需要跑真实模型时，在 `D:\AI\FinRiskStudio-data\.env.local` 配置 `FINRISK_ENDPOINT`、`FINRISK_MODEL`，供应商需要鉴权时再配置 `FINRISK_API_KEY`。本机 Ollama 示例端点是 `http://127.0.0.1:11434/v1`，模型名填写本机已装型号；外部端点使用供应商的 HTTPS 兼容 API 根地址。用新的私有目录运行：
+检查时，项目专用环境变量与私有 `.env.local` 均未提供模型端点。需要跑真实模型时，在 `D:\AI\FinRiskStudio\data\.env.local` 配置 `FINRISK_ENDPOINT`、`FINRISK_MODEL`，供应商需要鉴权时再配置 `FINRISK_API_KEY`。本机 Ollama 示例端点是 `http://127.0.0.1:11434/v1`，模型名填写本机已装型号；外部端点使用供应商的 HTTPS 兼容 API 根地址。用新的私有目录运行：
 
 ```powershell
-& $py -X utf8 evals/stage0_blind_eval.py --mode live --out 'D:\AI\FinRiskStudio-data\eval-live'
+& $py -X utf8 evals/stage0_blind_eval.py --mode live --out 'D:\AI\FinRiskStudio\data\eval-live'
 ```
 
 六题三组共 36 轮。中途需要主持人裁决时，按手册提交逐字依据后以同一目录继续。另行运行 `& $py -X utf8 scripts/compare_contracts.py --live` 可在同一端点比较三种输出协议，完整成功路径共 24 次请求，输出独立私有目录和匿名正文。本轮两项真实模型请求数均为零。
