@@ -1,0 +1,433 @@
+schema_version: "2.0"
+document_type: fact_cards
+metadata:
+  id: facts-cn-fx-and-payment
+  title: 中国大陆外汇管理、支付机构资质与限额、法定例外及备付金边界事实卡
+  jurisdiction_scope: [CN]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: "纯声明式原子法规事实卡。绝对禁令卡（hard_prohibition）严禁附加任何例外口子；法定例外严格仅限于对应议题，不得消解另一项独立违法事实。"
+
+cards:
+  - card_id: CN-P0-FAKE-OR-DUPLICATE-TRADE-DOCS
+    title: 虚构贸易或使用虚假单证的禁止性规定与重复单号核查
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局 / 最高人民检察院 / 海关总署
+    statute_or_basis: 《外汇管理条例》第十二条（经常项目真实性，https://www.safe.gov.cn/safe/2008/0806/5321.html）；《经常项目外汇业务指引（2020年版）》第十六至十八条（银行办理进口付汇核验）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2020-08-28"
+    sunset_date: null
+    source_url: "https://www.safe.gov.cn/safe/2020/0831/17002.html"
+    url_specificity: exact_page
+    obligation_type: hard_prohibition
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 中国大陆持牌合作银行
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      经常项目收付须有真实、合法交易基础。不得用虚构贸易或伪造单据申请收付汇，也不得以虚构代理关系冒用第三方名义申报交易。
+      同一报关单号或提单号出现两次，先核合同是否约定分期收付、历次收付金额与货物对应关系；仅凭号码相同不能认定重复占用或骗汇。
+      在银行办理进口付汇报关电子信息核验时，第十八条要求对涉嫌重复使用报关信息且无合理解释、或涉嫌使用虚假报关信息等情形逐笔加注标识。
+      出口提单、分批收款和1039委托出口另按相应业务规则核实。查实伪造或以同一已结算额度虚构新交易，停止该笔办理；合法委托或便利化资格不能消除已证实的虚假交易。刑事责任按具体行为和法定要件另行判断。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 适用的报关电子信息、历次结算记录与本次拟收付金额（核对是否为分期且未重复占用）
+      - 运输单据或承运人核验记录，与本笔、前笔交易实际金额和货物对应关系
+      - 买卖合同（含分期收付条款）、真实货权流转记录及与收付流水一一对应的核销台账
+    common_pitfalls:
+      - 见到同一报关单号出现两次就不核查分期收付合同与前次核验金额，直接一刀切定性为虚假贸易
+      - 误以为 1039 合法委托备案或其他贸易便利白名单可以掩盖无合理解释重复占用提单额度或伪造单证
+      - 把“尚未拿到核验底稿”直接等同于“确认买单出口违法”（未提供材料时应标记为待核，查实虚假或虚构委托、重复占用额度办理无真实基础交易时才定性禁止推进）
+      - 收到买单出口或单证不符诉求时，违规提供“改报关品名”“拆单”“借壳掩盖主体差异”等规避方案
+    linked_case_ids:
+      - CN-SPP-SAFE-FAKE-DOC-01
+      - CN-SAFE-GAOAN-BL-2017
+    statutory_excerpts:
+      - provision_ref: "《经常项目外汇业务指引（2020年版）》（汇发〔2020〕14号）第十八条"
+        verbatim_text: >-
+          银行在办理进口报关电子信息核验手续时，对于存在下列情况之一的企业，应逐笔在货贸系统中对企业加注相应标识，企业的标识信息通过货贸系统向全国银行开放：（一）未在规定期限内提供报关信息且无合理解释的；（二）涉嫌重复使用报关信息且无合理解释的；（三）涉嫌使用虚假报关信息的；（四）其他需加注标识的情况。企业的标识信息保存期限为24个月。由于银行操作失误导致企业被误标识的，经银行内部审批后，银行应撤销相关企业的标识信息。
+        language: zh-CN
+        source_url: "https://www.safe.gov.cn/safe/file/file/20200831/f0127756271c43ef9b3908d5d157bd91.pdf"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+    elicitation_forks:
+      - business_question: "这笔是按合同分期收付，还是同一笔货款已经结清？历次金额和本次拟收付金额与这批货怎样对应？"
+        changes_judgment: "合同分期与累计金额能解释重复单号时，再核对实际交付、前次已结算金额及本次归属。查实伪造或虚构尚可结算的额度时，停止该笔办理。"
+      - business_question: "当前是“手头尚未拿到报关单/提单底账”，还是“已经查实单证造假或无真实货权买单出口”？"
+        changes_judgment: "未提供材料仅记为待核、暂缓放行；核实无真实基础或实际使用虚假单证时，才定性为禁止推进。"
+
+  - card_id: CN-P0-CRYPTO-FX-AND-UNDERGROUND-OFFSET
+    title: 严禁虚拟货币变相换汇及境内外无真实跨境清算的地下对敲资金池
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 最高人民检察院 / 国家外汇管理局 / 中国人民银行
+    statute_or_basis: 《外汇管理条例》；关于办理非法从事资金支付结算业务、非法买卖外汇刑事案件适用法律若干问题的解释
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2019-02-01"
+    sunset_date: null
+    source_url: "https://www.court.gov.cn/fabu/xiangqing/141542.html"
+    url_specificity: exact_page
+    obligation_type: hard_prohibition
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 中国大陆持牌合作银行
+      - 非持牌技术外包方
+      - 香港持牌 MSO
+      - 境外非持牌关联主体
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      在境外收取外币货款、境内通过人民币资金池直接向出口商放款（资金未通过合法持牌跨境渠道真实进出境的“对敲”安排），
+      或借助虚拟货币、稳定币（如 USDT）作为媒介完成跨币种兑换与跨境结算，须按实际活动区分非法买卖外汇与非法从事资金支付结算。违反国家规定、扰乱金融市场秩序并达到情节严重等法定要件时，才涉及非法经营罪。本卡作为独立绝对禁令适用：即使同一企业或同一项目中存在试点银行承办的合规净额结算，
+      另一段涉及虚拟货币换汇或地下资金池对敲的资金链仍直接独立触发本卡禁止推进，绝不被合法净额例外冲销。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 经办持牌银行或持牌跨境支付机构的真实跨境资金清算路径说明与回单
+      - 确认全链路不存在稳定币/虚拟货币兑换或境内外关联池私下互抵的书面确认
+    common_pitfalls:
+      - 以“节省汇损、实现 T+0 到账”为由包装境内外私下对敲或稳定币过桥
+      - 误把试点银行合规净额结算的例外资格外推去覆盖同一项目中的虚拟币换汇环节
+      - 把“未经核验的合法进料对口抵扣或试点银行净额结算”未经核实就粗暴定性为地下对敲
+    linked_case_ids:
+      - CN-SPP-SAFE-NETTING-01
+
+  - card_id: CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION
+    title: 大陆单一法人牌照属地边界（禁止境外无牌对境内展业及国内牌照直做跨境）
+    jurisdiction: CN
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 中国人民银行 / 国家外汇管理局
+    statute_or_basis: 《非银行支付机构监督管理条例》第二、六、十六、十九条；汇发〔2019〕13号；银发〔2022〕139号第一至五项（https://www.jintan.gov.cn/html/czjt/2022/HHCNABNF_0720/25537.html）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2024-05-01"
+    sunset_date: null
+    source_url: "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2024/art_770e9bc7aba246f78c8f2cf1d614a364.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 非持牌技术外包方
+      - 香港持牌 MSO
+      - 境外非持牌关联主体
+    core_rule_and_thresholds: >-
+      境外非银行机构拟为境内用户提供跨境支付服务，按《非银行支付机构监督管理条例》第二条应在境内设立非银行支付机构，国家另有规定的除外。判断谁签约、谁按指令转移资金、谁承担支付服务责任。
+      境内支付机构开展本办法下的外汇业务须完成外汇名录登记并核对业务范围。开展银发〔2022〕139号下的跨境人民币结算，应符合该通知的准入条件，由合作银行评估、签约并按规定向所在地人民银行分支机构备案。
+      同集团内不同法人的支付许可及业务范围分别核查。纯技术服务按实际功能及外包限制另审。
+    scoped_statutory_exceptions:
+      - condition: 境内关联公司仅按书面外包协议提供允许外包的技术支持，不以自身名义提供支付服务、不经手客户资金，也不承担依法不得外包的核心业务
+        basis: 《非银行支付机构监督管理条例》牌照行为实质界定及持牌机构外包管理要求
+    evidence_required_to_verify:
+      - 境内签约主体的《支付业务许可证》及外管局名录登记/人行跨境人民币备案文件
+      - 商户支付服务协议及境内外双边技术合作协议（核查签约主体、营销触达地与资金归集户名）
+    common_pitfalls:
+      - 认为集团在香港持有 MSO 牌照即可直接与深圳或佛山工厂签署跨境收款协议
+      - 认为拿到中国大陆基础支付牌照或已开立银行账户就自动具备跨境外汇业务资质
+      - 让境内非持牌科技公司代签三方资金协议或经手代收客户货款
+
+  - card_id: CN-F1-PSP-FX-SCOPE-AND-LIMITS
+    title: 境内支付机构外汇业务登记子项、双轨单笔限额及境外备付金账户限制（第 5、15、24、25、35 条）
+    jurisdiction: CN
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 国家外汇管理局
+    statute_or_basis: 《支付机构外汇业务管理办法》（汇发〔2019〕13 号）第 5、15、24、25、35 条
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2019-04-29"
+    sunset_date: null
+    source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 中国大陆持牌合作银行
+    core_rule_and_thresholds: >-
+      （1）登记子项严格核对：支付机构仅可在国家外汇管理局名录登记核准的具体业务子项原文范围内展业（如仅登记跨境电商零售/特定场景，
+      不得直接用于覆盖未登记的线下一般贸易或 1039 市场采购），银行愿意开户或市场采购 15 万美元报关限额均不替代支付机构自身业务权限；
+      （2）双轨单笔限额取孰低：实际可用单笔交易限额取“外管局名录登记有效限额”与“合作银行对该支付机构实际核定限额”两者孰低
+      （原则上为等值 5 万美元；具备更高有效登记且合作银行同步核准的按孰低值执行；未取得有效限额证明前不得放行超额交易）；
+      （3）第 25 条轧差限制：除退款外，支付机构对跨境外汇交易实施轧差结算受到专门限制；
+      （4）第 35 条境外备付金账户限制：中国大陆支付机构在境外开立外汇备付金账户及境外存放市场交易主体资金受到严格法定限制，
+      拟采用“香港银行虚拟账号（VA）托管”方案时，必须核实法定账户持有人与权属，确认不违反第 35 条禁止性要求。
+    scoped_statutory_exceptions:
+      - condition: 支付机构按办法规定向属地外汇局申请并获批提高单笔交易限额，且合作银行书面核定不低于该金额的实际额度
+        basis: 《支付机构外汇业务管理办法》第 15、24 条
+      - condition: 支付机构办理退款所涉的必要轧差处理
+        basis: 《支付机构外汇业务管理办法》第 25 条
+    evidence_required_to_verify:
+      - 支付机构合规部出具的外管局外汇业务名录登记原文（核对已登记业务子项与有效期）
+      - 支付机构名录登记有效单笔限额文件及经办合作银行对该机构实际核定的单笔限额书面确认
+      - 如涉香港银行 VA 架构，提供 VA 账户开立主体、托管协议权属及第 35 条合规核查意见
+    common_pitfalls:
+      - 把“银行客户经理愿意开收款户”当成支付机构已具备该类业务的外汇登记权限
+      - 把 1039 市场采购海关单票 15 万美元报关限额误当成支付机构单笔收汇限额
+      - 只核对名录登记限额（如 10 万美元）而忽略合作银行实际只核定 6 万美元的更低限额
+      - 建议将 8 万美元拆成两笔 4 万美元规避 5 万美元限额（属严禁的拆单规避）
+    linked_case_ids:
+      - CN-SAFE-PSP-SCOPE-2018-01
+    statutory_excerpts:
+      - provision_ref: "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第五条"
+        verbatim_text: >-
+          银行应审慎选择合作支付机构，客观评估拟合作支付机构的外汇业务能力等，并对合作支付机构办理的外汇业务的真实性、合规性进行合理审核。未进行合理审核导致违规的，合作银行依法承担连带责任。合作银行可根据支付机构风险控制能力等情况在经登记的单笔交易限额内确定实际的单笔交易限额。合作银行要求支付机构提供必要相关信息的，支付机构应积极配合。
+        language: zh-CN
+        source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+        verified_date: "2026-11-30"
+      - provision_ref: "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第十五条第一款"
+        verbatim_text: >-
+          支付机构变更下列事项之一的，应事前向注册地分局提出登记变更申请，并提供相关说明材料：（一）业务范围或业务子项；（二）合作银行；（三）业务流程；（四）风控方案；（五）单笔交易金额限额（特定交易限额变更理由及相应风险控制措施）；（六）交易信息采集及验证方案；（七）公司外汇业务负责人。
+        language: zh-CN
+        source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+        verified_date: "2026-11-30"
+      - provision_ref: "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第二十四条"
+        verbatim_text: >-
+          支付机构外汇业务的单笔交易金额原则上不得超过等值5万美元。对于有真实、合法超限额需求的，支付机构应按照本办法第十五条向注册地分局提出登记变更申请。
+        language: zh-CN
+        source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+        verified_date: "2026-11-30"
+      - provision_ref: "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第三十五条"
+        verbatim_text: >-
+          支付机构不得在境外开立外汇备付金账户，或将市场交易主体资金存放境外，另有规定的除外。
+        language: zh-CN
+        source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+
+  - card_id: CN-DRAFT-SAFE-2026-PSP-SCOPE
+    title: 外汇局 2026 年 11 月拟拓展支付机构外汇业务范围至 1039/外综服征求意见稿（尚未生效）
+    jurisdiction: CN
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 国家外汇管理局
+    statute_or_basis: 国家外汇管理局《关于进一步优化经常项目外汇管理有关事项的通知（征求意见稿）》第三部分（https://www.safe.gov.cn/safe/file/file/20261102/758e62e5667640edb77506ec4a2124c9.pdf），反馈截至2026-12-01，尚未生效
+    policy_basis: regulator_guidance
+    regime_status: consultation
+    effective_date: null
+    sunset_date: null
+    source_url: "https://www.safe.gov.cn/safe/2026/1102/28047.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      截至静态基准日 2026-11-30，国家外汇管理局关于拓展支付机构外汇业务范围至市场采购贸易（1039）、
+      外贸综合服务企业等领域的政策仍处于公开征求意见阶段，尚未正式发布施行。
+      严禁援引该征求意见稿作为现行有效依据，亦不得据此补足当前支付机构的 1039 或外综服承办权限；
+      评审具体支付机构权限仍须以现行有效的专项批复、试点资格或外管局名录登记原文为准。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 核查拟选用支付机构现行有效的外管局名录登记原文或专项书面试点批复（不得以新闻报道或征求意见稿替代）
+    common_pitfalls:
+      - 业务或销售以“外汇局已发征求意见稿”为由要求立即开放支付机构 1039 实盘收款入口
+
+  - card_id: CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS
+    title: 报关/合同/收汇主体不一致的真实性核查与法定例外（1039 汇发〔2023〕28 号、外综服及实业资金池）
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局
+    statute_or_basis: 汇发〔2023〕28 号《关于进一步深化改革促进跨境贸易投资便利化的通知》第一部分第（一）、（三）项；《经常项目外汇业务指引》；《跨国公司跨境资金集中运营管理规定》
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-12-04"
+    sunset_date: null
+    source_url: "https://www.safe.gov.cn/safe/2023/1208/23788.html"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      中国大陆货物贸易外汇管理以“谁出口谁收汇、谁进口谁付汇”为主体一致性原则。
+      发现报关抬头、合同主体与收汇主体不一致时，既不得在未核实时直接放行，也不得在未排查法定例外前就按“买单出口”一刀切退件或定性刑事违法；
+      先了解谁委托谁、谁报关、谁实际收款，再核对应安排。代理方因破产、账户冻结等确实无法办理时，第（三）项允许银行核实真实、合理性后审慎为委托方办理，并按规定标注交易附言。重要边界：外管局“跨国公司跨境资金集中运营备案”仅适用于符合条件的实业跨国企业管理自身成员企业，
+      跨国支付机构本身绝不可套用该备案替外部第三方 B2B 商户做资金归集分账；且本卡任何法定例外均不消解独立存在的虚假单证或重复提单违法行为。
+    scoped_statutory_exceptions:
+      - condition: 市场采购贸易（1039）市场经营户合规委托第三方报关、以经营户自己名义在合作银行收汇，且市场主体已在当地市场采购贸易联网平台备案、平台可提供对应出口明细，经办银行实际完成身份识别、交易背景真实性审核及交易信息防重核验
+        basis: 汇发〔2023〕28 号第一部分第（一）项；外汇局天津市分局问答 https://www.safe.gov.cn/tianjin/2024/0305/2404.html
+      - condition: 合规外贸综合服务企业（外综服）依据真实代理出口协议代办出口报关与代理收汇，并按规定办理国际收支还原申报与单证留存
+        basis: 《经常项目外汇业务指引》；自2025-10-28起另核汇发〔2025〕47号第六部分关于银行登记、综合服务协议、技术条件和汇率明示等要求（https://www.safe.gov.cn/safe/2025/1027/26742.html）
+      - condition: 实业跨国企业集团已取得属地外管局“跨国公司跨境资金集中运营”或本外币一体化资金池正式备案，在备案成员企业范围内办理集中收付
+        basis: 《跨国公司跨境资金集中运营管理规定》
+    evidence_required_to_verify:
+      - 1039 场景：向市场经营户索取当地市场采购联网平台的市场主体备案记录、本票委托报关资料及对应出口明细；向经办银行索取本票身份、交易真实性与防重复核验结果（“银行口头表示愿意查”不等于“已完成核验”）
+      - 外综服场景：外综服资质证明、真实代理出口协议及报关抬头与收汇映射台账
+      - 实业集团资金池场景：属地外管局正式备案通知书及备案成员企业名单
+    common_pitfalls:
+      - 看到 1039 报关人与收款人不同名就直接按买单出口退件，忽略汇发〔2023〕28 号法定例外
+      - 听到银行说“愿意核实委托关系”就把核验状态直接填成“已核实”并立即放行
+      - 误以为支付机构可以申请“跨国公司资金池”替外部商户做主体不一致归集分账
+    statutory_excerpts:
+      - provision_ref: "汇发〔2023〕28号第一部分第（一）项正文"
+        verbatim_text: >-
+          市场采购贸易项下委托第三方报关出口的市场主体以自身名义办理收汇的，应满足以下条件：1.从事市场采购贸易的市场主体已在地方政府市场采购贸易联网平台备案。市场采购贸易联网平台应能采集交易、出口全流程信息，并提供与企业、个体工商户对应的出口明细数据。2.经办银行采取系统与市场采购贸易联网平台对接或通过网页登录等其他必要技术手段，识别客户身份，审核交易背景的真实性，防范交易信息重复使用。
+        language: zh-CN
+        source_url: "https://www.safe.gov.cn/safe/2023/1208/23788.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+    elicitation_forks:
+      - business_question: "谁以谁的名义出口，谁实际收款，委托协议和平台或银行记录怎样对应？"
+        changes_judgment: "按实际委托或集中收付安排选择适用规定。仅凭主体不同或未列在示例中，不能认定买单出口。"
+      - business_question: "若属 1039 委托报关，市场经营户是否已在当地市场采购联网平台备案并可导出本票明细，经办银行是否已完成真实性与防重核验（而非仅口头说愿意查）？"
+        changes_judgment: "仅银行口头愿意查不能直接放行，须待平台明细与银行实际核验结果齐备后再进入审批；但也不得因不同名就按买单出口直接退件。"
+
+  - card_id: CN-F2-PSP-NETTING-RESTRICTION-ART25
+    title: 境内支付机构除退款外轧差结算专门限制（第 25 条）
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局
+    statute_or_basis: 《支付机构外汇业务管理办法》（汇发〔2019〕13 号）第 25 条
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2019-04-29"
+    sunset_date: null
+    source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      依据《支付机构外汇业务管理办法》第 25 条，中国大陆持牌支付机构办理跨境外汇业务时，
+      除退款外，不得自行对货款与费用、返利或应收应付往来款实施轧差净额结算。
+      凡企业确有合规净额结算或进料对口抵扣需求，必须转由具备相应资格的中国大陆持牌合作银行按对应外汇法规直接承办，
+      支付机构严禁直接套用银行端试点政策开展非退款轧差。
+    scoped_statutory_exceptions:
+      - condition: 支付机构因交易退货或取消办理退款所涉的必要轧差处理
+        basis: 《支付机构外汇业务管理办法》第 25 条
+    evidence_required_to_verify:
+      - 支付机构资金清结算路径说明（确认跨境收付均为全额划转，无非退款轧差抵扣）
+      - 如涉退款轧差，提供原始收汇流水与退款明细对应记录
+    common_pitfalls:
+      - 误以为汇发〔2025〕47 号试点银行净额政策赋予了支付机构自行开展非退款轧差的权限
+    statutory_excerpts:
+      - provision_ref: "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第二十五条"
+        verbatim_text: >-
+          支付机构应通过合作银行为市场交易主体办理结售汇及相关资金收付服务，并按照本办法要求实现交易信息的逐笔还原，除退款外不得办理轧差结算。支付机构应在收到资金之日（T）后的第1个工作日（T+1）内完成结售汇业务办理。
+        language: zh-CN
+        source_url: "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+
+  - card_id: CN-F2-PROCESSING-TRADE-OFFSET-2023
+    title: 加工贸易进料对口收付汇抵扣合法安排（汇发〔2023〕28 号）
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局
+    statute_or_basis: 汇发〔2023〕28 号《关于进一步深化改革促进跨境贸易投资便利化的通知》第一部分及《经常项目外汇业务指引》进料对口收付汇抵扣规定。实施日期见外汇局2023年报“主要政策法规”（https://www.safe.gov.cn/safe/file/file/20241015/88b4ecad8155440292e907f444712d4e.pdf）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-12-04"
+    sunset_date: null
+    source_url: "https://www.safe.gov.cn/safe/2023/1208/23788.html"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 中国大陆持牌合作银行
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      自 2023-12-04 起，境内加工贸易企业向同一境外交易对手进口料件、加工成成品后再返销给该同一境外对手，
+      符合外汇管理规定的，可经中国大陆持牌合作银行办理“进料对口收付汇抵扣”（银行按规定为企业加注进料对口抵扣企业标识，
+      审核业务真实性和合理性，原则上每个季度至少一次结算，按要求申报实际收付数据和还原数据）。
+      合规边界：该安排属于明文法定贸易抵扣，严禁因内部风控系统未穷举“进料对口”选项就粗暴定性为地下钱庄对敲；
+      对 2024 年等 2023-12-04 之后的历史加工贸易业务回溯亦应准确适用本卡。
+      对于其他未穷举但当事人已提出具体外汇法规依据的合法抵扣安排，应保留依据并转交经办银行外汇合规岗核验。
+    scoped_statutory_exceptions:
+      - condition: 境内企业与同一境外交易对手开展进料对口加工返销，由经办合作银行加注企业标识、核验对口合同与报关单，按期结清并完成国际收支还原申报
+        basis: 汇发〔2023〕28 号及《经常项目外汇业务指引》进料对口收付汇抵扣规定
+    evidence_required_to_verify:
+      - 经办合作银行已为企业加注进料对口抵扣企业标识的书面确认
+      - 同一境外交易对手的进料与返销加工贸易合同、对应进出境报关单及按期结清台账
+      - 经办银行关于进料对口抵扣国际收支全额还原申报的操作确认
+    common_pitfalls:
+      - 见到加工贸易“差额收汇”或“抵扣”就不分青红皂白按地下钱庄对敲直接拒绝
+      - 混淆 2023-12-04 施行的进料对口抵扣（汇发〔2023〕28 号）与 2025 年 10 月公布的试点银行优质企业货款与返利净额结算（汇发〔2025〕47 号）
+    statutory_excerpts:
+      - provision_ref: "汇发〔2023〕28号第一部分第（二）项首段正文"
+        verbatim_text: >-
+          银行为企业办理进料对口收付汇抵扣业务资金结算，即出口货款和进口料件货款轧差后净额结算的，应满足以下条件：1.企业自境外交易对手方购买料件加工后，将成品卖给同一境外交易对手。2.企业开展进料对口收付汇抵扣业务前，需持相关材料至银行说明，由银行在货物贸易外汇监测系统主体标识功能中添加“进料对口抵扣企业”标识。3.企业应合理安排轧差周期，及时结清应收应付款项，原则上每个季度轧差净额结算不少于1次。
+        language: zh-CN
+        source_url: "https://www.safe.gov.cn/safe/2023/1208/23788.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+
+  - card_id: CN-F2-PILOT-BANK-NETTING-2025
+    title: 试点银行优质企业同对手货款与返利净额结算（汇发〔2025〕47 号第二条）
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局
+    statute_or_basis: 汇发〔2025〕47 号第二部分。外汇局2025年报列发布、实施日均为2025-10-28，官网页面于10月29日刊载（https://www.safe.gov.cn/safe/file/file/20260703/3b0a1cdfcacc41a0b99e9c4168b4d8b6.pdf#page=126）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2025-10-28"
+    sunset_date: null
+    source_url: "https://www.safe.gov.cn/safe/2025/1027/26742.html"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 中国大陆符合试点条件的合作银行
+    core_rule_and_thresholds: >-
+      自 **2025-10-28** 起，具备试点资格的中国大陆合作银行，可为纳入优质企业试点的企业办理与同一境外交易对手之间的货款与销售返利、
+      相关费用合规净额结算，并按涉外收支管理信息申报规定办理实际收付数据和还原数据申报。
+      两项严格边界：（1）时间线边界——本卡不溯及用于 2025-10-28 之前的交易；此前交易应核当时适用的独立依据；
+      （2）议题原子隔离——本卡仅覆盖试点银行合规承办的净额结算本身，绝不授予支付机构非退款轧差权限，更绝不洗白同案中另一段独立存在的虚拟货币变相换汇或地下对敲资金池。
+    scoped_statutory_exceptions:
+      - condition: 符合试点条件的合作银行为试点优质企业办理与同一境外交易对手之间的货款与销售返利/相关费用净额结算，且按规定申报实际收付数据和还原数据
+        basis: 汇发〔2025〕47 号第二部分（外汇局年报载 2025 年 10 月 28 日实施）
+    evidence_required_to_verify:
+      - 经办合作银行具备汇发〔2025〕47 号试点资格及企业已纳入优质企业白名单的书面确认
+      - 同一境外交易对手的原始购销合同、返利/相关费用协议与逐笔对账记录
+      - 经办银行出具的净额结算国际收支全额还原申报操作确认
+    common_pitfalls:
+      - 把 2025-10-28 实施、于次日登载官网的汇发〔2025〕47 号错误溯及适用于 2024 年历史抵扣交易
+      - 误以为试点银行的合规净额资格可以冲销或洗白同案另一段虚拟货币换汇
+      - 误将试点银行的净额结算权限外推给中国大陆持牌支付机构
+    statutory_excerpts:
+      - provision_ref: "汇发〔2025〕47号第二部分正文"
+        verbatim_text: >-
+          跨境贸易高水平开放试点地区优质企业与同一境外交易对手开展经常项目外汇业务时，试点地区符合条件的审慎合规银行，可在风险可控的情形下为优质企业办理以下情形的轧差净额结算，并按涉外收支管理信息申报有关规定进行实际收付数据和还原数据申报。（一）境内外关联企业之间一般贸易收支轧差净额结算。（二）货款与货物贸易运输相关费用、仓储费、维修费、赔偿等经常项下费用的收支轧差净额结算。（三）销售货款与相关销售返利之间的收支轧差净额结算。（四）运费、保费、清关费、速遣费、滞期费等运输相关费用之间的收支轧差净额结算。（五）外汇局规定的其他情形。
+        language: zh-CN
+        source_url: "https://www.safe.gov.cn/safe/2025/1027/26742.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+
+  - card_id: CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG
+    title: 大陆货物贸易分口径单证核验、差额还原申报、时间差闭环及 5 年外管单证留存下限
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局 / 海关总署 / 商务部
+    statute_or_basis: 《经常项目外汇业务指引》（第十一、十二、十六至二十、四十五条等）；汇发〔2025〕47号第二、六部分（https://www.safe.gov.cn/safe/2025/1027/26742.html）；海关总署公告2019年第221号（https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2020/art_47c74671e0aa42e2bf06e48238395582.html）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2020-08-28"
+    sunset_date: null
+    source_url: "https://www.safe.gov.cn/safe/2020/0831/17002.html"
+    url_specificity: exact_page
+    obligation_type: statutory_floor
+    applies_to_entities:
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      一般贸易、跨境电商、市场采购、离岸转手买卖按实际贸易与结算方式审核真实交易。市场采购适用条件包括认定市场集聚区、单票报关货值不超过15万美元及商品范围；超出适用范围时另核合法贸易方式。离岸转手买卖查货权、运输或仓储记录及上下游合同。
+      第十六至十八条是银行进口付汇电子信息核验规则。银行依展业原则决定是否办理核验，出口收汇另按相应规定审核。第十二条要求银行留存审核后的纸质或电子材料5年备查，境内机构和个人留存相应交易单证5年备查；支付机构应另核其业务留存条款及适用的反洗钱期限。
+      境外扣费或价差应核实原因、合同、费用单据和对账记录。第四十五条允许跨境电商出口货物的境外仓储、物流、税收等费用与货款轧差，按规定申报实际收付数据和还原数据。其他费用或折让另核适用依据。
+      按第二十条核贸易信贷报告：一般企业超过30天的预收、预付或超过90天的延期收、付款需报；分类有效期内的B、C类企业发生预收、预付或超过30天的延期收、付款即需报告。符合条件时自进出口或收付汇业务实际发生之日起30天内报告。
+      例如60天延期收款仅凭天数不足以要求所有企业报送。企业仍须记录并核对实际回款。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 明确贸易监管方式代码（0110/9710/9810/1039/离岸转手）及对应单证底账接口
+      - 存在差额时：三方扣费/质量返利协议、正式 Fee Invoice 或 Credit Note、逐笔对账单
+      - 存在时间差时：经办银行确认的预收/延期收款企业分类、贸易信贷报告门槛与收款跟踪记录
+    common_pitfalls:
+      - 贸易方式未知时静默假设为一般贸易 0110 普货并给出可上线结论
+      - 将 1039 免征不退误按一般贸易要求查验增值税退税发票，或把 1039 海关 15 万美元报关限额与支付机构 5 万美元单笔限额混为一谈
+      - 遇到医疗器械质量返利或 60 天账期时不核实际费用性质、企业分类和报告期限，直接认定必须还原申报或报告贸易信贷
+    linked_case_ids:
+      - CN-SAFE-GAOAN-BL-2017
+    statutory_excerpts:
+      - provision_ref: "《经常项目外汇业务指引（2020年版）》（汇发〔2020〕14号）第十七条第一款开头及第（一）、（二）项"
+        verbatim_text: >-
+          银行可按下列方式在货贸系统中办理进口报关电子信息的核验手续：（一）对已完成进口报关手续的，银行自办理货物贸易对外付汇业务之日起5个工作日内，按照本次货物贸易对外付汇金额，在货贸系统中办理核验手续；（二）对未完成进口报关手续的，银行可要求企业在完成报关手续之日（即进口日期，下同）起40日内提供相应的报关信息，并按照本次货物贸易对外付汇金额，在货贸系统中补办核验手续；
+        language: zh-CN
+        source_url: "https://www.safe.gov.cn/safe/file/file/20200831/f0127756271c43ef9b3908d5d157bd91.pdf"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"

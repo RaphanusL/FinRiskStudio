@@ -1,0 +1,260 @@
+schema_version: "2.0"
+document_type: fact_cards
+metadata:
+  id: facts-cn-aml-data-and-export
+  title: 中国大陆反洗钱（2025 新法与 2026 第 11 号令分卡）、数据出境及出口管制事实卡
+  jurisdiction_scope: [CN]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: "按生效日期严格拆分 2025 新《反洗钱法》与 2026 三部门令〔2025〕第 11 号，避免历史交易时间线冲突；货物跨境流向和中国主体向外国组织或个人提供物项分别核实。"
+
+cards:
+  - card_id: CN-F4-AML-LAW-2025
+    title: 中国大陆 2025 新修订《反洗钱法》核心义务（10 年留存、UBO、200 万 LVTR、特别预防措施、跨境资料请求及第 39 条 15 日异议答复）
+    jurisdiction: CN
+    framework_tag: F4_AML_AUTHORITY
+    authority: 全国人大常委会 / 中国人民银行
+    statute_or_basis: 《中华人民共和国反洗钱法》（2025 年 1 月 1 日施行，第 34 条、第 39 条及第 50 条）；《受益所有人信息管理办法》（2024 年 11 月 1 日施行）；大额交易和可疑交易报告管理办法第五条（https://www.pbc.gov.cn/zhengwugongkai/attachDir/2025/11/2025111914324982441.pdf）及2025年修订（https://www.pbc.gov.cn/zhengwugongkai/attachDir/2025/11/2025111915332696325.pdf）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2025-01-01"
+    sunset_date: null
+    source_url: "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html"
+    url_specificity: exact_page
+    obligation_type: statutory_floor
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 中国大陆持牌合作银行
+    core_rule_and_thresholds: >-
+      自 2025-01-01 起，中国大陆法定反洗钱义务机构（持牌支付机构与持牌合作银行）必须履行以下法定下限义务：
+      （1）客户身份资料自业务关系结束后、交易信息自交易结束后至少保存 10 年（第 34 条，构成《个人信息保护法》最短必要保存期的法定例外）；
+      （2）受益所有人（UBO）信息核验与持续尽职调查；
+      （3）按机构及账户类型核大额报告。非自然人客户银行账户与其他银行账户间划转，当日单笔或累计人民币200万元或等值20万美元以上（含），累计按客户收入或支出单边计算，另核依法可不报的情形。支付机构按适用于其客户、交易形式的规定判断；可疑交易报告独立于金额门槛。
+      （4）反洗钱特别预防措施（命中国家公布名单时立即依法限制资金转移）；
+      （5）外国国家、组织违反对等、协商一致原则直接向境内金融机构索取客户身份资料、交易信息或要求处分境内资产等时，机构不得擅自执行，并应及时向国务院有关金融管理部门报告。前述情形以外，因合规监管索取概要性合规或经营信息，向国务院有关金融管理部门和国家有关机关报告后可以配合。两类请求涉及重要数据或个人信息时，仍须满足相应数据保护规定（第 50 条）；
+      （6）客户异议法定时限（第 39 条）：中国大陆反洗钱义务机构收到客户对洗钱风险管理措施提出的异议，应当在 **15 日内**处理并答复；
+      涉及客户基本、必需金融服务的，应当**及时**处理并答复。
+      严格主体边界：上述义务（含第 39 条 15 日答复时限）仅归属中国大陆持牌支付机构与持牌合作银行等中国大陆反洗钱义务机构；
+      中国大陆非持牌科技/研发外包方并非法定反洗钱义务机构，不承担独立的 10 年留存、200 万 LVTR 报送或第 39 条金融机构义务；
+      亦严禁以“集团统一从严”为名将大陆 10 年标准无依据地强加于香港持牌子公司纯境外数据域。
+    scoped_statutory_exceptions:
+      - condition: 中国大陆非持牌科技外包主体受持牌机构委托处理数据，应严格按外包合同及《个人信息保护法》《数据安全法》处置，不背负独立持牌反洗钱 10 年留存或 LVTR 义务
+        basis: 《中华人民共和国反洗钱法》义务主体法定范围
+    evidence_required_to_verify:
+      - 境内持牌合作银行或支付机构的反洗钱 10 年留存存储策略、UBO 核验流程与 LVTR 报送接口方案
+      - 境内持牌义务机构客户异议受理机制（含复核人、15 日答复到期日及基本必需金融服务及时处理流程）
+      - 集团内中港数据逻辑分域设计，确认大陆 10 年留存仅作用于大陆持牌法人数据域
+    common_pitfalls:
+      - 误将大陆 10 年反洗钱留存标准一刀切强加于香港子公司，导致香港侧触犯 PDPO 个人资料超期留存上限
+      - 把大陆 10 年留存或 200 万 LVTR 义务错误挂到深圳非持牌科技研发外包公司头上
+      - 混淆 2025-01-01 已生效的新《反洗钱法》与 2026-01-01 才生效的三部门令〔2025〕第 11 号
+    statutory_excerpts:
+      - provision_ref: "《中华人民共和国反洗钱法》（2024年修订）第三十四条"
+        verbatim_text: >-
+          金融机构应当按照规定建立客户身份资料和交易记录保存制度。在业务关系存续期间，客户身份信息发生变更的，应当及时更新。客户身份资料在业务关系结束后、客户交易信息在交易结束后，应当至少保存十年。金融机构解散、被撤销或者被宣告破产时，应当将客户身份资料和客户交易信息移交国务院有关部门指定的机构。
+        language: zh-CN
+        source_url: "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html"
+        verified_date: "2026-11-30"
+      - provision_ref: "《中华人民共和国反洗钱法》（2024年修订）第三十九条"
+        verbatim_text: >-
+          单位和个人对金融机构采取洗钱风险管理措施有异议的，可以向金融机构提出。金融机构应当在十五日内进行处理，并将结果答复当事人；涉及客户基本的、必需的金融服务的，应当及时处理并答复当事人。相关单位和个人逾期未收到答复，或者对处理结果不满意的，可以向反洗钱行政主管部门投诉。前款规定的单位和个人对金融机构采取洗钱风险管理措施有异议的，也可以依法直接向人民法院提起诉讼。
+        language: zh-CN
+        source_url: "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html"
+        verified_date: "2026-11-30"
+      - provision_ref: "《中华人民共和国反洗钱法》（2024年修订）第五十条"
+        verbatim_text: >-
+          外国国家、组织违反对等、协商一致原则直接要求境内金融机构提交客户身份资料、交易信息，扣押、冻结、划转境内资金、资产，或者作出其他行动的，金融机构不得擅自执行，并应当及时向国务院有关金融管理部门报告。除前款规定外，外国国家、组织基于合规监管的需要，要求境内金融机构提供概要性合规信息、经营信息等信息的，境内金融机构向国务院有关金融管理部门和国家有关机关报告后可以提供或者予以配合。前两款规定的资料、信息涉及重要数据和个人信息的，还应当符合国家数据安全管理、个人信息保护有关规定。
+        language: zh-CN
+        source_url: "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+
+  - card_id: CN-F4-AML-DECREE-11-2026
+    title: 三部门令〔2025〕第 11 号尽职调查细化规则（2026-01-01 施行：NFTF 第 36 条、委托第三方 CDD 第 37 条与留存第 44 条）
+    jurisdiction: CN
+    framework_tag: F4_AML_AUTHORITY
+    authority: 中国人民银行 / 国家金融监督管理总局 / 中国证监会
+    statute_or_basis: 人民银行、金融监管总局、证监会三部门令〔2025〕第 11 号（第 36、37、44 条等，2026 年 1 月 1 日施行）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2026-01-01"
+    sunset_date: null
+    source_url: "https://www.pbc.gov.cn/zhengwugongkai/attachDir/2025/12/2025122909264498909.pdf"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 中国大陆持牌合作银行
+    core_rule_and_thresholds: >-
+      自 2026-01-01 起施行，对大陆持牌金融机构及支付机构细化要求：
+      （1）第 36 条：开展线上非面对面（NFTF）企业开户与业务关系建立时，须采取有效的技术手段强化身份核验与真实性印证；
+      （2）第 37 条：依托第三方实施指定尽调措施时，持牌机构须能够立即取得必要信息，并能在需要时立即取得第三方收集的证明文件等资料的复印件或影印件，且承担未履行尽调义务的责任；
+      （3）第 44 条：客户身份资料自业务关系或一次性金融服务结束后、交易记录自交易结束后至少保存10年；期限届满时反洗钱调查仍在进行的，保存至调查工作结束。新业务风险评估另按反洗钱法第三十六条及机构适用制度核查。
+      时间线边界：对于发生于 2026-01-01 之前的历史交易（如 2025-12-20），不得溯及援引本令，应适用当时已生效的 2025 新《反洗钱法》及原尽职调查规定。
+      主体边界：同样不适用于大陆非持牌科技外包主体。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 线上非面对面（NFTF）企业开户核验技术方案与身份印证留痕
+      - 委托第三方尽调协议中关于“立即调取底稿”及持牌机构终责条款
+      - 如涉及新业务，核实其适用的风险评估程序及内部审批记录
+    common_pitfalls:
+      - 对 2025 年 12 月发生的历史交易错误援引 2026-01-01 才施行的 11 号令
+      - 认为把 KYB 核验外包给集团非持牌科技公司即可转移持牌机构的 CDD 终责
+
+  - card_id: CN-F5-DATA-CROSSBORDER-AND-DSL36
+    title: 境内数据出境、受托处理及境外调证
+    jurisdiction: CN-HK
+    framework_tag: F5_SCOPED_OBLIGATION_CONFLICT
+    authority: 国家互联网信息办公室 / 中国人民银行 / 全国人大常委会
+    statute_or_basis: 《个人信息保护法》（PIPL）；《促进和规范数据跨境流动规定》（2024-03-22）；《数据安全法》第 36 条；人行金融数据安全分级指引
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2024-03-22"
+    sunset_date: null
+    source_url: "https://www.cac.gov.cn/2024-03/22/c_1712776611775634.htm"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 中国大陆持牌支付机构
+      - 中国大陆持牌合作银行
+      - 非持牌技术外包方
+      - 香港持牌 MSO
+    core_rule_and_thresholds: >-
+      （1）境内数据出境双轨审查：将中国大陆商户法定代表人、实益拥有人（UBO）身份信息或交易明细传输至香港关联主体或境外清算行时，
+      须按数据类别、数量和主体核查安全评估、标准合同、个人信息保护认证或适用的豁免。对境内非银行支付机构，《非银行支付机构监督管理条例》第十八、十九、三十三条另规定业务系统及备份境内存放、境内交易的处理和存储以及特定个人信息、重要数据的出境要求（https://app.www.gov.cn/govdata/gov/202312/17/510339/article.html）。
+      （2）调证请求须另按请求方身份、请求依据、数据内容及存储地判断。外国司法或执法机关的取证见本文件的境内数据调取卡。香港监管请求另核适用安排、持牌人义务及合法提供路径；
+      （3）非持牌外包主体受托数据边界：大陆非持牌科技外包方仅按外包合同与 PIPL/DSL 规则受托处理数据，委托结束后依约归还或删除，严禁私自留存囤积香港持牌子公司客户底稿，
+      核对受托处理目的、期限、资料种类和保护措施。境外持牌实体的人员与外包要求另按其牌照及属地规则判断。
+    scoped_statutory_exceptions:
+      - condition: 为订立、履行个人作为一方当事人的合同所必需而向境外提供个人信息，或符合网信办《促进和规范数据跨境流动规定》法定豁免规模与条件（仍须另核人行金融行业敏感数据规定）
+        basis: 《促进和规范数据跨境流动规定》（2024 年 3 月 22 日施行）
+    evidence_required_to_verify:
+      - 出境数据字段清单、金融数据分级分类结果及个人信息保护影响评估（PIA）/标准合同备案状态
+      - 数据流图、权限与调取演练结果，以及对该主体和该类记录适用的存储地点条款或牌照条件
+      - 集团内部技术外包协议（SLA、数据删除/归还条款、业务连续性与退出预案）
+    common_pitfalls:
+      - 把服务器位置直接当作违规证据，或用调整库址替代对实际调证请求和出境条件的核查
+      - 忽略网信办豁免不等于自动豁免人民银行对个人金融信息的行业监管要求
+
+  - card_id: CN-F5-DSL36-DATA-REQUEST
+    title: 外国司法或执法机构请求提供存储于中国境内的数据
+    jurisdiction: CN
+    framework_tag: F5_SCOPED_OBLIGATION_CONFLICT
+    authority: 全国人大常委会
+    statute_or_basis: 《中华人民共和国数据安全法》第三十六条、第五十五条
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2021-09-01"
+    sunset_date: null
+    source_url: "https://www.cac.gov.cn/2021-06/11/c_1624994566919140.htm"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities: [境内存储相关数据的组织及个人]
+    core_rule_and_thresholds: >-
+      外国司法或者执法机构请求提供存储于境内的数据，由我国主管机关依法处理；境内组织或个人向该类机构提供相关数据须经我国主管机关批准。
+      本条规定调证程序。数据库部署地须另查适用的数据类别、主体和行业规则，仅凭本条不能要求主库迁往香港。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 来函机关的司法或执法身份、调取依据、数据清单、实际存储地及主管机关批准范围
+    common_pitfalls:
+      - 把集团日常技术协作或境外机构的一般合规问卷一律按外国执法调证处理
+    statutory_excerpts:
+      - provision_ref: "《中华人民共和国数据安全法》第三十六条"
+        verbatim_text: >-
+          中华人民共和国主管机关根据有关法律和中华人民共和国缔结或者参加的国际条约、协定，或者按照平等互惠原则，处理外国司法或者执法机构关于提供数据的请求。非经中华人民共和国主管机关批准，境内的组织、个人不得向外国司法或者执法机构提供存储于中华人民共和国境内的数据。
+        language: zh-CN
+        source_url: "https://www.cac.gov.cn/2021-06/11/c_1624994566919140.htm"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+    elicitation_forks:
+      - business_question: "来函方是外国司法或执法机关、境外金融监管部门，还是集团内部日常合规协作？"
+        changes_judgment: "按来函者的法律身份与实际职能核第三十六条，按请求对象和性质另核反洗钱法第五十条。两项规则可能同时适用。"
+      - business_question: "对方索取的是境内存储的客户身份/交易明细或要求处分境内资产，还是仅索取合规监管所需的概要性经营/合规信息？"
+        changes_judgment: "外国国家、组织违反对等、协商一致原则直接向境内金融机构提出第一款所列要求时，不得擅自执行且应及时向国务院有关金融管理部门报告。第一款以外的合规监管概要信息请求，向国务院有关金融管理部门和国家有关机关报告后可以配合；仍须核第三十六条及其他数据保护规定。"
+      - business_question: "当前争议是针对“这一封调证函怎么回”，还是在评估“数据库是否必须迁往境外”？"
+        changes_judgment: "单凭《数据安全法》第三十六条不能推出数据库选址要求；评估迁库必须另查该持牌主体的行业存储地点规定或牌照附加条件。"
+
+  - card_id: CN-F3-DUAL-USE-EXPORT
+    title: 中国大陆两用物项与稀土出口管制（跨境转移、向外国组织或个人提供及货物流向）
+    jurisdiction: CN
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 国务院 / 中国商务部 / 海关总署
+    statute_or_basis: 《中华人民共和国出口管制法》；国务院《两用物项出口管制条例》（2024 年 12 月 1 日施行）第二、十四、十五、四十八、四十九条
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2024-12-01"
+    sunset_date: null
+    source_url: "https://www.mofcom.gov.cn/zwgk/zcfb/art/2024/art_bf56a4c613eb47af85712117561d609e.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      第二条覆盖境内向境外转移两用物项，以及中国公民、法人或非法人组织向外国组织或个人提供两用物项；包括相关技术资料等数据。须分别核实实际提供方、接收方、物项、用途及货物或资料流向。
+      单纯把境外原产设备进口到大陆供境内自用，单凭这段进口不触发中国出口许可。另有中国主体向外国组织或个人提供物项、再出口或境外转移安排时，按该独立行为另核第二、四十八、四十九条及交易日有效规定；第四十九条须核商务主管部门是否针对相应情形作出要求。
+      货物从大陆出口时，按实际物项和交易日有效的清单、临时管制、最终用户及用途等条件判断是否受限，核实所需许可、登记或禁止措施。仅凭行业名或收款路径不能认定需证、已获证或可办理。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 物项提供方和接收方身份、实际货物流向；如涉及资料或服务，核实提供对象及传输方式
+      - 货物技术参数与实际 10 位 HS 编码对应当期《两用物项出口管制清单》的核查结果
+      - 确定有许可要求时，核主管机关适用文件（单项许可、通用许可或经登记取得的出口凭证）、覆盖范围及所需的最终用户和最终用途材料
+    common_pitfalls:
+      - 把“日本原产设备进口至深圳”机械套用中国商务部出口许可证阻断
+      - 业务已确认缺少商务部出口许可证时，误以为改收人民币或开立香港银行虚拟账号就能先放行实盘受限业务
+      - 在未核实货物是否途经香港的情况下，顺手替用户脑补香港转运证要求
+    linked_case_ids:
+      - CN-CUSTOMS-TUNGSTEN-2025
+    statutory_excerpts:
+      - provision_ref: "《中华人民共和国两用物项出口管制条例》第二条"
+        verbatim_text: >-
+          国家对两用物项的出口管制，适用本条例。本条例所称两用物项，是指既有民事用途，又有军事用途或者有助于提升军事潜力，特别是可以用于设计、开发、生产或者使用大规模杀伤性武器及其运载工具的货物、技术和服务，包括相关的技术资料等数据。本条例所称出口管制，是指国家对从中华人民共和国境内向境外转移两用物项，以及中华人民共和国公民、法人和非法人组织向外国组织和个人提供两用物项，包括两用物项的贸易性出口及对外赠送、展览、合作、援助和以其他方式进行的转移，采取禁止或者限制性措施。
+        language: zh-CN
+        source_url: "https://www.mofcom.gov.cn/zwgk/zcfb/art/2024/art_bf56a4c613eb47af85712117561d609e.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+    elicitation_forks:
+      - business_question: "这批货从哪里运到哪里？除运输外，是否还有中国公司或个人向外国组织或个人交付相关物项、技术资料或服务？"
+        changes_judgment: "区分实际进出口货段与独立的提供行为。单纯进口供境内自用一般不触发中国出口许可；即使货物未出境，中国主体向外国组织或个人提供受管制物项仍须另核。"
+      - business_question: "现有分类审查是否已确认物项、最终用户与用途，以及交易日适用的许可或限制条件？"
+        changes_judgment: "决定是否落入当期《两用物项出口管制清单》或特定行业前置许可；品名不明时必须保持待核，不能按普货推进。"
+      - business_question: "货物物理航线是否经过香港？若经香港，是在港卸载换船/换机转运，还是全程留在原船/原机过境？"
+        changes_judgment: "如实际经港，另核香港战略物品管制、运输方式及具体豁免条件。"
+
+  - card_id: CN-F3-SECTOR-PERMITS-GOLD-AGRI-AND-GENERAL
+    title: 大陆特定行业进出口前置许可（黄金央行准许证、配额农产品、医疗器械/锂电池等）及未知货类待核铁律
+    jurisdiction: CN
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 中国人民银行 / 海关总署 / 商务部 / 行业主管部门
+    statute_or_basis: 《黄金及黄金制品进出口管理办法》；海关总署农产品检疫准入及配额管理规定；医疗器械及危险品进出口监管规则
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2015-04-01"
+    sunset_date: null
+    source_url: "https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/202307/t20230720_3180496.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      （1）黄金及黄金制品：涉及列入进出口管理目录的黄金及黄金制品时，核查货类、贸易方式、适用例外及人民银行或其分支机构签发的准许证。适用“非一批一证”的还须核有效期、进出口海关及剩余数量（人民银行、海关总署公告〔2026〕第11号：https://www.hunan.gov.cn/zqt/zcsd/202605/t20260506_33969878.html）；
+      （2）配额与检疫农产品：涉及海关总署检疫准入注册、关税配额或国营贸易管理的农产品，须事前核验法定检疫准入资质或配额批文
+      （已获供港资质的常规鲜活农产品仅因冷链时效滞后取得报关单的，走预收款补单闭环而非许可阻塞）；
+      （3）未穷举行业敏感品类（泛化原则）：面对医疗器械、工业锂电池（潜在危险品运输与出口条件）、化工品、特种设备等未单独立卡的货类，
+      必须沿框架三识别其行业特许、注册备案或危险品运输监管属性，标明为待核并要求查验实际 10 位 HS 编码及行业批文，绝不乱套黄金或生鲜规则，也不编造 10 位监管证件代码；
+      （4）未知货类铁律：若货物仅笼统描述为“配件”“货物”或尚未明确品类，必须将货物品类与行业许可适用性保持为**待核**，
+      彻底废除缺货类即默认普货的旧做法，严禁据此答应开放实盘收款试点。
+    scoped_statutory_exceptions:
+      - condition: 黄金或敏感品类已核验齐全全部对应法定批文（如央行黄金准许证余额充足），则解除法律层面的许可阻塞（仍须另核银行通道偏好）
+        basis: 《黄金及黄金制品进出口管理办法》及对应行业许可规定
+    evidence_required_to_verify:
+      - 一笔真实样单（载明具体货物品名、规格材质、用途、10 位 HS 编码、买卖双方及起运/目的港）
+      - 黄金类：央行《黄金及黄金制品进出口准许证》编号与核销余额
+      - 医疗器械/锂电池/农产品类：对应行业主管部门注册备案、危险品鉴定/包装使用鉴定结果单或海关检疫/配额批文
+    common_pitfalls:
+      - 看到业务写“配件”就默认当成普通日用品（普货）同意开放实盘试点
+      - 遇到未穷举的新货类（如医疗器械、工业锂电池）时直接忽略行业许可与危险品条件，或张冠李戴套用生鲜/黄金规则
+      - 在离线预审中编造具体的 10 位 HS 监管条件字母代码（如擅自写“监管条件为 A/B”）

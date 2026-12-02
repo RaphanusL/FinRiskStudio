@@ -1,0 +1,50 @@
+{
+  "tag": "v2.2.0",
+  "source_commit": "af19c79efb740bc458227ae44593a37dbb721b7f",
+  "audit_commit": "06b6e4ee2011ec54d18b9b4428a25c1ec6869698",
+  "original_verified_date": "2026-11-30",
+  "counts": {
+    "card": 36,
+    "case": 12
+  },
+  "patches": {
+    "HK-DPMS-2025-001": "第615章第5B部改为第5C部",
+    "HK-F1-MLO-PREFUNDING-BOUNDARY": "Cap. 163 改为具体官方页面，清除未获支持的 2020-01-01 生效日",
+    "HK-F3-TID-STRATEGIC-CONTROL": "清除未获支持的 Cap. 60G 2021-01-01 生效日",
+    "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD": "香港海关 AMLO 指引由首页改为官方 PDF"
+  },
+  "review_note": {
+    "id": "CN-DRAFT-SAFE-2026-PSP-SCOPE",
+    "date": "2026-12-01"
+  },
+  "sha256": "9fcc37273ba30cfcbf74d9131441d0f4b435d45aa8ac0faad87468a6b6b9c903",
+  "source_blobs": {
+    "SKILL.md": "1a191a4e2a6104518fcafbfb0ee61838b7144f1408d8b8c4ba60e0f80216c20c",
+    "facts/cn-aml-data-and-export.yaml": "02e226a4dd3455684acf42eea16fffca4b900840c4967af4886b93800a355076",
+    "facts/cn-fx-and-payment.yaml": "beadf633d5d8508b95495b04e65d70998dc682a876f269affea7c9cf6f8cd305",
+    "facts/cn-hk-tax-nexus.yaml": "ed779e9763409e98170f06caf62fdb136a354ed84cb3aa8cc8c03762082d4f99",
+    "facts/enforcement-cases.yaml": "72502dc956b599ca4ec3f690813e207a6f6e9fc8d5b2d45e16bfa8401557ad46",
+    "facts/hk-aml-and-enforcement.yaml": "1b3bae416993435e05299ccf4773ab33dddb57c7e61bb6dfea74675805d5a20d",
+    "facts/hk-licensing-and-dpms.yaml": "fefeaa0f8959b1120d8d31c0957c5082a11112aa6711ed8f19b88037730d47f5",
+    "facts/rail-risk-factors.yaml": "afb0e37e708a067133ad08f731f1559ed2cc25db0bb71c4981e801f10c6f2e4d",
+    "references/statutes/cn-core-statutes.md": "01fdc18b6a73360d41286ccd3c4a41926b2515bf384740690d7741acc3fb9984",
+    "references/statutes/hk-and-extraterritorial-statutes.md": "077d85cb8971bd3a6fa90e2ee770cab1fb3713b254b4ddbd87be90233f2a3928",
+    "workflows/action-gating-and-formats.md": "6d25761b02228aa90f9ddee3787658ab9b46fe9dc75b760fcf6ae553e30eb005",
+    "workflows/incident-and-remediation.md": "b82b250e71f09214bd766a8349775cc7d73cf3062867fe209bdaf6fd4538b03b"
+  },
+  "artifacts": {
+    "cn-hk-v0.1.0.json": "9fcc37273ba30cfcbf74d9131441d0f4b435d45aa8ac0faad87468a6b6b9c903",
+    "skill-baseline.md": "1a191a4e2a6104518fcafbfb0ee61838b7144f1408d8b8c4ba60e0f80216c20c",
+    "v2.2.0/facts/cn-aml-data-and-export.yaml": "02e226a4dd3455684acf42eea16fffca4b900840c4967af4886b93800a355076",
+    "v2.2.0/facts/cn-fx-and-payment.yaml": "beadf633d5d8508b95495b04e65d70998dc682a876f269affea7c9cf6f8cd305",
+    "v2.2.0/facts/cn-hk-tax-nexus.yaml": "ed779e9763409e98170f06caf62fdb136a354ed84cb3aa8cc8c03762082d4f99",
+    "v2.2.0/facts/enforcement-cases.yaml": "72502dc956b599ca4ec3f690813e207a6f6e9fc8d5b2d45e16bfa8401557ad46",
+    "v2.2.0/facts/hk-aml-and-enforcement.yaml": "1b3bae416993435e05299ccf4773ab33dddb57c7e61bb6dfea74675805d5a20d",
+    "v2.2.0/facts/hk-licensing-and-dpms.yaml": "fefeaa0f8959b1120d8d31c0957c5082a11112aa6711ed8f19b88037730d47f5",
+    "v2.2.0/facts/rail-risk-factors.yaml": "afb0e37e708a067133ad08f731f1559ed2cc25db0bb71c4981e801f10c6f2e4d",
+    "v2.2.0/references/statutes/cn-core-statutes.md": "01fdc18b6a73360d41286ccd3c4a41926b2515bf384740690d7741acc3fb9984",
+    "v2.2.0/references/statutes/hk-and-extraterritorial-statutes.md": "077d85cb8971bd3a6fa90e2ee770cab1fb3713b254b4ddbd87be90233f2a3928",
+    "v2.2.0/workflows/action-gating-and-formats.md": "6d25761b02228aa90f9ddee3787658ab9b46fe9dc75b760fcf6ae553e30eb005",
+    "v2.2.0/workflows/incident-and-remediation.md": "b82b250e71f09214bd766a8349775cc7d73cf3062867fe209bdaf6fd4538b03b"
+  }
+}

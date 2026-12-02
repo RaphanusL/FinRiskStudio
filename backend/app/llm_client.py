@@ -1,0 +1,193 @@
+"""One gated transport. A successful parse produces review candidates only."""
+from dataclasses import dataclass, field
+import json
+from typing import Literal
+from uuid import uuid4
+from urllib.parse import urlsplit, urlunsplit
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from .db import atomic
+from .egress import EgressGate, wire_bytes
+from .proposals import validate_package
+
+
+class Closed(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+
+
+class Issue(Closed):
+    summary: str = Field(min_length=1)
+    issue_category: str = Field(min_length=1)
+    statutory_block: bool
+    evidence_refs: list[str]
+
+
+class Candidate(Closed):
+    ref: str = Field(pattern=r"^@[A-Za-z0-9_-]+$")
+    kind: Literal["entity", "account", "corridor", "flow", "fact", "control", "evidence"]
+    fields: dict = Field(min_length=1)
+
+
+class Package(Closed):
+    objects: list[Candidate] = Field(min_length=1)
+
+
+class Proposals(Closed):
+    assessment_issues: list[Issue]
+    fact_proposals: list[Package]
+
+
+class ToolAnswer(Proposals):
+    answer: str = Field(min_length=1)
+
+
+def unframe(raw):
+    """Allow one provider Markdown wrapper. The enclosed JSON is still validated strictly."""
+    lines = raw.strip().splitlines()
+    if len(lines) >= 3 and lines[0].lower() in ("```json", "```") and lines[-1] == "```":
+        return "\n".join(lines[1:-1])
+    return raw
+
+
+MARKER = "<<<PROPOSALS>>>"
+SCHEMA = Proposals.model_json_schema()
+DESCRIPTION = ("只提议新信息。无提案时两个列表均为空。每包用 @ref 串起新对象，可在未知主体时先留草稿。"
+               "fact fields 用 field_name,value,state_layer,epistemic_status 及主体外键；"
+               "用户陈述用 claimed。不得把推断写成 verified 或自动批准。"
+               "正文用自然中文，勿向用户展示字段名。")
+SEPARATOR = ("在自然语言正文后另起一行写 " + MARKER + "，下一行为符合下述结构的 JSON。"
+             + DESCRIPTION + "\n" + json.dumps(SCHEMA, ensure_ascii=False))
+TOOL = {"type": "function", "function": {"name": "propose_changes",
+        "description": DESCRIPTION + " answer 是独立可读正文。", "parameters": ToolAnswer.model_json_schema()}}
+
+
+@dataclass
+class Reply:
+    text: str = ""
+    raw_text: str = field(default="", repr=False)
+    degraded_mode: bool = False
+    reason: str = ""
+    data: dict = field(default_factory=dict)
+    usage: dict = field(default_factory=dict)
+    calls: int = 0
+
+
+class LLMClient:
+    def __init__(self, settings, conn, *, transport=None):
+        self.settings = settings
+        self.gate = EgressGate(conn)
+        self.transport = transport
+
+    def chat(self, messages, *, strategy="plain", provenance=None, sensitivity="public",
+             evidence=(), workspace_zone="standard", session_id=None):
+
+        if strategy not in {"plain", "delimiter", "tool", "two_step"}:
+            raise ValueError("未知输出策略")
+        reply = Reply()
+        raw_answer = ""
+        base = self.settings.endpoint.rstrip("/")
+        parsed = urlsplit(base)
+        if parsed.hostname == "localhost":
+            # Pin the local alias to loopback. Never resolve it through DNS or a proxy.
+            addr = "127.0.0.1" + (f":{parsed.port}" if parsed.port else "")
+            base = urlunsplit((parsed.scheme, addr, parsed.path, "", ""))
+        url = base + "/chat/completions"
+        headers = {"Content-Type": "application/json"}
+        if self.settings.api_key:
+            headers["Authorization"] = "Bearer " + self.settings.api_key
+
+        def request(turns, **extra):
+            payload = dict(model=self.settings.model, messages=turns, temperature=0, **extra)
+            codes = self.gate.inspect(base, payload, provenance=provenance, sensitivity=sensitivity,
+                                      evidence=evidence, workspace_zone=workspace_zone,
+                                      blacklist=self.settings.blacklist)
+            if codes:
+                raise PermissionError("blocked:" + ",".join(codes))
+            reply.calls += 1
+            with httpx.Client(timeout=60, follow_redirects=False, trust_env=False,
+                              transport=self.transport) as client:
+                result = client.post(url, headers=headers, content=wire_bytes(payload))
+                result.raise_for_status()
+            body = result.json()
+            for key, value in (body.get("usage") or {}).items():
+                if key in {"prompt_tokens", "completion_tokens", "total_tokens"} and type(value) is int:
+                    reply.usage[key] = reply.usage.get(key, 0) + value
+            choice = body["choices"][0]
+            if choice.get("finish_reason") in ("length", "content_filter"):
+                truncated = choice["message"].get("content") or ""
+                reply.text = reply.text or truncated
+                reply.raw_text = reply.raw_text or truncated
+                raise ValueError("incomplete")
+            return choice["message"]
+
+        def policy(note):
+            result = [dict(m) for m in messages]
+            if result and result[0]["role"] == "system":
+                result[0]["content"] += "\n" + note
+                return result
+            return [{"role": "system", "content": note}, *result]
+
+        try:
+            if strategy == "tool":
+                msg = request(policy("调用 propose_changes，将完整正文写在 answer 参数中。" + DESCRIPTION),
+                              tools=[TOOL], tool_choice={"type": "function", "function": {"name": "propose_changes"}})
+            else:
+                msg = request(policy(SEPARATOR) if strategy == "delimiter" else messages)
+            reply.text = msg.get("content") or ""
+            raw_answer = reply.text if isinstance(reply.text, str) else ""
+            reply.raw_text = raw_answer
+            if strategy != "tool" and (not isinstance(reply.text, str) or not reply.text.strip()):
+                raise ValueError("empty prose")
+            if strategy == "plain":
+                return reply
+            if strategy == "tool":
+                call, = msg["tool_calls"]
+                if call["function"]["name"] != "propose_changes":
+                    raise ValueError("wrong tool")
+                tool_json = call["function"]["arguments"]
+                raw_answer = raw_answer or tool_json
+                reply.raw_text = reply.raw_text or tool_json
+                arguments = ToolAnswer.model_validate_json(tool_json)
+                reply.text = raw_answer = arguments.answer
+                raw = arguments.model_dump_json(exclude={"answer"})
+            elif strategy == "delimiter":
+                lines = reply.text.splitlines()
+                if lines.count(MARKER) != 1:
+                    raise ValueError("missing or duplicate separator")
+                at = lines.index(MARKER)
+                raw = "\n".join(lines[at + 1:])
+                reply.text = "\n".join(lines[:at]).strip()
+                if not reply.text:
+                    raise ValueError("empty prose")
+            else:
+                extract = ("只从下列原话与答复提取待审变更，绝不新增事实，输出纯 JSON。"
+                           + DESCRIPTION + json.dumps(SCHEMA, ensure_ascii=False))
+                raw = request([{"role": "system", "content": extract},
+                               {"role": "user", "content": json.dumps(
+                                   {"context": messages, "answer": reply.text}, ensure_ascii=False)}])["content"]
+            parsed_proposals = Proposals.model_validate_json(unframe(raw))
+            for package in parsed_proposals.fact_proposals:
+                validate_package(package.model_dump())
+            reply.data = parsed_proposals.model_dump()
+        except PermissionError as exc:
+            reply.reason = str(exc)
+        except httpx.TimeoutException:
+            reply.reason = "timeout"
+        except httpx.HTTPStatusError as exc:
+            reply.reason = f"http_{exc.response.status_code}"
+        except httpx.RequestError:
+            reply.reason = "network"
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError, ValidationError):
+            reply.reason = "invalid_response"
+        if reply.reason:
+            reply.data = {}
+            reply.degraded_mode = True
+            if session_id and not reply.reason.startswith("blocked:"):
+                with atomic(self.gate.db):
+                    self.gate.db.execute("""INSERT INTO messages
+                        (id,session_id,role,body,degraded_mode,degraded_reason)
+                        VALUES(?,?,\'assistant\',?,1,?)""",
+                        (uuid4().hex, session_id, raw_answer or reply.text, reply.reason))
+        return reply

@@ -1,0 +1,282 @@
+schema_version: "2.0"
+document_type: fact_cards
+metadata:
+  id: facts-hk-licensing-and-dpms
+  title: 香港 MSO/SVF/接受存款/MLO 牌照边界、DPMS 贵金属及宝石、TID 战略物品管制事实卡
+  jurisdiction_scope: [HK]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: "严格区分 MSO 持款与银行持款、技术分账标记与法律破产隔离权属、DPMS 贵金属及钻石非现金/现金规则、以及 TID 原船过境与非经港路径。"
+
+cards:
+  - card_id: HK-F1-MSO-REMITTANCE
+    title: 香港金钱服务经营者办理或安排跨境汇款
+    jurisdiction: HK
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 香港海关
+    statute_or_basis: 《打击洗钱及恐怖分子资金筹集条例》（第 615 章）及香港海关《金钱服务经营者牌照指引》第 2.4 节
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2012-04-01"
+    sunset_date: null
+    source_url: "https://eservices.customs.gov.hk/MSOS/download/guideline/Licensing_Guide_en.pdf"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 在香港以业务形式经营汇款服务的人士或机构
+    core_rule_and_thresholds: >-
+      在香港经营汇款服务涵盖向香港以外汇款或安排汇款、接收或安排接收来自香港以外的款项，以及安排在香港以外收款。
+      客户为贸易买家且款项用于付货款时，先看具体法人承担的服务和实际收付路径。境内由谁以自身名义收汇，依境内规则另核。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 核准入时查实际经营主体、牌照状态、约定的服务及实际资金路径
+    common_pitfalls:
+      - 将办理汇款的机构直接当作买卖合同的买方或银行报文记载的汇款人
+    statutory_excerpts:
+      - provision_ref: "香港海关《金钱服务经营者牌照指引》第 2.4 节（对应第 615 章附表 1；第三类汇款服务原文节录）"
+        verbatim_text: >-
+          (c) arranging for the receipt of money in a place outside Hong Kong.
+        language: en
+        source_url: "https://eservices.customs.gov.hk/MSOS/download/guideline/Licensing_Guide_en.pdf"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"
+
+  - card_id: HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING
+    title: 香港无牌经营金钱服务（MSO）及集团跨法人套牌（Piggybacking）刑事红线
+    jurisdiction: HK
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 香港海关
+    statute_or_basis: 《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）；香港海关《金钱服务经营者牌照指引》第 2.4 节
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2012-04-01"
+    sunset_date: null
+    source_url: "https://eservices.customs.gov.hk/MSOS/download/guideline/Licensing_Guide_zh_CN.pdf"
+    url_specificity: exact_page
+    obligation_type: hard_prohibition
+    applies_to_entities:
+      - 境外非持牌关联主体
+      - 香港本地非持牌贸易或控股主体
+    core_rule_and_thresholds: >-
+      适用发牌制度的人士无有效牌照而在港以业务形式经营金钱服务，构成第 29(1) 条罪行。按 2023 年 4 月 1 日起的第 29(2) 条，
+      循公诉程序定罪最高可罚 100 万港元及监禁 2 年，循简易程序定罪最高可处第 6 级罚款及监禁 6 个月；更早的行为须查当日刑罚。
+      牌照权限严格绑定单一持牌法人，严禁集团内部“套牌”（Piggybacking）：集团旗下香港无牌控股母公司或关联贸易公司严禁以“总对总代签支付总协议”
+      或“代收货款贸易代理”名义实质经手并划转第三方买卖双方的货款。
+      实务核查边界：判断某香港公司代收代付是否构成“在香港作为业务经营金钱服务”，必须核查该香港主体是真实独立买卖货物的贸易买方/卖方，
+      还是向第三方提供代收代转资金的收付服务角色及其在港运营属地联系；在服务角色与资金权属未明前不得同意上线实盘。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 查实际经办主体的海关 MSO 牌照；如主张第 615 章第 24 条不适用情形，查具体身份及业务条件。属认可机构可核其身份；属储值支付工具持牌人还须证明该项金钱服务附属于其主营业务（海关牌照指引第 3.1 节）。
+      - 香港主体的实际商业角色证明（真实自营买卖合同 vs. 第三方代收付服务协议）与账户开立/划款权属文件
+    common_pitfalls:
+      - 误以为集团内某家子公司有香港 MSO 牌照，香港无牌关联贸易公司就能代收第三方货款
+      - 把“香港银行愿意给该公司开立普通对公账户”误当成“该公司合法具备代收第三方货款的支付牌照或银行已同意承做代收业务”
+    linked_case_ids:
+      - HK-MSO-2026-002
+    statutory_excerpts:
+      - provision_ref: "香港第 615 章第 29(2)(b) 条（简易程序刑罚；2022 年第 15 号条例第 22 条修订原文节录）"
+        verbatim_text: >-
+          (b) on summary conviction to a fine at level 6 and to imprisonment for 6 months.
+        language: en
+        source_url: "https://www.cr.gov.hk/en/publications/docs/es12022265015-e.pdf"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"
+
+  - card_id: HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS
+    title: 香港多用途储值支付工具的发牌条件
+    jurisdiction: HK
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 香港金融管理局
+    statute_or_basis: 《支付系统及储值支付工具条例》（第 584 章）第 2A 条及附表 8
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2016-11-13"
+    sunset_date: null
+    source_url: "https://www.hkma.gov.hk/eng/smart-consumers/e-wallets-and-prepaid-cards/"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 在香港发行或便利发行储值支付工具的主体
+    core_rule_and_thresholds: >-
+      当客户可以留下余额供以后购买商品、服务或向他人付款时，核查储值功能、发行人的支付承诺、可付款对象及适用的牌照或豁免。
+      单笔汇款在途停留的天数及虚拟账号（VA）的名称，均不足以证明有储值或再支用功能。
+      接受存款属于另一个议题；只有安排中出现相应事实时，另查《银行业条例》的适用条件。
+    scoped_statutory_exceptions:
+      - condition: 仅能向发行人购买其提供的商品或服务的单用途工具，或符合附表 8 特定豁免的安排
+        basis: 香港金管局电子钱包及预付卡说明；第 584 章第 2A 条及附表 8
+    evidence_required_to_verify:
+      - 如评估储值功能，查余额用途、谁向客户承诺支付、哪些人接受付款及实际划款记录
+    common_pitfalls:
+      - 仅凭清算停留数日或开户名称推定存在可反复支用的钱包
+      - 以合作方持牌代替对实际发行人及其具体业务权限的核实
+    elicitation_forks:
+      - business_question: "资金进入该香港账户或虚拟账号后，主账户户名归谁？谁有权直接向银行发出划款指令？"
+        changes_judgment: "决定实际持款方与控制权归属（持牌银行托管持款 vs. 非银行机构持款），防止把银行持款错算成支付机构无牌持款。"
+      - business_question: "客户能否将余额留在账户里，以后随时用来向第三方付款或反复支用，还是仅做单笔来款对应逐笔划转？"
+        changes_judgment: "直接决定是否触及香港《支付系统及储值支付工具条例》（Cap. 584）储值支付工具发牌门槛；单笔在途停留天数或虚拟账号名称本身不足以证明存在储值功能。"
+      - business_question: "产品文案或商户协议里是否打算对外宣称“银行资金保障”或“破产隔离”？"
+        changes_judgment: "若准备对外宣称保障或评估破产隔离，必须额外核验托管合同中的资金法律归属、银行抵销权及银行承担的义务条款。"
+
+  - card_id: HK-F1-MLO-PREFUNDING-BOUNDARY
+    title: 香港《放债人条例》（MLO）与支付机构提前垫资放款（负向资金停留）边界
+    jurisdiction: HK
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 香港公司注册处 / 香港金融管理局
+    statute_or_basis: 《放债人条例》（Money Lenders Ordinance, Cap. 163）及附表 1 第 2 部法定豁免
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2020-01-01"
+    sunset_date: null
+    source_url: "https://www.elegislation.gov.hk/"
+    url_specificity: portal_index
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 境外非持牌关联主体
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      支付机构或香港 MSO 在海外买家货款尚未实际清算到账（或贸易账期尚未到期）前，即以自有资金向商户提前垫资放款并收取加速费或贴现费的，
+      业务实质已从支付清算跨界为短期贸易融资或放贷，在香港触及《放债人条例》（Cap. 163）无牌放债边界，在境内亦触及类信贷/保理牌照边界。
+      如需实现 T+0 极速回款，应将融资垫资环节剥离至持牌商业银行、持牌保理公司或持牌/依法豁免的独立资金方。
+    scoped_statutory_exceptions:
+      - condition: 经香港持牌律师个案书面确认落入《放债人条例》附表 1 第 2 部法定豁免（例如向实缴股本不少于 100 万港元的公司作出贷款，或交易在法律实质上构成真实无追索权应收账款买断 True-Sale Factoring）
+        basis: 香港《放债人条例》（Cap. 163）附表 1 第 2 部
+    evidence_required_to_verify:
+      - 提前放款/保理/垫资协议文本（核查追索权、费率性质及资金来源方身份）
+      - 借款主体实缴股本证明或独立持牌资金方（银行/保理/持牌放债人）资质文件
+      - 香港持牌金融监管律师关于豁免适用性的书面意见
+    common_pitfalls:
+      - 以“T+0 极速结算体验”为由让香港 MSO 直接用自有资金向商户垫资放款
+
+  - card_id: HK-P0-DPMS-UNREGISTERED-CASH-120K
+    title: 香港本地无豁免且未持 DPMS B 类注册交易商进行 12 万港元及以上现金贵金属/宝石交易或拆单规避红线
+    jurisdiction: HK
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 香港海关
+    statute_or_basis: 《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）贵金属及宝石交易商（DPMS）监管制度；香港海关公告
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-04-01"
+    sunset_date: null
+    source_url: "https://www.customs.gov.hk/sc/faqs/dealers-in-precious-metals-and-stones/index.html"
+    url_specificity: exact_page
+    obligation_type: hard_prohibition
+    applies_to_entities:
+      - 香港本地无豁免贵金属及宝石交易商
+      - 在港经营受规管贵金属及宝石业务的贸易商户
+    core_rule_and_thresholds: >-
+      香港本地无豁免的交易商在港经营受规管贵金属及宝石（包括钻石）业务，进行指明现金交易前须取得有效 B 类注册。
+      该笔交易在香港支付或收取的实际现金，在一次操作或有关连或看似有关连的多次操作中合计达 12 万港元（含等值外币、恰好达标），即触及现金门槛。
+      混合支付仅计现金部分。须合计的现金拆作数笔仍按合计数判断；实际现金及关联性尚未查明时不能仅凭分期认定违法。
+      非现金交易的注册及非香港交易商的豁免与报告要求见 HK-F3-DPMS-METALS-AND-STONES。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 香港海关 DPMS 注册名册核验结果（确认 B 类注册有效状态）或非香港交易商法定豁免要件核查材料
+      - 每次在港实际收付款的凭据，分列有关连或看似有关连的现金小计与非现金小计
+    common_pitfalls:
+      - 误以为“超过 12 万港元才管”，忽略法定门槛明确包含**恰好 12 万港元**
+      - 误以为只有黄金才受 DPMS 现金红线约束，漏掉钻石/裸钻等受规管宝石
+      - 误将“本地无 B 类注册收 12 万港元现金”仅当成“银行通道拒收风险”而漏报法律绝对红线
+    linked_case_ids:
+      - HK-DPMS-2025-001
+
+  - card_id: HK-F3-DPMS-METALS-AND-STONES
+    title: 香港 DPMS 贵金属与宝石（含钻石/裸钻）全口径注册要求、非现金 12 万港元门槛及非香港交易商豁免条件
+    jurisdiction: HK
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 香港海关
+    statute_or_basis: 《打击洗钱及恐怖分子资金筹集条例》（第 615 章）第 5C 部、附表 3H 及 3I；香港海关贵金属及宝石交易商注册制度常见问题第 3–8、20–21 题（https://www.customs.gov.hk/sc/faqs/dealers-in-precious-metals-and-stones/index.html）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-04-01"
+    sunset_date: null
+    source_url: "https://www.drs.customs.gov.hk/information/1_introduction?request_locale=zh_CN"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 香港本地无豁免贵金属及宝石交易商
+      - 非香港贵金属及宝石交易商
+      - 在港经营受规管贵金属及宝石业务的贸易商户
+    core_rule_and_thresholds: >-
+      在港以业务形式买卖黄金、铂金、白银、钻石（含裸钻）或含有指明贵金属或宝石的珠宝、手表等，须按物项、经营活动及实际付款核查注册范围。
+      同一交易一次或有关连或看似有关连的多次操作，分别合计在港实际支付或收取的现金和非现金款项。门槛均含恰好 12 万港元或等值外币。
+      现金达到门槛，即属指明现金交易，本地无豁免交易商须先持 B 类注册，并按适用规定进行客户尽职审查及备存纪录。可疑交易报告另按知悉或怀疑的事实判断。
+      如未构成指明现金交易、非现金部分达到门槛，本地无豁免交易商须先持 A 类或 B 类注册。两部分各自未达门槛时，不能用发票总额代替任一小计。
+      非香港交易商的身份分两条路径：个人须不通常居于香港；法人（个人除外）须在香港以外成立或设立，且既非注册非香港公司亦非经迁册公司。
+      两类主体还须同时满足在港没有营业地点，每个公历年在港经营该业务的总日数不超过 60 日。经迁册公司这一条件自 2025 年 5 月 23 日适用。
+      符合定义者豁免注册，但在港进行指明现金交易，须在交易完成后一日内或该交易商或其代表最早离港时（以较早者为准）向香港海关提交现金交易报告。
+    scoped_statutory_exceptions:
+      - condition: 符合上列个人或法人身份分支以及两项共同条件的非香港交易商可豁免注册。其在港进行的指明现金交易须报告；纯银行转账不触发此现金报告。
+        basis: 第 615 章第 53ZTZ、53ZVK 条；2025 年第 14 号条例第 271 条（https://www.cr.gov.hk/en/publications/docs/es12025292114.pdf）
+    evidence_required_to_verify:
+      - 本地无豁免交易商查注册编号及有效类别。主张非香港交易商豁免时，个人查通常居住地；法人查境外成立或设立证明及注册、迁册状态。两者均查在港营业地点情况和每公历年在港实际经营日数。
+      - 查受规管标的、在港收付凭证及操作间关联性，分别计算现金和非现金小计。涉及非香港交易商指明现金交易时，另查交易完成及最早离港时间、报告提交记录。
+    common_pitfalls:
+      - 误以为“银行对公转账不收现金”就不受香港海关 DPMS 注册监管（实则本地交易商非现金 >= 12 万港元同样必须注册）
+      - 误以为只有黄金要查 DPMS，漏掉同样受规管的裸钻/钻石交易
+      - 误以为“恰好 12 万港元”未超过门槛，或误把“非香港交易商提交指明现金交易报告”的要求套用到纯银行转账上
+      - 核查海外参展法人时仅看境外注册地和在港天数，遗漏核实其是否“既非注册非香港公司、亦非经迁册公司”，或轻信“海外来港参展不用注册”直接放行
+    linked_case_ids:
+      - HK-DPMS-2025-001
+    statutory_excerpts:
+      - provision_ref: "香港海关《贵金属及宝石交易商注册系统》简介，非香港交易商定义中法人身份的原文节录"
+        verbatim_text: >-
+          既非註册非香港公司亦非经迁册公司的、在香港以外地方成立或设立的法人
+        language: zh-CN
+        source_url: "https://www.drs.customs.gov.hk/information/1_introduction?request_locale=zh_CN"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"
+    elicitation_forks:
+      - business_question: "就同一交易，在港一次或分次实际收付的现金和非现金各合计多少？各次操作是否有关连或看似有关连？"
+        changes_judgment: "现金合计达 12 万港元时，查本地无豁免交易商的 B 类注册或非香港交易商的现金申报义务。现金未达、非现金合计达标时，本地无豁免交易商可持 A 类或 B 类注册。"
+      - business_question: "主张非香港交易商豁免的是个人还是法人？如为个人，通常居于何地；如为法人，在哪里成立或设立，是否为注册非香港公司或经迁册公司？"
+        changes_judgment: "决定适用哪一条身份条件。只有法人分支需要核实成立地点及公司注册、迁册身份。"
+      - business_question: "如身份条件已符合，交易商在香港有无营业地点？每个公历年在港经营贵金属及宝石业务实际多少天？"
+        changes_judgment: "个人及法人还须同时满足在港无营业地点和每个公历年在港经营不超过 60 日。符合豁免的交易商仍须报告指明现金交易。"
+
+  - card_id: HK-F3-TID-STRATEGIC-CONTROL
+    title: 香港工业贸易署（TID）战略物品管制（严格区分卸货转运、原船过境与非经港路径）
+    jurisdiction: HK
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 香港工业贸易署（TID）
+    statute_or_basis: 《进出口条例》（Cap. 60）及《进出口（战略物品）规例》（Cap. 60G）管制范围
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2021-01-01"
+    sunset_date: null
+    source_url: "https://stc.tid.gov.hk/sc_chi/bsg/ScopeOfControl.html"
+    url_specificity: exact_page
+    obligation_type: license_or_permit_gate
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+      - 底层贸易商户
+    core_rule_and_thresholds: >-
+      （1）附表 1 物品经香港进口、出口或卸载转运，原则上须先领证；符合指定战略物品空运转运货物豁免计划条件的空运转运可获豁免。
+      （2）货物全程留在原船或原机过境香港，一般无需领证。附表 2 物品即使过境亦须领证；还须核查是否触及大规模毁灭性武器相关最终用途管制。
+      （3）不经香港绝不误要求：若实货仅经新加坡等第三地转运、物理上并未进入香港，绝不触发香港 TID 战略物品许可证要求（应核查起运地及实际中转地如新加坡之管制要求）；
+      （4）物理路径未知严禁脑补：若仅知“香港公司收款、内地工厂出口至欧洲”而未说明船只/航班是否经过香港，
+      必须将“货物物理路径是否经过香港及装卸方式”保留为**待核项**，严禁替用户脑补需要香港 TID 转运证。
+    scoped_statutory_exceptions:
+      - condition: 原船或原机过境，物项不在附表 2，且未触及相关最终用途管制
+        basis: 工业贸易署进出口发牌制度说明（https://www.stc.tid.gov.hk/print/english/hksarsys/licensing.html）
+      - condition: 指定附表 1 物品空运转运，承运人或货运经营者已按计划登记，并满足在香港国际机场货物转运区等候转运等适用条件
+        basis: 工业贸易署 Scope of Control，指定战略物品空运转运货物豁免计划（SCTREX）
+    evidence_required_to_verify:
+      - 提单/空运单及货代航线确认件（核实货物是否进入香港、是否在港卸载换船/换机，还是全程原船/原机过境，抑或仅经新加坡等第三地）
+      - 技术参数与附表 1、附表 2 的对照结果，以及最终用途、最终用户和适用豁免的依据
+      - 确须领证时：香港工贸署（TID）有效战略物品进出口/转运许可证原件或电子核验回执
+    common_pitfalls:
+      - 见到“香港公司收款”就默认货物物理上必然经过香港，强行要求提供香港 TID 转运证
+      - 把“原船过境香港”与“在港卸载转运”混为一谈，或漏核附表 2 高敏物项过境例外
+      - 实货明确只经新加坡转运，规则仍机械要求香港工贸署许可证
+    linked_case_ids:
+      - HK-TID-STRATEGIC-TRANSHIP-01
+    statutory_excerpts:
+      - provision_ref: "香港工业贸易署 Scope of Control，原船或原机过境段（附表 2 例外原文节录）"
+        verbatim_text: >-
+          are normally not required to be covered by a licence except for items listed in Schedule 2.
+        language: en
+        source_url: "https://www.stc.tid.gov.hk/english/bsg/ScopeOfControl.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"

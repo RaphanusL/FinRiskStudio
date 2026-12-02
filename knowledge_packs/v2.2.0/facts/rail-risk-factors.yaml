@@ -1,0 +1,152 @@
+schema_version: "2.0"
+document_type: fact_cards
+metadata:
+  id: facts-rail-risk-factors
+  title: 因子化合作银行通道风险与 OFAC 实体级/人员级制裁连接点事实卡
+  jurisdiction_scope: [CN-HK, EXTRATERRITORIAL]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: "严格区分商业银行通道风险（channel_factor / market_practice）与法律禁令（hard_prohibition）；明确换币不自动消除基于参与方身份的制裁义务。"
+
+cards:
+  - card_id: RAIL-F6-DERISKING-AND-OFAC
+    title: 三因子银行通道风险评估与 OFAC 实体级/人员级制裁连接点（换币不自动除制裁）
+    jurisdiction: EXTRATERRITORIAL
+    framework_tag: F6_RAIL_FACTORS
+    authority: 国际代理行商业风控惯例 / 美国财政部海外资产控制办公室（OFAC）
+    statute_or_basis: 市场实务与银行风控惯例；美国财政部 OFAC FAQ 11（关于“美国人士”及实体适用范围说明）
+    policy_basis: market_practice
+    regime_status: in_force
+    effective_date: "2023-01-01"
+    sunset_date: null
+    source_url: "https://ofac.treasury.gov/faqs/11"
+    url_specificity: exact_page
+    obligation_type: channel_factor
+    applies_to_entities:
+      - 香港合作银行或持牌 SVF
+      - 香港持牌 MSO
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      合作银行与清算行的 De-risking（去风险拒收/断链）属于商业风控偏好，必须与法律合规结论严格解耦（银行不愿做 ≠ 法律禁止，银行愿意开户 ≠ 具备法定许可）。
+      统一按三个通用因子评估通道可行性：
+      （1）**清算网络域外连接度**：是否经过美元清算行（CHIPS/Fedwire 代理行）或其他强域外管辖清算体系；
+      （2）**交易可验证度**：是否具备官方报关电子底账、是否涉及现金、嵌套聚合、难估值品类或高危转运枢纽；
+      （3）**合作银行事前书面政策确认**：合作银行是否已针对具体签约主体、行业品类、业务模式（如代收代付）及清算币种出具书面准入确认。
+      本工具结合 OFAC FAQ 11 分三项预审。换币后须以实际清算路径确认是否仍有美元代理行，再查
+      ① 美国人士参与的行为受该项目哪些规定约束；② 该项目是否延伸至美国人士拥有或控制的境外子公司；③ 基础交易是否受限、是否有适用许可或例外。
+      FAQ 11 也说明，非美国人士可能因导致美国人士违规或规避制裁而受约束；部分项目还管辖特定从美国再出口的货物、技术或服务。
+      - 换币、增设香港银行虚拟账号（VA）或简单替换非美籍签字人均不能解除受限交易的实体制裁障碍或缺失的中国大陆出口许可证，也不构成银行书面同意承做的证明；
+      - 若方案标题/表头声称“改用人民币”，但底层资金段仍填美元或美元代理行，必须先指出方案前后冲突，绝不可宣称美元通道风险已解除。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 合作银行针对本业务模式（含代收代付角色、具体货物品类与目标清算币种）的事前书面承做确认
+      - 交易全链路实际清算币种与代理行路径（确认方案表头与底层资金段币种一致）
+      - 交易参与方、控股母公司、审批高管（是否涉 US Person）及船只/港口制裁筛查结果
+    common_pitfalls:
+      - 把合作银行客户经理口头说“可以开户”当成银行书面同意承做第三方代收或高敏行业业务
+      - 宣称“只要从美元改成人民币或欧元清算，就能彻底规避美国 OFAC 制裁管辖”
+      - 把商业银行的 De-risking 拒收偏好错误写成“法律禁止推进（违法）”
+      - 方案表头改为人民币而底层资金段仍是美元时，草率把美元代理行待办关闭
+    statutory_excerpts:
+      - provision_ref: "美国财政部 OFAC FAQ 11，美国人士受约束的段首原文节录"
+        verbatim_text: >-
+          All U.S. persons must comply with OFAC sanctions
+        language: en
+        source_url: "https://ofac.treasury.gov/faqs/11"
+        verified_date: "2026-11-30"
+      - provision_ref: "美国财政部 OFAC FAQ 11，部分禁止规定适用于非美国人士的原文节录"
+        verbatim_text: >-
+          Non-U.S. persons are also subject to certain sanctions prohibitions.
+        language: en
+        source_url: "https://ofac.treasury.gov/faqs/11"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"
+
+  - card_id: RAIL-F6-HIGH-FRICTION-CORRIDORS
+    title: 合作银行可能加强审核的业务及核实方法
+    jurisdiction: CN-HK
+    framework_tag: F6_RAIL_FACTORS
+    authority: 境内外合作商业银行与代理行反洗钱风控惯例
+    statute_or_basis: 市场实务与银行风控惯例
+    policy_basis: market_practice
+    regime_status: in_force
+    effective_date: "2023-04-01"
+    sunset_date: null
+    source_url: null
+    url_specificity: not_applicable
+    obligation_type: channel_factor
+    applies_to_entities:
+      - 香港合作银行或持牌 SVF
+      - 香港持牌 MSO
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      只在评估具体银行能否承做时，按实际业务向该行核实以下情况：
+      涉管制物项的美元清算、贵金属或宝石的现金交收、货物不进入境内的转口业务，分别核实相关币种、现金及单证政策。
+      二手奢侈品如存在来源难核、价格异常或单证无法对应，核实采购记录、货品及合同价格；市场采购业务另核出口明细与收汇对应关系。
+      单凭品名不能推定假货、缺品牌授权、洗钱、拆单或银行拒收。是否需要报备、额外材料或专营通道，以该行对实际模式的政策和答复为据。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 拟提交开通申请时核实该行适用的行业与结算政策，以及本案已有的书面准入或限制条件
+      - 贵金属交易全链路改为银行对公转账（不承接大额现金存入或代收）的流程确认
+    common_pitfalls:
+      - 误将“合法香港 DPMS B 类交易商收现金被银行拒收”混淆为“法律禁止其经营”
+      - 对合作银行隐瞒贵金属、无授权奢侈品或纯转口业务属性，导致主清算账户被突然关停
+
+  - card_id: GOV-F5-US-PERSON-RECUSAL-AND-RINGFENCE
+    title: 跨国集团美资母公司/美籍人员（US Person）回避机制与反外国制裁法区域隔离
+    jurisdiction: EXTRATERRITORIAL
+    framework_tag: F5_SCOPED_OBLIGATION_CONFLICT
+    authority: 美国财政部 OFAC / 全国人大常委会（《反外国制裁法》）
+    statute_or_basis: 美国财政部 OFAC FAQ 11（US Person 管辖规则）；《中华人民共和国反外国制裁法》（2021 年 6 月 10 日施行）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2021-06-10"
+    sunset_date: null
+    source_url: "https://ofac.treasury.gov/faqs/11"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 境外非持牌关联主体
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      参考 OFAC FAQ 11，本工具分三项核查：
+      （1）美国公民和永久居民无论身在何处、在美国境内的个人及实体，以及依美国法律成立的实体及其境外分支，须遵守适用制裁。按具体项目核实人员行为、禁止范围及许可。
+      （2）部分项目还约束由美国人士拥有或控制的境外子公司，须核对具体项目实施规例。
+      （3）针对交易主体、最终用户、物项和目的地核实基础交易本身适用的限制、许可或例外。对非美国人士另查导致美国人士违规、规避制裁及特定项目再出口规定；出口管制另依主管规则核实。
+      关键合规定位：“美籍审批人回避（Recusal）”与系统权限隔离属于**须结合具体制裁项目评估的内部控制措施**；
+      **严禁业务部门将“换一个非美籍签字人”当作恢复受限交易的合规依据**（若基础交易本身受限或具体制裁项目直接约束该境外非美子公司，更换签字人绝不能使交易合法化）。
+      涉及中外规则冲突时，应分别核实两地适用义务。集团权限管理、通道安排及母公司担保范围可作为内部风险控制方案交法律顾问评估。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 针对具体制裁项目的三层核查书面结论（US Person 参与边界、境外非美子公司是否受该项目延伸约束、基础交易与对手本身是否受限）
+      - 集团股权穿透图、美籍董事/高管/审批人名单及经制裁律师审定的 US Person 回避（Recusal）与系统权限隔离制度
+      - 跨国制裁与出口管制律师针对母公司控股架构、母公司担保（PCG）及《反外国制裁法》冲突出具的评估意见
+    common_pitfalls:
+      - 业务部门误将“把审批人换成非美籍签字人”当成恢复受限交易的万能合规依据，忽略境外非美子公司适用性与基础交易本身是否受限
+      - 认为把美元换成欧元结算，就可以让美籍合规总监直接签字审批涉敏感物项或高危通道业务
+      - 忽视无限制母公司担保（PCG）可能把单一区域分支机构的制裁或合规敞口传导至整个集团
+    statutory_excerpts:
+      - provision_ref: "美国财政部 OFAC FAQ 11，美国人士受约束的段首原文节录"
+        verbatim_text: >-
+          All U.S. persons must comply with OFAC sanctions
+        language: en
+        source_url: "https://ofac.treasury.gov/faqs/11"
+        verified_date: "2026-11-30"
+      - provision_ref: "美国财政部 OFAC FAQ 11，部分禁止规定适用于非美国人士的原文节录"
+        verbatim_text: >-
+          Non-U.S. persons are also subject to certain sanctions prohibitions.
+        language: en
+        source_url: "https://ofac.treasury.gov/faqs/11"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"
+    elicitation_forks:
+      - business_question: "交易审批人、经办人员、集团母公司或实控人中，是否涉及美国人士（US Person）或美国设立母公司控股？"
+        changes_judgment: "触发 OFAC 三层独立判断：不仅看审批人回避，还须核查具体制裁项目是否延伸约束美资控股的境外子公司。"
+      - business_question: "资金清算是否经过美元代理行，或者货物/技术是否涉及美国原产再出口物项？"
+        changes_judgment: "仅把结算币种换成人民币或欧元只能减少美元代理行连接点，不能消除美国人士参与、特定项目境外子公司管辖或美国原产再出口限制。"
+      - business_question: "拟交易的对手方、最终用户或目的地本身是否命中制裁清单或受限交易范围？"
+        changes_judgment: "若基础交易本身受限，仅更换非美籍签字人或切换结算币种不能使交易合法化，须交跨国制裁律师核验。"

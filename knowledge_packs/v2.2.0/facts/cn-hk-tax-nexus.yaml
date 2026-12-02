@@ -1,0 +1,178 @@
+schema_version: "2.0"
+document_type: fact_cards
+metadata:
+  id: facts-cn-hk-tax-nexus
+  title: 中港 B2B 货物贸易财税联动事实卡（2026 第 5 号退税公告、转移定价、香港利得税 vs. FSIE）
+  jurisdiction_scope: [CN, HK, CN-HK]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: "财税评估作为独立增强层呈现，不改变金融牌照与银行通道双轨定性；严格按交易发生日区分 2026-01-01 前后退税规则。"
+
+cards:
+  - card_id: TAX-CN-EXPORT-REFUND-2026
+    title: 大陆出口退税三流一致性与境外扣费差额举证（国家税务总局公告 2026 年第 5 号）
+    jurisdiction: CN
+    framework_tag: TAX_NEXUS
+    authority: 国家税务总局
+    statute_or_basis: 国家税务总局公告 2026 年第 5 号（含第48至51条，2026年1月1日施行）；财政部、税务总局公告2026年第11号第九、十部分（https://szs.mof.gov.cn/zhengcefabu/202601/t20260131_3983038.htm）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2026-01-01"
+    sunset_date: null
+    source_url: "https://jiangsu.chinatax.gov.cn/art/2026/1/30/art_23636_12065.html"
+    url_specificity: exact_page
+    obligation_type: tax_rule
+    applies_to_entities:
+      - 底层贸易商户
+      - 中国大陆持牌合作银行
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      2026年第5号公告自2026-01-01起施行。2025-12-31及以前发生的适用退（免）税或免税政策的出口业务，按2026年第11号公告的衔接条款及原政策核查。跨年申报另核申报事项的过渡规定。
+      对适用第48至50条的货物或对外修理修配服务，核报关日期、收汇期限、收款凭证或视同收汇依据。一般在报关出口次年4月30日前收汇；符合清单规定的视同收汇情形，依清单留存材料。合同约定最终收汇日晚于该日的，按条款办理且不得晚于报关出口之日起36个月。
+      第49条区分留存备查与随申报报送。第51条列明已收汇、视同收汇的举证，及四类可提供人民币收款凭证的业务。合规委托出口或外综服代办退税代收汇应与合同、报关及收款记录对应。
+      境外扣费的协议、费用账单和逐笔对账可解释申报额与实收额的差异，仍须核实收汇或视同收汇要件和其他退税条件。符合市场采购贸易免税规定的出口货物实行增值税免税，另核该贸易方式的免税管理条件。
+    scoped_statutory_exceptions:
+      - condition: 市场经营户自营或委托市场采购贸易经营者按规定纳入综合管理系统的市场采购出口货物，符合条件的适用增值税免税
+        basis: 国家税务总局公告2015年第89号（https://www.chinatax.gov.cn/chinatax/n810341/n810765/n1990035/201601/c2185122/content.html）
+      - condition: 委托出口并由受托方代为收汇，或委托代办退税并由外综服企业代为收汇，可以提供收取人民币的收款凭证
+        basis: 国家税务总局公告2026年第5号第五十一条第一款第（一）项第2、3目
+    evidence_required_to_verify:
+      - 确认具体出口交易发生日期（以判断是否落入 2026-01-01 后新公告适用期）
+      - 报关单号、增值税发票号与银行收汇流水三流对应台账
+      - 境外扣费净额入境时的扣费/返利协议、正式 Fee Invoice 或 Credit Note 及逐笔对账单
+    common_pitfalls:
+      - 评估 2025 年 12 月历史交易时错误引用 2026 年 1 月 1 日才施行的 2026 年第 5 号公告
+      - 评估 2026 年现行交易时继续引用已废止的旧出口退税管理办法
+      - 商户已备齐扣费协议、正式 Fee Invoice 与逐笔对账单，仍机械报“高退税违规风险”
+    linked_case_ids:
+      - CN-TAX-MAIDAN-2025-01
+    statutory_excerpts:
+      - provision_ref: "国家税务总局公告2026年第5号发布的《出口业务增值税和消费税退（免）税管理办法》第五十一条第一款开头及第（一）项"
+        verbatim_text: >-
+          本办法所称收汇材料，是指《出口业务收汇情况表》及下列举证材料：（一）已收汇的，举证材料为银行收汇凭证或者结汇水单等凭证。符合下列情形的出口业务，可提供收取人民币的收款凭证：1.以跨境贸易人民币结算的；2.委托出口并由受托方代为收汇的；3.委托代办退税并由外贸综合服务企业代为收汇的；4.向海关报关进入国家批准的特殊区域并销售给特殊区域内单位或者境外单位、个人，以人民币结算的。
+        language: zh-CN
+        source_url: "https://jiangsu.chinatax.gov.cn/art/2026/1/30/art_23636_12065.html"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/cn-core-statutes.md"
+
+  - card_id: TAX-CN-HK-TRANSFER-PRICING-AND-PE
+    title: 中港关联方分润转移定价、常设机构（PE）及跨境服务费 VAT/WHT 风险
+    jurisdiction: CN-HK
+    framework_tag: TAX_NEXUS
+    authority: 国家税务总局
+    statute_or_basis: 《特别纳税调查调整及相互协商程序管理办法》；内地与香港税收安排及议定书（https://www.ird.gov.hk/chi/pdf/Consolidated_Text_Mainland_HKSAR.pdf）；《企业所得税法》第二条（https://12366.chinatax.gov.cn/bzds/057/057-5-1.html）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2017-05-01"
+    sunset_date: null
+    source_url: "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194723/content.html"
+    url_specificity: exact_page
+    obligation_type: tax_rule
+    applies_to_entities:
+      - 非持牌技术外包方
+      - 香港持牌 MSO
+      - 境外非持牌关联主体
+      - 中国大陆持牌支付机构
+    core_rule_and_thresholds: >-
+      当跨境支付业务的手续费、平台佣金或汇差收益主要沉淀在香港主体，但核心研发、风控引擎、获客销售或客服运营团队位于中国大陆关联公司时，
+      须独立评估三项财税合规风险：（1）特别纳税调整（转移定价）：中港关联方分润须符合独立交易原则（Arm's Length Principle），
+      核查各方实际履行的功能、使用的资产及承担的风险，涉及无形资产时再核其价值创造活动。
+      （2）常设机构与居民身份分别判断。香港主体在内地的固定营业场所、人员提供服务或代理订约等事实，按税收安排第五条核查。实际管理机构是否在内地，另按企业所得税法关于居民企业的规则核查。
+      （3）区分普通服务、特许权使用费和其他所得，结合实际服务地、付款方向、对价和常设机构归属核查增值税、所得税与扣缴。境内向境外单笔支付超过等值5万美元、属于备案项目且无例外时，按规定办理对外支付税务备案（https://zhejiang.chinatax.gov.cn/art/2026/4/8/art_26353_652885.html）。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 集团中港功能风险分析（转移定价文档）与关联方技术服务/成本加成协议
+      - 香港主体本地雇员、办公场所与董事/MLRO 实质履职记录
+    common_pitfalls:
+      - 只看香港公司的注册地，忽略关联交易的价值贡献或直接把内地研发团队等同于香港主体的常设机构
+
+  - card_id: TAX-HK-LOCALITY-VS-FSIE
+    title: 香港利得税地域来源原则（主动服务佣金）与外地收入豁免征税机制（FSIE）精准区分
+    jurisdiction: HK
+    framework_tag: TAX_NEXUS
+    authority: 香港税务局（IRD）
+    statute_or_basis: 香港《税务条例》（Cap. 112）地域来源征税原则及第 51C 条；香港外地收入豁免征税机制（FSIE）官方指引
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-01-01"
+    sunset_date: null
+    source_url: "https://www.ird.gov.hk/chs/tax/bus_fsie.htm"
+    url_specificity: exact_page
+    obligation_type: tax_rule
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+      - 境外非持牌关联主体
+    core_rule_and_thresholds: >-
+      评估香港支付或贸易主体的税负时，必须严格区分“主动营业利润”与“指明外地收入（FSIE）”：
+      （1）普通支付服务佣金、手续费，以及实质属于服务对价的汇差，按营业利润分析。**即使企业财务主张该笔服务佣金源自香港以外（离岸来源主张），
+      仍应按香港《税务条例》一般利得税地域来源原则（Locality of Profits）评估是否源自香港并评税，绝不适用 FSIE 机制**；
+      （2）自 2023-01-01 起，受涵盖跨国企业实体在香港收取该日起累算的外地利息、股息、股权权益处置收益时，先核对实体、活动及收入是否在适用范围内，再核验经济实质。股息及股权权益处置收益也可按持股要求另行核验。知识产权收入及其他财产处置按本文件对应卡片判断；
+      （3）账簿保存下限：在香港经营行业、专业或业务的人，须依《税务条例》第51C条，保留足供确定应评税利润的业务记录，通常自所涉交易完成起至少7年（https://www.ird.gov.hk/chs/tax/bus_rke.htm）。
+    scoped_statutory_exceptions:
+      - condition: 上述利息、股息或股权权益处置收益符合相应经济实质要求，或股息及股权权益处置收益符合持股豁免条件（含适用的反滥用条款）
+        basis: 香港《税务条例》（Cap. 112）FSIE 豁免条款
+    evidence_required_to_verify:
+      - 收入性质分类明细（主动服务佣金/汇差 vs. 境外股息、利息、股权处置收益或 IP 收入）
+      - 主张离岸主动营业利润时的合同签署地、服务执行地与决策地证据；如主张本卡所列豁免，提供收入累算和在港收取凭证、经济活动或持股条件的证据
+    common_pitfalls:
+      - 只要听到财务说“香港公司的服务佣金打算按离岸收入申报”，就错误套用外地收入豁免征税机制（FSIE）
+      - 混淆香港本地主动服务佣金与跨国集团在港收取的外地股息/利息被动收入
+    elicitation_forks:
+      - business_question: "香港主体取得的这笔收入属于主动经营的支付服务佣金/汇差，还是境外股息、利息、知识产权许可费或财产处置收益？"
+        changes_judgment: "确属支付服务对价的佣金或汇差按一般利得税地域来源原则核；如报表所称“汇差”实际源于一项资产出售，应先确定收入性质和累算日期。"
+      - business_question: "若属指明外地收入且在港收取，具体属于哪一类收入，收益累算日期是在 2023 年还是 2024 年及之后？"
+        changes_judgment: "利息、股息、知识产权收入和股权权益处置自 2023 年纳入；股权以外其他资产处置收益于 2024 年扩围，不可将 2024 年扩围追溯至 2023 年。"
+      - business_question: "针对该类收入，企业准备凭香港本地经济实质、持股条件，还是可追溯的研发开支关联比例主张豁免？"
+        changes_judgment: "合资格知识产权收入必须核研发开支关联比例，仅凭香港员工和营运支出名单不足以证明全额豁免。"
+
+  - card_id: TAX-HK-FSIE-IP-INCOME
+    title: 香港外地知识产权使用收入的关联要求
+    jurisdiction: HK
+    framework_tag: TAX_NEXUS
+    authority: 香港税务局（IRD）
+    statute_or_basis: 香港《税务条例》第 15H 至 15OA 条及香港税务局外地收入豁免征税指引
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-01-01"
+    sunset_date: null
+    source_url: "https://www.ird.gov.hk/chs/tax/bus_fsie.htm"
+    url_specificity: exact_page
+    obligation_type: tax_rule
+    applies_to_entities: [在香港经营业务的受涵盖跨国企业实体]
+    core_rule_and_thresholds: >-
+      自 2023-01-01 起，受涵盖跨国企业实体在港收取该日起累算的外地知识产权使用收入时，核查有关资产是否属于合资格知识产权，例如专利或软件版权。
+      按相关研发开支的关联比例确定可获豁免的收入部分。仅有本地雇员及营运开支资料不足以证明该项豁免。
+    scoped_statutory_exceptions:
+      - condition: 合资格知识产权收入按关联要求计算例外部分
+        basis: 香港《税务条例》第 15L 条
+    evidence_required_to_verify:
+      - 知识产权类别及权属、许可收入和收款记录、逐项可追溯的研发活动及开支
+    common_pitfalls:
+      - 将利息的经济实质测试套用于软件版权许可收入，或把 2023 年许可收入漏列为待核
+
+  - card_id: TAX-HK-FSIE-DISPOSAL-EXTENSION
+    title: 香港外地处置收益扩围及集团内部转让宽免
+    jurisdiction: HK
+    framework_tag: TAX_NEXUS
+    authority: 香港税务局（IRD）
+    statute_or_basis: 香港《税务条例》第 15H 至 15OA 条及香港税务局外地收入豁免征税指引
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2024-01-01"
+    sunset_date: null
+    source_url: "https://www.ird.gov.hk/chs/tax/bus_fsie.htm"
+    url_specificity: exact_page
+    obligation_type: tax_rule
+    applies_to_entities: [在香港经营业务的受涵盖跨国企业实体]
+    core_rule_and_thresholds: >-
+      自 2024-01-01 起，外地处置收益扩大至各类财产。股权权益处置自 2023 年已纳入。核查收益累算日期、收取地点、实体及相关活动是否属涵盖范围。
+      对适用机制的非知识产权处置收益核经济实质；股权权益处置也可核持股要求。合资格知识产权处置收益按关联要求核算例外部分。
+    scoped_statutory_exceptions:
+      - condition: 符合条件的集团内部财产转让按法定条件及反滥用规则核查递延宽免
+        basis: 香港《税务条例》第 15OA 条
+    evidence_required_to_verify:
+      - 资产类型及处置协议、收益累算与在港收取日期、对应经济活动或知识产权研发开支明细
+      - 主张集团内部转让宽免时取得转让双方关系和持续满足条件的证明
+    common_pitfalls:
+      - 对 2023 年股权以外的资产出售提前适用 2024 年扩围，或将递延宽免当作永久免税

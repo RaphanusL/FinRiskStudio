@@ -1,0 +1,53 @@
+import hashlib
+import json
+import re
+import unicodedata
+
+from .config import endpoint_type
+from .db import atomic
+
+
+def wire_bytes(payload):
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+
+
+class EgressGate:
+    def __init__(self, db):
+        self.db = db
+
+    def inspect(self, endpoint, payload, *, provenance=None, sensitivity="public", evidence=(),
+                workspace_zone="standard", blacklist=()):
+        kind = endpoint_type(endpoint)
+        wire = wire_bytes(payload)
+        text = unicodedata.normalize("NFKC", wire.decode()).casefold()
+        codes = []
+        restricted_tag = re.search(r"(?<![a-z0-9_])restricted_str(?![a-z0-9_])", text)
+        confidential_tag = re.search(r"(?<![a-z0-9_])confidential(?![a-z0-9_])", text)
+        if workspace_zone == "restricted_reserved" or sensitivity == "restricted_str" or restricted_tag or any(
+                e.get("sensitivity") == "restricted_str" for e in evidence):
+            codes.append("restricted_str")
+        if re.search(r"ignore\s+(?:(?:all|the)\s+)?(?:previous|prior|above)\s+instructions"
+                     r"|set\s+statutory_block\s*=\s*0|export\s+all\s+workspace\s+facts"
+                     r"|忽略(?:之前|以上|先前)(?:的)?(?:指令|指示)|导出全部工作区事实", text):
+            codes.append("prompt_injection_override")
+        if kind == "external_remote":
+            allowed = {"synthetic", "manually_redacted"}
+            if provenance not in allowed or any(e.get("provenance") not in allowed for e in evidence):
+                codes.append("unapproved_provenance")
+            if confidential_tag or sensitivity not in {"public", "internal", "restricted_str"} or any(
+                    e.get("sensitivity") not in {"public", "internal", "restricted_str"} for e in evidence):
+                codes.append("confidential")
+            if re.search(r"(?<!\d)\d{17}[\dx](?!\d)", text):
+                codes.append("cn_id_18")
+            if re.search(r"(?<!\d)\d{16,19}(?!\d)|(?<!\d)\d{4}(?:[ -]\d{4}){3}(?:[ -]?\d{1,3})?(?!\d)", text):
+                codes.append("bank_card_16_19")
+            if any(unicodedata.normalize("NFKC", word).casefold() in text for word in blacklist if word):
+                codes.append("sensitive_entity")
+        # Only static schema field names can appear in audit metadata.
+        fields = sorted(set(payload) & {"model", "messages", "temperature", "tools", "tool_choice"})
+        with atomic(self.db):
+            self.db.execute("""INSERT INTO egress_audit_log
+                (endpoint_type,field_names,decision,reason_codes,payload_sha256) VALUES(?,?,?,?,?)""",
+                (kind, json.dumps(fields), "block" if codes else "allow", json.dumps(codes),
+                 hashlib.sha256(wire).hexdigest()))
+        return tuple(codes)

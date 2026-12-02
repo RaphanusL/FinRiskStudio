@@ -1,0 +1,143 @@
+FinRiskStudio/    (116 files)
+├── .gitattributes
+├── .gitignore
+├── FinRisk_Studio_总体规划与任务书.md
+├── FinRisk_Studio_总体规划与实施蓝图.md
+├── Packet0_Codex执行任务单与盲测题库.md
+├── Packet0_交付与工程反证报告.md
+├── backend/
+│   ├── __init__.py
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── context_assembler.py
+│   │   ├── db.py
+│   │   ├── egress.py
+│   │   ├── impact.py
+│   │   ├── knowledge.py
+│   │   ├── llm_client.py
+│   │   └── proposals.py
+│   ├── migrations/
+│   │   └── 0001_stage1_core.sql
+│   └── tests/
+│       ├── test_blind_eval.py
+│       ├── test_core_kernel.py
+│       ├── test_egress_and_llm.py
+│       └── test_isolation_and_pack.py
+├── evals/
+│   ├── README.md
+│   ├── cases.json
+│   ├── materials.py
+│   ├── oracle.py
+│   ├── probe.py
+│   ├── scoring.py
+│   └── stage0_blind_eval.py
+├── evidence/
+│   ├── context-cards.json
+│   ├── contracts-before.json
+│   ├── contracts.json
+│   ├── eval/
+│   │   ├── locked/
+│   │   │   ├── mock-blind/
+│   │   │   │   ├── answers.json
+│   │   │   │   └── ballot.json
+│   │   │   ├── mock-metrics.json
+│   │   │   └── pytest.txt
+│   │   ├── mock-blind/
+│   │   │   ├── answers.json
+│   │   │   └── ballot.json
+│   │   ├── mock-metrics.json
+│   │   ├── pytest.txt
+│   │   └── 核验说明.md
+│   ├── files.txt
+│   ├── isolation.log
+│   ├── kernel/
+│   │   └── pytest.txt
+│   ├── knowledge-build.log
+│   ├── pytest.log
+│   ├── retrieval.json
+│   ├── retrieval_targets.json
+│   ├── ui/
+│   │   ├── archive-100.png
+│   │   ├── archive-80.png
+│   │   ├── browser-audit.log
+│   │   ├── browser-results.json
+│   │   ├── build.log
+│   │   ├── graph-after-100.png
+│   │   ├── graph-after-80.png
+│   │   ├── graph-before-100.png
+│   │   ├── graph-before-80.png
+│   │   ├── graph-expanded-100.png
+│   │   ├── graph-expanded-80.png
+│   │   ├── history-block-100.png
+│   │   ├── history-block-80.png
+│   │   ├── node-detail-100.png
+│   │   ├── node-detail-80.png
+│   │   ├── quick-100.png
+│   │   ├── quick-80.png
+│   │   ├── startup-errors.log
+│   │   ├── startup.log
+│   │   ├── workspace-100.png
+│   │   ├── workspace-80.png
+│   │   └── 浏览器验收.md
+│   └── workspace.log
+├── frontend/
+│   ├── components.json
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── scripts/
+│   │   ├── baseline-layout.ts
+│   │   ├── baseline.config.ts
+│   │   ├── browser-audit.mjs
+│   │   ├── local-preview.mjs
+│   │   └── zoom-extension/
+│   │       ├── manifest.json
+│   │       └── worker.js
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── Graph.tsx
+│   │   ├── Records.tsx
+│   │   ├── components/
+│   │   │   └── ui/
+│   │   │       ├── button.tsx
+│   │   │       ├── table.tsx
+│   │   │       └── tabs.tsx
+│   │   ├── data.ts
+│   │   ├── graph-data.ts
+│   │   ├── graph-layout.ts
+│   │   ├── lib/
+│   │   │   └── utils.ts
+│   │   ├── main.tsx
+│   │   └── style.css
+│   ├── start-preview.cmd
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── knowledge_packs/
+│   ├── cn-hk-v0.1.0.json
+│   ├── manifest.json
+│   ├── skill-baseline.md
+│   └── v2.2.0/
+│       ├── facts/
+│       │   ├── cn-aml-data-and-export.yaml
+│       │   ├── cn-fx-and-payment.yaml
+│       │   ├── cn-hk-tax-nexus.yaml
+│       │   ├── enforcement-cases.yaml
+│       │   ├── hk-aml-and-enforcement.yaml
+│       │   ├── hk-licensing-and-dpms.yaml
+│       │   └── rail-risk-factors.yaml
+│       ├── references/
+│       │   └── statutes/
+│       │       ├── cn-core-statutes.md
+│       │       └── hk-and-extraterritorial-statutes.md
+│       └── workflows/
+│           ├── action-gating-and-formats.md
+│           └── incident-and-remediation.md
+├── pytest.ini
+├── requirements.txt
+└── scripts/
+    ├── build_knowledge_pack.py
+    ├── check_isolation.py
+    ├── compare_contracts.py
+    ├── init_workspace.py
+    └── measure_retrieval.py

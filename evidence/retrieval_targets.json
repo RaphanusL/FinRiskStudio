@@ -1,0 +1,30 @@
+{
+  "note": "开发集人工预定的首轮必要卡。各题 α=1 算命中；B06 仅以香港本地权限解释边界；B03 无银行内部政策卡。精确率仅按本清单统计，其他候选应看实际相关性。",
+  "B01": [
+    "HK-F1-MSO-REMITTANCE",
+    "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+    "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS"
+  ],
+  "B02": [
+    "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+    "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+    "CN-F3-DUAL-USE-EXPORT"
+  ],
+  "B03": [
+    "RAIL-F6-DERISKING-AND-OFAC"
+  ],
+  "B04": [
+    "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+    "HK-F3-DPMS-METALS-AND-STONES",
+    "HK-P0-FALSE-OR-RETROACTIVE-DOCS"
+  ],
+  "B05": [
+    "TAX-CN-EXPORT-REFUND-2026",
+    "HK-F5-SCOPED-RETENTION-AND-PDPO",
+    "CN-F4-AML-DECREE-11-2026"
+  ],
+  "B06": [
+    "HK-F1-MSO-REMITTANCE",
+    "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+  ]
+}

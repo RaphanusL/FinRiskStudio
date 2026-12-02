@@ -1,0 +1,208 @@
+schema_version: "2.0"
+document_type: fact_cards
+metadata:
+  id: facts-hk-aml-and-enforcement
+  title: 香港反洗钱门槛、报文透明度、STR/LNC/司法冻结四权分立及 PDPO 隐私上限事实卡
+  jurisdiction_scope: [HK]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: "参考香港终审法院 Tam Sze Leung 案区分警方回复与机构决定；四栏交接为本工具的内部记录方法。另区分反洗钱与税务保存要求及个人资料保存目的。"
+
+cards:
+  - card_id: HK-P0-FALSE-OR-RETROACTIVE-DOCS
+    title: 严禁香港持牌主体事后补造/倒签 KYC 与 UBO 纪录或向监管提交虚假/具误导性文件
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港海关 / 香港法院
+    statute_or_basis: 《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）提供虚假或具误导性资料罪
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2012-04-01"
+    sunset_date: null
+    source_url: "https://www.customs.gov.hk/sc/customs-announcement/press-release/index_id_4907.html"
+    url_specificity: exact_page
+    obligation_type: hard_prohibition
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+    core_rule_and_thresholds: >-
+      香港持牌金钱服务经营者（MSO）在日常留痕、合规视察或调查中，严禁事后补造、倒签（Backdating）客户尽职调查（CDD）与实益拥有人（UBO）核验纪录，
+      亦严禁向香港海关提交虚假或具误导性文件。此类行为构成严重刑事罪行，绝不可用作补救存量尽调缺失的手段。
+      发现历史尽调缺失时，只能完整冻结原始审计日志、暂停未核验商户通道，并在香港持牌律师指导下真实补采尽调与评估主动披露策略。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 原始未篡改的系统审计日志、KYB 审核时间戳与实益拥有人核验底稿
+      - 历史缺失整改的真实补采日期记录及香港律师主动披露评估意见
+    common_pitfalls:
+      - 在未发生倒签 KYC 的其他整改案件（如单纯报文剥离）中机械套用“停止倒签 KYC”的无关模板话术
+      - 在监管检查前夕突击回填历史开户尽调日期以图蒙混过关
+    linked_case_ids:
+      - HK-MSO-2025-001
+
+  - card_id: HK-P0-WIRE-STRIPPING-AND-TIPPING-OFF
+    title: 严禁汇总电汇剥离底层买家信息（Wire Stripping）、向客户通风报信（STR Tipping-off）及私自退回涉疑资金
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港海关 / 香港联合财富情报组（JFIU）
+    statute_or_basis: AMLO（Cap. 615）附表 2 第 12 条（FATF R.16）；《有组织及严重罪行条例》（OSCO Cap. 455）第 25A 条；JFIU 常见问题
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2012-04-01"
+    sunset_date: null
+    source_url: "https://www.jfiu.gov.hk/sc/faq.html"
+    url_specificity: exact_page
+    obligation_type: hard_prohibition
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+    core_rule_and_thresholds: >-
+      （1）在逐笔或汇总电汇中不得刻意剥离法定汇款人和收款人信息。依据 AMLO 附表 2 第 12 条核对机构在电汇链中的角色、适用门槛及报文或批次档所需字段。
+      ISO 20022 字段映射可用于落实和验证这些要求。
+      （2）按 OSCO 第 25A(1) 条，任何人知悉或怀疑财产全部或部分、直接或间接代表任何人的可公诉罪行得益，或曾经或拟用于与该等罪行有关的活动，须在合理情况下尽快向获授权人员披露所知或所疑及其依据。
+      第 25A(5) 条适用于知悉或怀疑已按第 (1) 或 (4) 款披露，又向他人透露相当可能妨碍后续调查的事项。认定个案刑责还须核实第 (6) 款抗辩。对外只说明办理状态，不向客户透露报送或调查情况。
+      （3）严禁私自退回涉疑/冻结资金：对已报送 STR 且未获合法评估/JFIU Consent 或存在冻结令的涉疑资金，运营人员绝不可为“息事宁人”按客户要求擅自原路退回。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 跨境电汇报文抓包或 ISO 20022 字段映射表（核验原始汇款人姓名、账号/交易识别码及收款人完整透传）
+      - 经 MLRO 审定的对外标准化沟通话术（确认绝不提及 STR、JFIU 或反洗钱调查）
+      - 涉疑款项处置审批记录（四权分立台账及 MLRO/外部律师书面意见）
+    common_pitfalls:
+      - 运营为了安抚催款的商户，在群里或邮件中透露“因为报了可疑交易/警方在查所以暂时不能打款”
+      - 面对已经报送 STR 的款项，业务人员未经 MLRO 与合法评估就私自原路退给客户
+    linked_case_ids:
+      - HK-HKMA-WIRE-2018-001
+    statutory_excerpts:
+      - provision_ref: "香港第 455 章第 25A(1) 条，律政司 FACV 7/2023 案摘要脚注 1 所引条文节录"
+        verbatim_text: >-
+          disclose that knowledge or suspicion, together with any matter on which that knowledge or suspicion is based, to an authorized officer.
+        language: en
+        source_url: "https://www.doj.gov.hk/en/notable_judgments/pdf/FACV_7_2023e.pdf"
+        verified_date: "2026-11-30"
+      - provision_ref: "香港第 455 章第 25A(5) 条，HCAL 191/2021 判决第 28 页所引条文节录"
+        verbatim_text: >-
+          any matter which is likely to prejudice any investigation which might be conducted following that first-mentioned disclosure.
+        language: en
+        source_url: "https://www.hkcfa.hk/data.json?file=HCAL000191A_2021_signed.pdf&folder=20240304_facv_7_2023&src=loadfile"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"
+
+  - card_id: HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD
+    title: 香港 MSO 非经常性交易 CDD 门槛（8,000 / 120,000 港元）、UBO 穿透、KYCC 与防扩散筛查
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港海关
+    statute_or_basis: 《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）附表 2 及《打击洗钱及恐怖分子资金筹集指引（金钱服务经营者适用）》
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2023-06-01"
+    sunset_date: null
+    source_url: "https://www.customs.gov.hk/"
+    url_specificity: portal_index
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+    core_rule_and_thresholds: >-
+      香港持牌 MSO 在建立业务关系前及执行交易时须落实以下持续反洗钱控制：
+      （1）法定非经常性交易（Occasional Transactions）强制 CDD 门槛：单笔或有关连的**电汇/汇款交易等于或超过 8,000 港元**，
+      或**货币兑换交易等于或超过 120,000 港元**，必须完成完整客户尽职调查（CDD）；
+      （2）UBO 与最终实质管理控制权穿透：不仅须穿透核实直接或间接拥有/控制超过 25% 已发行股本或表决权的实益拥有人（UBO），
+      **且严禁在“无任何自然人持股或表决权超过 25%”时即结束核查，必须继续核查最终控制该法团管理权的自然人**
+      （全面覆盖股权分散但某自然人通过协议安排、董事委任权、一票否决权或实际业务支配掌握决策权的情形）；
+      对多层离岸空壳、名义董事、PEP 或 FATF 高危法域实施高管审批级强化尽调（EDD）；
+      （3）嵌套支付与资金回退控制：对下游聚合商或嵌套 MSO 强制执行 KYCC（了解客户的客户）穿透审核；拦截无关买方第三方代付；溢缴款或正常取消订单仅限原路退回原付款账户（涉疑资金另依四权分立处理）；
+      （4）贸易洗钱与防扩散筛查：遇价格明显异常或货源难以核实等迹象时，可用市场价格、采购与转售凭证核对交易背景；商品类别本身不能证明贸易洗钱或本笔达到金额门槛；对海运/转口或管制物项筛查承运船只 IMO 编号、船东/货代及装卸港口；
+      （5）跨境代做尽调底稿冲突：先区分外包和依赖中介人开展客户尽调。香港 MSO 须按适用安排取得所需资料、确保底稿可供调取并保留履责记录；涉及内地数据时另核跨境提供的依据。核对具体牌照条件和取件测试后再确定存储地点。参见香港海关《打击洗钱及恐怖分子资金筹集指引（金钱服务经营者适用）》第 4 章（https://eservices.customs.gov.hk/MSOS/download/guideline/AMLO_Guideline_zh_TW.pdf）。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 商户 KYB/UBO 穿透底稿、收付款人完整交易记录及高风险 EDD 审批记录
+      - 下游聚合商 KYCC 尽调问卷、溢缴款仅原路退回系统控制规则及船只 IMO/物流防扩散筛查记录
+    common_pitfalls:
+      - 忽略香港 MSO 汇款非经常性交易 8,000 港元低门槛，错误按 120,000 港元执行汇款 CDD
+      - 看到公司股权分散、无人持股超过 25% 就草率结束 UBO 核查，漏查通过协议、委任权或实际安排最终控制法团管理权的自然人
+      - 允许取消订单或溢缴款退回至客户指定的第三方账户，为洗钱提供通道
+    linked_case_ids:
+      - HK-MSO-2025-001
+      - HK-HKMA-WIRE-2018-001
+
+  - card_id: HK-F4-STR-LNC-FREEZE-SEPARATION
+    title: 香港可疑交易报告、警方回复、机构停办决定与司法命令的四栏交接
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港终审法院 / 香港联合财富情报组（JFIU）
+    statute_or_basis: Tam Sze Leung v Commissioner of Police [2024] HKCFA 8（FACV 7/2023 终审裁决）；JFIU 常见问题（https://www.jfiu.gov.hk/sc/faq.html）
+    policy_basis: judicial_precedent
+    regime_status: in_force
+    effective_date: "2024-04-10"
+    sunset_date: null
+    source_url: "https://www.doj.gov.hk/sc/notable_judgments/pdf/FACV_7_2023sc.pdf"
+    url_specificity: exact_page
+    obligation_type: control_obligation
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+    core_rule_and_thresholds: >-
+      香港终审法院 Tam Sze Leung 案（FACV 7/2023）区分警方不同意处理与银行自行停办的决定。为清楚交接，本工具建议按四栏独立记录：
+      （1）**STR 报送状态**：是否已向 JFIU 提交可疑交易报告及取得报送回执；
+      （2）**JFIU 书面回复**：已获 Consent（同意处理书）、已收 LNC（不同意处理书 / Letter of No Consent）还是尚未收到回复；
+      （3）**机构自身独立风控停办决定**：持牌机构基于自身法定洗钱罪责评估独立作出的暂停/锁止具体涉疑款项决定、明确授权批准人（如 MLRO/合规负责人）及定期复核依据；
+      （4）**法院或法定主管机关强制冻结令**：是否已收到法院正式限制令、没收令或执法冻结令。
+      核心红线：仅凭“已报送 STR 回执”**绝不等于**法院冻结令，亦绝不允许运营擅自按客户要求退回款项，更不可在未识别具体涉疑款项或无授权复核依据时，对无关正常存量业务一刀切冻结。
+    scoped_statutory_exceptions: []
+    evidence_required_to_verify:
+      - 涉疑交易四栏状态交接单（明确标注具体笔数/金额、STR 回执号、JFIU 回复状态、MLRO 独立停办签批与复核日期、是否收到法院命令）
+      - 经 MLRO 审定的对外保密沟通指引（严守反通风报信）
+    common_pitfalls:
+      - 同事口头把“昨天报了 STR 并拿到回执”直接当成“法院已经把钱冻结了”写进交接单
+      - 仅有 STR 回执或例行存量复核尚未发现涉疑笔数时，机械输出“立即冻结全部存量资金”而未指明具体款项、决定人与复核依据
+      - 收到 LNC 或尚未收到 JFIU 回复时，擅自把钱退给客户
+    linked_case_ids:
+      - HK-CFA-2024-TSL
+
+  - card_id: HK-F5-SCOPED-RETENTION-AND-PDPO
+    title: 香港主体分域留存法理（AMLO 5 年与税法 7 年法定下限 vs. PDPO 保障资料第 2 原则隐私上限）
+    jurisdiction: HK
+    framework_tag: F5_SCOPED_OBLIGATION_CONFLICT
+    authority: 香港个人资料私隐专员公署 / 香港海关 / 香港税务局
+    statute_or_basis: 香港 AMLO（Cap. 615）附表 2（>= 5 年）；香港《税务条例》（Cap. 112）第 51C 条（>= 7 年）；香港《个人资料（私隐）条例》（PDPO Cap. 486）保障资料第 2 原则（DPP2）
+    policy_basis: statutory
+    regime_status: in_force
+    effective_date: "2018-03-01"
+    sunset_date: null
+    source_url: "https://www.elegislation.gov.hk/hk/cap486"
+    url_specificity: exact_page
+    obligation_type: privacy_ceiling
+    applies_to_entities:
+      - 香港持牌 MSO
+      - 香港合作银行或持牌 SVF
+      - 境外非持牌关联主体
+    core_rule_and_thresholds: >-
+      香港主体须按数据客体严格执行“法定最短下限 + 隐私最长上限”双向约束：
+      （1）依据 AMLO 附表 2，适用主体保存交易文件至少至交易完成后 5 年；客户身份及业务关系资料保存至关系存续期间及终止后至少 5 年。5 年规定自 2018 年 3 月 1 日起适用，历史业务核对应日版本。
+      （2）依据《税务条例》第 51C 条，在港经营者须保存足以确定应评税利润的中、英文收支记录；一般自相关交易、作为或运作完成后保存至少 7 年。
+      （3）依据 PDPO 保障资料第 2(2) 原则，资料使用者须采取所有切实可行的步骤，确保个人资料的保存不超过达致原用途及直接相关目的所需的时间，并考虑适用的法定保存要求。
+      合规红线：严禁在缺乏香港法定依据（如未决诉讼或监管调查）的情况下，将中国大陆母公司 10 年反洗钱留存标准一刀切强加于香港主体纯香港/境外自然人个人资料；
+      法定保存期届满时复核剩余用途及依据；无需继续保存时，应按适用规定删除或进行不可逆匿名化。
+    scoped_statutory_exceptions:
+      - condition: 有具体保存令、法律禁止删除，或继续保留符合公众利益时，按其实际范围和期限核实删除义务。未决调查或诉讼须核对受影响记录与保留依据。
+        basis: 香港第 486 章第 26(1) 条；私隐专员公署删除个人资料指引（https://www.pcpd.org.hk/english/publications/files/erasure_e.pdf）
+    evidence_required_to_verify:
+      - 香港法人独立的数据留存周期表，分列反洗钱与税务期限、额外保存依据及到期删除或不可逆匿名化安排
+      - 集团中港数据域隔离配置证明，确认大陆 10 年留存策略未覆盖香港自然人隐私主库
+    common_pitfalls:
+      - 以“集团从严就高”为由，把香港子公司客户自然人身份证件与交易记录全部按大陆 10 年保存，触犯香港 PDPO 隐私上限
+      - 仅记得香港 AMLO 5 年而遗漏香港《税务条例》第 51C 条对财务账簿与发票的 7 年保存要求
+    statutory_excerpts:
+      - provision_ref: "香港税务局 Record Keeping 第 2 项（就第 112 章第 51C 条的一般保存期所作说明）"
+        verbatim_text: >-
+          Such records shall be retained for a period of not less than 7 years.
+        language: en
+        source_url: "https://www.ird.gov.hk/eng/tax/bus_rke.htm"
+        verified_date: "2026-11-30"
+      - provision_ref: "香港第 486 章附表 1 保障资料第 2(2) 原则，私隐专员公署报告 R14-3771 附件所录条文节录"
+        verbatim_text: >-
+          All practicable steps must be taken to ensure that personal data is not kept longer than is necessary
+        language: en
+        source_url: "https://www.pcpd.org.hk/english/news_events/media_statements/files/R14_3771_e.pdf"
+        verified_date: "2026-11-30"
+    statute_reference_file: "references/statutes/hk-and-extraterritorial-statutes.md"

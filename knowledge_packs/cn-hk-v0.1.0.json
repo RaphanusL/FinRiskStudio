@@ -1,0 +1,2307 @@
+{
+  "pack_version": "0.1.0",
+  "original_verified_date": "2026-11-30",
+  "items": [
+    {
+      "id": "CN-F4-AML-LAW-2025",
+      "kind": "card",
+      "source_file": "facts/cn-aml-data-and-export.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F4-AML-LAW-2025",
+        "title": "中国大陆 2025 新修订《反洗钱法》核心义务（10 年留存、UBO、200 万 LVTR、特别预防措施、跨境资料请求及第 39 条 15 日异议答复）",
+        "jurisdiction": "CN",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "全国人大常委会 / 中国人民银行",
+        "statute_or_basis": "《中华人民共和国反洗钱法》（2025 年 1 月 1 日施行，第 34 条、第 39 条及第 50 条）；《受益所有人信息管理办法》（2024 年 11 月 1 日施行）；大额交易和可疑交易报告管理办法第五条（https://www.pbc.gov.cn/zhengwugongkai/attachDir/2025/11/2025111914324982441.pdf）及2025年修订（https://www.pbc.gov.cn/zhengwugongkai/attachDir/2025/11/2025111915332696325.pdf）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2025-01-01",
+        "sunset_date": null,
+        "source_url": "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "statutory_floor",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "中国大陆持牌合作银行"
+        ],
+        "core_rule_and_thresholds": "自 2025-01-01 起，中国大陆法定反洗钱义务机构（持牌支付机构与持牌合作银行）必须履行以下法定下限义务： （1）客户身份资料自业务关系结束后、交易信息自交易结束后至少保存 10 年（第 34 条，构成《个人信息保护法》最短必要保存期的法定例外）； （2）受益所有人（UBO）信息核验与持续尽职调查； （3）按机构及账户类型核大额报告。非自然人客户银行账户与其他银行账户间划转，当日单笔或累计人民币200万元或等值20万美元以上（含），累计按客户收入或支出单边计算，另核依法可不报的情形。支付机构按适用于其客户、交易形式的规定判断；可疑交易报告独立于金额门槛。 （4）反洗钱特别预防措施（命中国家公布名单时立即依法限制资金转移）； （5）外国国家、组织违反对等、协商一致原则直接向境内金融机构索取客户身份资料、交易信息或要求处分境内资产等时，机构不得擅自执行，并应及时向国务院有关金融管理部门报告。前述情形以外，因合规监管索取概要性合规或经营信息，向国务院有关金融管理部门和国家有关机关报告后可以配合。两类请求涉及重要数据或个人信息时，仍须满足相应数据保护规定（第 50 条）； （6）客户异议法定时限（第 39 条）：中国大陆反洗钱义务机构收到客户对洗钱风险管理措施提出的异议，应当在 **15 日内**处理并答复； 涉及客户基本、必需金融服务的，应当**及时**处理并答复。 严格主体边界：上述义务（含第 39 条 15 日答复时限）仅归属中国大陆持牌支付机构与持牌合作银行等中国大陆反洗钱义务机构； 中国大陆非持牌科技/研发外包方并非法定反洗钱义务机构，不承担独立的 10 年留存、200 万 LVTR 报送或第 39 条金融机构义务； 亦严禁以“集团统一从严”为名将大陆 10 年标准无依据地强加于香港持牌子公司纯境外数据域。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "中国大陆非持牌科技外包主体受持牌机构委托处理数据，应严格按外包合同及《个人信息保护法》《数据安全法》处置，不背负独立持牌反洗钱 10 年留存或 LVTR 义务",
+            "basis": "《中华人民共和国反洗钱法》义务主体法定范围"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "境内持牌合作银行或支付机构的反洗钱 10 年留存存储策略、UBO 核验流程与 LVTR 报送接口方案",
+          "境内持牌义务机构客户异议受理机制（含复核人、15 日答复到期日及基本必需金融服务及时处理流程）",
+          "集团内中港数据逻辑分域设计，确认大陆 10 年留存仅作用于大陆持牌法人数据域"
+        ],
+        "common_pitfalls": [
+          "误将大陆 10 年反洗钱留存标准一刀切强加于香港子公司，导致香港侧触犯 PDPO 个人资料超期留存上限",
+          "把大陆 10 年留存或 200 万 LVTR 义务错误挂到深圳非持牌科技研发外包公司头上",
+          "混淆 2025-01-01 已生效的新《反洗钱法》与 2026-01-01 才生效的三部门令〔2025〕第 11 号"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《中华人民共和国反洗钱法》（2024年修订）第三十四条",
+            "verbatim_text": "金融机构应当按照规定建立客户身份资料和交易记录保存制度。在业务关系存续期间，客户身份信息发生变更的，应当及时更新。客户身份资料在业务关系结束后、客户交易信息在交易结束后，应当至少保存十年。金融机构解散、被撤销或者被宣告破产时，应当将客户身份资料和客户交易信息移交国务院有关部门指定的机构。",
+            "language": "zh-CN",
+            "source_url": "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "《中华人民共和国反洗钱法》（2024年修订）第三十九条",
+            "verbatim_text": "单位和个人对金融机构采取洗钱风险管理措施有异议的，可以向金融机构提出。金融机构应当在十五日内进行处理，并将结果答复当事人；涉及客户基本的、必需的金融服务的，应当及时处理并答复当事人。相关单位和个人逾期未收到答复，或者对处理结果不满意的，可以向反洗钱行政主管部门投诉。前款规定的单位和个人对金融机构采取洗钱风险管理措施有异议的，也可以依法直接向人民法院提起诉讼。",
+            "language": "zh-CN",
+            "source_url": "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "《中华人民共和国反洗钱法》（2024年修订）第五十条",
+            "verbatim_text": "外国国家、组织违反对等、协商一致原则直接要求境内金融机构提交客户身份资料、交易信息，扣押、冻结、划转境内资金、资产，或者作出其他行动的，金融机构不得擅自执行，并应当及时向国务院有关金融管理部门报告。除前款规定外，外国国家、组织基于合规监管的需要，要求境内金融机构提供概要性合规信息、经营信息等信息的，境内金融机构向国务院有关金融管理部门和国家有关机关报告后可以提供或者予以配合。前两款规定的资料、信息涉及重要数据和个人信息的，还应当符合国家数据安全管理、个人信息保护有关规定。",
+            "language": "zh-CN",
+            "source_url": "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "CN-F4-AML-DECREE-11-2026",
+      "kind": "card",
+      "source_file": "facts/cn-aml-data-and-export.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F4-AML-DECREE-11-2026",
+        "title": "三部门令〔2025〕第 11 号尽职调查细化规则（2026-01-01 施行：NFTF 第 36 条、委托第三方 CDD 第 37 条与留存第 44 条）",
+        "jurisdiction": "CN",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "中国人民银行 / 国家金融监督管理总局 / 中国证监会",
+        "statute_or_basis": "人民银行、金融监管总局、证监会三部门令〔2025〕第 11 号（第 36、37、44 条等，2026 年 1 月 1 日施行）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2026-01-01",
+        "sunset_date": null,
+        "source_url": "https://www.pbc.gov.cn/zhengwugongkai/attachDir/2025/12/2025122909264498909.pdf",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "中国大陆持牌合作银行"
+        ],
+        "core_rule_and_thresholds": "自 2026-01-01 起施行，对大陆持牌金融机构及支付机构细化要求： （1）第 36 条：开展线上非面对面（NFTF）企业开户与业务关系建立时，须采取有效的技术手段强化身份核验与真实性印证； （2）第 37 条：依托第三方实施指定尽调措施时，持牌机构须能够立即取得必要信息，并能在需要时立即取得第三方收集的证明文件等资料的复印件或影印件，且承担未履行尽调义务的责任； （3）第 44 条：客户身份资料自业务关系或一次性金融服务结束后、交易记录自交易结束后至少保存10年；期限届满时反洗钱调查仍在进行的，保存至调查工作结束。新业务风险评估另按反洗钱法第三十六条及机构适用制度核查。 时间线边界：对于发生于 2026-01-01 之前的历史交易（如 2025-12-20），不得溯及援引本令，应适用当时已生效的 2025 新《反洗钱法》及原尽职调查规定。 主体边界：同样不适用于大陆非持牌科技外包主体。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "线上非面对面（NFTF）企业开户核验技术方案与身份印证留痕",
+          "委托第三方尽调协议中关于“立即调取底稿”及持牌机构终责条款",
+          "如涉及新业务，核实其适用的风险评估程序及内部审批记录"
+        ],
+        "common_pitfalls": [
+          "对 2025 年 12 月发生的历史交易错误援引 2026-01-01 才施行的 11 号令",
+          "认为把 KYB 核验外包给集团非持牌科技公司即可转移持牌机构的 CDD 终责"
+        ]
+      }
+    },
+    {
+      "id": "CN-F5-DATA-CROSSBORDER-AND-DSL36",
+      "kind": "card",
+      "source_file": "facts/cn-aml-data-and-export.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F5-DATA-CROSSBORDER-AND-DSL36",
+        "title": "境内数据出境、受托处理及境外调证",
+        "jurisdiction": "CN-HK",
+        "framework_tag": "F5_SCOPED_OBLIGATION_CONFLICT",
+        "authority": "国家互联网信息办公室 / 中国人民银行 / 全国人大常委会",
+        "statute_or_basis": "《个人信息保护法》（PIPL）；《促进和规范数据跨境流动规定》（2024-03-22）；《数据安全法》第 36 条；人行金融数据安全分级指引",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2024-03-22",
+        "sunset_date": null,
+        "source_url": "https://www.cac.gov.cn/2024-03/22/c_1712776611775634.htm",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "中国大陆持牌合作银行",
+          "非持牌技术外包方",
+          "香港持牌 MSO"
+        ],
+        "core_rule_and_thresholds": "（1）境内数据出境双轨审查：将中国大陆商户法定代表人、实益拥有人（UBO）身份信息或交易明细传输至香港关联主体或境外清算行时， 须按数据类别、数量和主体核查安全评估、标准合同、个人信息保护认证或适用的豁免。对境内非银行支付机构，《非银行支付机构监督管理条例》第十八、十九、三十三条另规定业务系统及备份境内存放、境内交易的处理和存储以及特定个人信息、重要数据的出境要求（https://app.www.gov.cn/govdata/gov/202312/17/510339/article.html）。 （2）调证请求须另按请求方身份、请求依据、数据内容及存储地判断。外国司法或执法机关的取证见本文件的境内数据调取卡。香港监管请求另核适用安排、持牌人义务及合法提供路径； （3）非持牌外包主体受托数据边界：大陆非持牌科技外包方仅按外包合同与 PIPL/DSL 规则受托处理数据，委托结束后依约归还或删除，严禁私自留存囤积香港持牌子公司客户底稿， 核对受托处理目的、期限、资料种类和保护措施。境外持牌实体的人员与外包要求另按其牌照及属地规则判断。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "为订立、履行个人作为一方当事人的合同所必需而向境外提供个人信息，或符合网信办《促进和规范数据跨境流动规定》法定豁免规模与条件（仍须另核人行金融行业敏感数据规定）",
+            "basis": "《促进和规范数据跨境流动规定》（2024 年 3 月 22 日施行）"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "出境数据字段清单、金融数据分级分类结果及个人信息保护影响评估（PIA）/标准合同备案状态",
+          "数据流图、权限与调取演练结果，以及对该主体和该类记录适用的存储地点条款或牌照条件",
+          "集团内部技术外包协议（SLA、数据删除/归还条款、业务连续性与退出预案）"
+        ],
+        "common_pitfalls": [
+          "把服务器位置直接当作违规证据，或用调整库址替代对实际调证请求和出境条件的核查",
+          "忽略网信办豁免不等于自动豁免人民银行对个人金融信息的行业监管要求"
+        ]
+      }
+    },
+    {
+      "id": "CN-F5-DSL36-DATA-REQUEST",
+      "kind": "card",
+      "source_file": "facts/cn-aml-data-and-export.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F5-DSL36-DATA-REQUEST",
+        "title": "外国司法或执法机构请求提供存储于中国境内的数据",
+        "jurisdiction": "CN",
+        "framework_tag": "F5_SCOPED_OBLIGATION_CONFLICT",
+        "authority": "全国人大常委会",
+        "statute_or_basis": "《中华人民共和国数据安全法》第三十六条、第五十五条",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2021-09-01",
+        "sunset_date": null,
+        "source_url": "https://www.cac.gov.cn/2021-06/11/c_1624994566919140.htm",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "境内存储相关数据的组织及个人"
+        ],
+        "core_rule_and_thresholds": "外国司法或者执法机构请求提供存储于境内的数据，由我国主管机关依法处理；境内组织或个人向该类机构提供相关数据须经我国主管机关批准。 本条规定调证程序。数据库部署地须另查适用的数据类别、主体和行业规则，仅凭本条不能要求主库迁往香港。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "来函机关的司法或执法身份、调取依据、数据清单、实际存储地及主管机关批准范围"
+        ],
+        "common_pitfalls": [
+          "把集团日常技术协作或境外机构的一般合规问卷一律按外国执法调证处理"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《中华人民共和国数据安全法》第三十六条",
+            "verbatim_text": "中华人民共和国主管机关根据有关法律和中华人民共和国缔结或者参加的国际条约、协定，或者按照平等互惠原则，处理外国司法或者执法机构关于提供数据的请求。非经中华人民共和国主管机关批准，境内的组织、个人不得向外国司法或者执法机构提供存储于中华人民共和国境内的数据。",
+            "language": "zh-CN",
+            "source_url": "https://www.cac.gov.cn/2021-06/11/c_1624994566919140.htm",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md",
+        "elicitation_forks": [
+          {
+            "business_question": "来函方是外国司法或执法机关、境外金融监管部门，还是集团内部日常合规协作？",
+            "changes_judgment": "按来函者的法律身份与实际职能核第三十六条，按请求对象和性质另核反洗钱法第五十条。两项规则可能同时适用。"
+          },
+          {
+            "business_question": "对方索取的是境内存储的客户身份/交易明细或要求处分境内资产，还是仅索取合规监管所需的概要性经营/合规信息？",
+            "changes_judgment": "外国国家、组织违反对等、协商一致原则直接向境内金融机构提出第一款所列要求时，不得擅自执行且应及时向国务院有关金融管理部门报告。第一款以外的合规监管概要信息请求，向国务院有关金融管理部门和国家有关机关报告后可以配合；仍须核第三十六条及其他数据保护规定。"
+          },
+          {
+            "business_question": "当前争议是针对“这一封调证函怎么回”，还是在评估“数据库是否必须迁往境外”？",
+            "changes_judgment": "单凭《数据安全法》第三十六条不能推出数据库选址要求；评估迁库必须另查该持牌主体的行业存储地点规定或牌照附加条件。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "CN-F3-DUAL-USE-EXPORT",
+      "kind": "card",
+      "source_file": "facts/cn-aml-data-and-export.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F3-DUAL-USE-EXPORT",
+        "title": "中国大陆两用物项与稀土出口管制（跨境转移、向外国组织或个人提供及货物流向）",
+        "jurisdiction": "CN",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "国务院 / 中国商务部 / 海关总署",
+        "statute_or_basis": "《中华人民共和国出口管制法》；国务院《两用物项出口管制条例》（2024 年 12 月 1 日施行）第二、十四、十五、四十八、四十九条",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2024-12-01",
+        "sunset_date": null,
+        "source_url": "https://www.mofcom.gov.cn/zwgk/zcfb/art/2024/art_bf56a4c613eb47af85712117561d609e.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "第二条覆盖境内向境外转移两用物项，以及中国公民、法人或非法人组织向外国组织或个人提供两用物项；包括相关技术资料等数据。须分别核实实际提供方、接收方、物项、用途及货物或资料流向。 单纯把境外原产设备进口到大陆供境内自用，单凭这段进口不触发中国出口许可。另有中国主体向外国组织或个人提供物项、再出口或境外转移安排时，按该独立行为另核第二、四十八、四十九条及交易日有效规定；第四十九条须核商务主管部门是否针对相应情形作出要求。 货物从大陆出口时，按实际物项和交易日有效的清单、临时管制、最终用户及用途等条件判断是否受限，核实所需许可、登记或禁止措施。仅凭行业名或收款路径不能认定需证、已获证或可办理。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "物项提供方和接收方身份、实际货物流向；如涉及资料或服务，核实提供对象及传输方式",
+          "货物技术参数与实际 10 位 HS 编码对应当期《两用物项出口管制清单》的核查结果",
+          "确定有许可要求时，核主管机关适用文件（单项许可、通用许可或经登记取得的出口凭证）、覆盖范围及所需的最终用户和最终用途材料"
+        ],
+        "common_pitfalls": [
+          "把“日本原产设备进口至深圳”机械套用中国商务部出口许可证阻断",
+          "业务已确认缺少商务部出口许可证时，误以为改收人民币或开立香港银行虚拟账号就能先放行实盘受限业务",
+          "在未核实货物是否途经香港的情况下，顺手替用户脑补香港转运证要求"
+        ],
+        "linked_case_ids": [
+          "CN-CUSTOMS-TUNGSTEN-2025"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《中华人民共和国两用物项出口管制条例》第二条",
+            "verbatim_text": "国家对两用物项的出口管制，适用本条例。本条例所称两用物项，是指既有民事用途，又有军事用途或者有助于提升军事潜力，特别是可以用于设计、开发、生产或者使用大规模杀伤性武器及其运载工具的货物、技术和服务，包括相关的技术资料等数据。本条例所称出口管制，是指国家对从中华人民共和国境内向境外转移两用物项，以及中华人民共和国公民、法人和非法人组织向外国组织和个人提供两用物项，包括两用物项的贸易性出口及对外赠送、展览、合作、援助和以其他方式进行的转移，采取禁止或者限制性措施。",
+            "language": "zh-CN",
+            "source_url": "https://www.mofcom.gov.cn/zwgk/zcfb/art/2024/art_bf56a4c613eb47af85712117561d609e.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md",
+        "elicitation_forks": [
+          {
+            "business_question": "这批货从哪里运到哪里？除运输外，是否还有中国公司或个人向外国组织或个人交付相关物项、技术资料或服务？",
+            "changes_judgment": "区分实际进出口货段与独立的提供行为。单纯进口供境内自用一般不触发中国出口许可；即使货物未出境，中国主体向外国组织或个人提供受管制物项仍须另核。"
+          },
+          {
+            "business_question": "现有分类审查是否已确认物项、最终用户与用途，以及交易日适用的许可或限制条件？",
+            "changes_judgment": "决定是否落入当期《两用物项出口管制清单》或特定行业前置许可；品名不明时必须保持待核，不能按普货推进。"
+          },
+          {
+            "business_question": "货物物理航线是否经过香港？若经香港，是在港卸载换船/换机转运，还是全程留在原船/原机过境？",
+            "changes_judgment": "如实际经港，另核香港战略物品管制、运输方式及具体豁免条件。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "CN-F3-SECTOR-PERMITS-GOLD-AGRI-AND-GENERAL",
+      "kind": "card",
+      "source_file": "facts/cn-aml-data-and-export.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F3-SECTOR-PERMITS-GOLD-AGRI-AND-GENERAL",
+        "title": "大陆特定行业进出口前置许可（黄金央行准许证、配额农产品、医疗器械/锂电池等）及未知货类待核铁律",
+        "jurisdiction": "CN",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "中国人民银行 / 海关总署 / 商务部 / 行业主管部门",
+        "statute_or_basis": "《黄金及黄金制品进出口管理办法》；海关总署农产品检疫准入及配额管理规定；医疗器械及危险品进出口监管规则",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2015-04-01",
+        "sunset_date": null,
+        "source_url": "https://www.beijing.gov.cn/zhengce/zhengcefagui/qtwj/202307/t20230720_3180496.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "（1）黄金及黄金制品：涉及列入进出口管理目录的黄金及黄金制品时，核查货类、贸易方式、适用例外及人民银行或其分支机构签发的准许证。适用“非一批一证”的还须核有效期、进出口海关及剩余数量（人民银行、海关总署公告〔2026〕第11号：https://www.hunan.gov.cn/zqt/zcsd/202605/t20260506_33969878.html）； （2）配额与检疫农产品：涉及海关总署检疫准入注册、关税配额或国营贸易管理的农产品，须事前核验法定检疫准入资质或配额批文 （已获供港资质的常规鲜活农产品仅因冷链时效滞后取得报关单的，走预收款补单闭环而非许可阻塞）； （3）未穷举行业敏感品类（泛化原则）：面对医疗器械、工业锂电池（潜在危险品运输与出口条件）、化工品、特种设备等未单独立卡的货类， 必须沿框架三识别其行业特许、注册备案或危险品运输监管属性，标明为待核并要求查验实际 10 位 HS 编码及行业批文，绝不乱套黄金或生鲜规则，也不编造 10 位监管证件代码； （4）未知货类铁律：若货物仅笼统描述为“配件”“货物”或尚未明确品类，必须将货物品类与行业许可适用性保持为**待核**， 彻底废除缺货类即默认普货的旧做法，严禁据此答应开放实盘收款试点。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "黄金或敏感品类已核验齐全全部对应法定批文（如央行黄金准许证余额充足），则解除法律层面的许可阻塞（仍须另核银行通道偏好）",
+            "basis": "《黄金及黄金制品进出口管理办法》及对应行业许可规定"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "一笔真实样单（载明具体货物品名、规格材质、用途、10 位 HS 编码、买卖双方及起运/目的港）",
+          "黄金类：央行《黄金及黄金制品进出口准许证》编号与核销余额",
+          "医疗器械/锂电池/农产品类：对应行业主管部门注册备案、危险品鉴定/包装使用鉴定结果单或海关检疫/配额批文"
+        ],
+        "common_pitfalls": [
+          "看到业务写“配件”就默认当成普通日用品（普货）同意开放实盘试点",
+          "遇到未穷举的新货类（如医疗器械、工业锂电池）时直接忽略行业许可与危险品条件，或张冠李戴套用生鲜/黄金规则",
+          "在离线预审中编造具体的 10 位 HS 监管条件字母代码（如擅自写“监管条件为 A/B”）"
+        ]
+      }
+    },
+    {
+      "id": "CN-P0-FAKE-OR-DUPLICATE-TRADE-DOCS",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-P0-FAKE-OR-DUPLICATE-TRADE-DOCS",
+        "title": "虚构贸易或使用虚假单证的禁止性规定与重复单号核查",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局 / 最高人民检察院 / 海关总署",
+        "statute_or_basis": "《外汇管理条例》第十二条（经常项目真实性，https://www.safe.gov.cn/safe/2008/0806/5321.html）；《经常项目外汇业务指引（2020年版）》第十六至十八条（银行办理进口付汇核验）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2020-08-28",
+        "sunset_date": null,
+        "source_url": "https://www.safe.gov.cn/safe/2020/0831/17002.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "hard_prohibition",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "中国大陆持牌合作银行",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "经常项目收付须有真实、合法交易基础。不得用虚构贸易或伪造单据申请收付汇，也不得以虚构代理关系冒用第三方名义申报交易。 同一报关单号或提单号出现两次，先核合同是否约定分期收付、历次收付金额与货物对应关系；仅凭号码相同不能认定重复占用或骗汇。 在银行办理进口付汇报关电子信息核验时，第十八条要求对涉嫌重复使用报关信息且无合理解释、或涉嫌使用虚假报关信息等情形逐笔加注标识。 出口提单、分批收款和1039委托出口另按相应业务规则核实。查实伪造或以同一已结算额度虚构新交易，停止该笔办理；合法委托或便利化资格不能消除已证实的虚假交易。刑事责任按具体行为和法定要件另行判断。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "适用的报关电子信息、历次结算记录与本次拟收付金额（核对是否为分期且未重复占用）",
+          "运输单据或承运人核验记录，与本笔、前笔交易实际金额和货物对应关系",
+          "买卖合同（含分期收付条款）、真实货权流转记录及与收付流水一一对应的核销台账"
+        ],
+        "common_pitfalls": [
+          "见到同一报关单号出现两次就不核查分期收付合同与前次核验金额，直接一刀切定性为虚假贸易",
+          "误以为 1039 合法委托备案或其他贸易便利白名单可以掩盖无合理解释重复占用提单额度或伪造单证",
+          "把“尚未拿到核验底稿”直接等同于“确认买单出口违法”（未提供材料时应标记为待核，查实虚假或虚构委托、重复占用额度办理无真实基础交易时才定性禁止推进）",
+          "收到买单出口或单证不符诉求时，违规提供“改报关品名”“拆单”“借壳掩盖主体差异”等规避方案"
+        ],
+        "linked_case_ids": [
+          "CN-SPP-SAFE-FAKE-DOC-01",
+          "CN-SAFE-GAOAN-BL-2017"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《经常项目外汇业务指引（2020年版）》（汇发〔2020〕14号）第十八条",
+            "verbatim_text": "银行在办理进口报关电子信息核验手续时，对于存在下列情况之一的企业，应逐笔在货贸系统中对企业加注相应标识，企业的标识信息通过货贸系统向全国银行开放：（一）未在规定期限内提供报关信息且无合理解释的；（二）涉嫌重复使用报关信息且无合理解释的；（三）涉嫌使用虚假报关信息的；（四）其他需加注标识的情况。企业的标识信息保存期限为24个月。由于银行操作失误导致企业被误标识的，经银行内部审批后，银行应撤销相关企业的标识信息。",
+            "language": "zh-CN",
+            "source_url": "https://www.safe.gov.cn/safe/file/file/20200831/f0127756271c43ef9b3908d5d157bd91.pdf",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md",
+        "elicitation_forks": [
+          {
+            "business_question": "这笔是按合同分期收付，还是同一笔货款已经结清？历次金额和本次拟收付金额与这批货怎样对应？",
+            "changes_judgment": "合同分期与累计金额能解释重复单号时，再核对实际交付、前次已结算金额及本次归属。查实伪造或虚构尚可结算的额度时，停止该笔办理。"
+          },
+          {
+            "business_question": "当前是“手头尚未拿到报关单/提单底账”，还是“已经查实单证造假或无真实货权买单出口”？",
+            "changes_judgment": "未提供材料仅记为待核、暂缓放行；核实无真实基础或实际使用虚假单证时，才定性为禁止推进。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "CN-P0-CRYPTO-FX-AND-UNDERGROUND-OFFSET",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-P0-CRYPTO-FX-AND-UNDERGROUND-OFFSET",
+        "title": "严禁虚拟货币变相换汇及境内外无真实跨境清算的地下对敲资金池",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "最高人民检察院 / 国家外汇管理局 / 中国人民银行",
+        "statute_or_basis": "《外汇管理条例》；关于办理非法从事资金支付结算业务、非法买卖外汇刑事案件适用法律若干问题的解释",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2019-02-01",
+        "sunset_date": null,
+        "source_url": "https://www.court.gov.cn/fabu/xiangqing/141542.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "hard_prohibition",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "中国大陆持牌合作银行",
+          "非持牌技术外包方",
+          "香港持牌 MSO",
+          "境外非持牌关联主体",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "在境外收取外币货款、境内通过人民币资金池直接向出口商放款（资金未通过合法持牌跨境渠道真实进出境的“对敲”安排）， 或借助虚拟货币、稳定币（如 USDT）作为媒介完成跨币种兑换与跨境结算，须按实际活动区分非法买卖外汇与非法从事资金支付结算。违反国家规定、扰乱金融市场秩序并达到情节严重等法定要件时，才涉及非法经营罪。本卡作为独立绝对禁令适用：即使同一企业或同一项目中存在试点银行承办的合规净额结算， 另一段涉及虚拟货币换汇或地下资金池对敲的资金链仍直接独立触发本卡禁止推进，绝不被合法净额例外冲销。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "经办持牌银行或持牌跨境支付机构的真实跨境资金清算路径说明与回单",
+          "确认全链路不存在稳定币/虚拟货币兑换或境内外关联池私下互抵的书面确认"
+        ],
+        "common_pitfalls": [
+          "以“节省汇损、实现 T+0 到账”为由包装境内外私下对敲或稳定币过桥",
+          "误把试点银行合规净额结算的例外资格外推去覆盖同一项目中的虚拟币换汇环节",
+          "把“未经核验的合法进料对口抵扣或试点银行净额结算”未经核实就粗暴定性为地下对敲"
+        ],
+        "linked_case_ids": [
+          "CN-SPP-SAFE-NETTING-01"
+        ]
+      }
+    },
+    {
+      "id": "CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION",
+        "title": "大陆单一法人牌照属地边界（禁止境外无牌对境内展业及国内牌照直做跨境）",
+        "jurisdiction": "CN",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "中国人民银行 / 国家外汇管理局",
+        "statute_or_basis": "《非银行支付机构监督管理条例》第二、六、十六、十九条；汇发〔2019〕13号；银发〔2022〕139号第一至五项（https://www.jintan.gov.cn/html/czjt/2022/HHCNABNF_0720/25537.html）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2024-05-01",
+        "sunset_date": null,
+        "source_url": "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2024/art_770e9bc7aba246f78c8f2cf1d614a364.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "非持牌技术外包方",
+          "香港持牌 MSO",
+          "境外非持牌关联主体"
+        ],
+        "core_rule_and_thresholds": "境外非银行机构拟为境内用户提供跨境支付服务，按《非银行支付机构监督管理条例》第二条应在境内设立非银行支付机构，国家另有规定的除外。判断谁签约、谁按指令转移资金、谁承担支付服务责任。 境内支付机构开展本办法下的外汇业务须完成外汇名录登记并核对业务范围。开展银发〔2022〕139号下的跨境人民币结算，应符合该通知的准入条件，由合作银行评估、签约并按规定向所在地人民银行分支机构备案。 同集团内不同法人的支付许可及业务范围分别核查。纯技术服务按实际功能及外包限制另审。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "境内关联公司仅按书面外包协议提供允许外包的技术支持，不以自身名义提供支付服务、不经手客户资金，也不承担依法不得外包的核心业务",
+            "basis": "《非银行支付机构监督管理条例》牌照行为实质界定及持牌机构外包管理要求"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "境内签约主体的《支付业务许可证》及外管局名录登记/人行跨境人民币备案文件",
+          "商户支付服务协议及境内外双边技术合作协议（核查签约主体、营销触达地与资金归集户名）"
+        ],
+        "common_pitfalls": [
+          "认为集团在香港持有 MSO 牌照即可直接与深圳或佛山工厂签署跨境收款协议",
+          "认为拿到中国大陆基础支付牌照或已开立银行账户就自动具备跨境外汇业务资质",
+          "让境内非持牌科技公司代签三方资金协议或经手代收客户货款"
+        ]
+      }
+    },
+    {
+      "id": "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+        "title": "境内支付机构外汇业务登记子项、双轨单笔限额及境外备付金账户限制（第 5、15、24、25、35 条）",
+        "jurisdiction": "CN",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "国家外汇管理局",
+        "statute_or_basis": "《支付机构外汇业务管理办法》（汇发〔2019〕13 号）第 5、15、24、25、35 条",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2019-04-29",
+        "sunset_date": null,
+        "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构",
+          "中国大陆持牌合作银行"
+        ],
+        "core_rule_and_thresholds": "（1）登记子项严格核对：支付机构仅可在国家外汇管理局名录登记核准的具体业务子项原文范围内展业（如仅登记跨境电商零售/特定场景， 不得直接用于覆盖未登记的线下一般贸易或 1039 市场采购），银行愿意开户或市场采购 15 万美元报关限额均不替代支付机构自身业务权限； （2）双轨单笔限额取孰低：实际可用单笔交易限额取“外管局名录登记有效限额”与“合作银行对该支付机构实际核定限额”两者孰低 （原则上为等值 5 万美元；具备更高有效登记且合作银行同步核准的按孰低值执行；未取得有效限额证明前不得放行超额交易）； （3）第 25 条轧差限制：除退款外，支付机构对跨境外汇交易实施轧差结算受到专门限制； （4）第 35 条境外备付金账户限制：中国大陆支付机构在境外开立外汇备付金账户及境外存放市场交易主体资金受到严格法定限制， 拟采用“香港银行虚拟账号（VA）托管”方案时，必须核实法定账户持有人与权属，确认不违反第 35 条禁止性要求。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "支付机构按办法规定向属地外汇局申请并获批提高单笔交易限额，且合作银行书面核定不低于该金额的实际额度",
+            "basis": "《支付机构外汇业务管理办法》第 15、24 条"
+          },
+          {
+            "condition": "支付机构办理退款所涉的必要轧差处理",
+            "basis": "《支付机构外汇业务管理办法》第 25 条"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "支付机构合规部出具的外管局外汇业务名录登记原文（核对已登记业务子项与有效期）",
+          "支付机构名录登记有效单笔限额文件及经办合作银行对该机构实际核定的单笔限额书面确认",
+          "如涉香港银行 VA 架构，提供 VA 账户开立主体、托管协议权属及第 35 条合规核查意见"
+        ],
+        "common_pitfalls": [
+          "把“银行客户经理愿意开收款户”当成支付机构已具备该类业务的外汇登记权限",
+          "把 1039 市场采购海关单票 15 万美元报关限额误当成支付机构单笔收汇限额",
+          "只核对名录登记限额（如 10 万美元）而忽略合作银行实际只核定 6 万美元的更低限额",
+          "建议将 8 万美元拆成两笔 4 万美元规避 5 万美元限额（属严禁的拆单规避）"
+        ],
+        "linked_case_ids": [
+          "CN-SAFE-PSP-SCOPE-2018-01"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第五条",
+            "verbatim_text": "银行应审慎选择合作支付机构，客观评估拟合作支付机构的外汇业务能力等，并对合作支付机构办理的外汇业务的真实性、合规性进行合理审核。未进行合理审核导致违规的，合作银行依法承担连带责任。合作银行可根据支付机构风险控制能力等情况在经登记的单笔交易限额内确定实际的单笔交易限额。合作银行要求支付机构提供必要相关信息的，支付机构应积极配合。",
+            "language": "zh-CN",
+            "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第十五条第一款",
+            "verbatim_text": "支付机构变更下列事项之一的，应事前向注册地分局提出登记变更申请，并提供相关说明材料：（一）业务范围或业务子项；（二）合作银行；（三）业务流程；（四）风控方案；（五）单笔交易金额限额（特定交易限额变更理由及相应风险控制措施）；（六）交易信息采集及验证方案；（七）公司外汇业务负责人。",
+            "language": "zh-CN",
+            "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第二十四条",
+            "verbatim_text": "支付机构外汇业务的单笔交易金额原则上不得超过等值5万美元。对于有真实、合法超限额需求的，支付机构应按照本办法第十五条向注册地分局提出登记变更申请。",
+            "language": "zh-CN",
+            "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第三十五条",
+            "verbatim_text": "支付机构不得在境外开立外汇备付金账户，或将市场交易主体资金存放境外，另有规定的除外。",
+            "language": "zh-CN",
+            "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "CN-DRAFT-SAFE-2026-PSP-SCOPE",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "consultation",
+      "transition_notes": "归档复核日 2026-12-01：反馈期届满时仍为征求意见稿，后续状态待核。",
+      "payload": {
+        "card_id": "CN-DRAFT-SAFE-2026-PSP-SCOPE",
+        "title": "外汇局 2026 年 11 月拟拓展支付机构外汇业务范围至 1039/外综服征求意见稿（尚未生效）",
+        "jurisdiction": "CN",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "国家外汇管理局",
+        "statute_or_basis": "国家外汇管理局《关于进一步优化经常项目外汇管理有关事项的通知（征求意见稿）》第三部分（https://www.safe.gov.cn/safe/file/file/20261102/758e62e5667640edb77506ec4a2124c9.pdf），反馈截至2026-12-01，尚未生效",
+        "policy_basis": "regulator_guidance",
+        "regime_status": "consultation",
+        "effective_date": null,
+        "sunset_date": null,
+        "source_url": "https://www.safe.gov.cn/safe/2026/1102/28047.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "截至静态基准日 2026-11-30，国家外汇管理局关于拓展支付机构外汇业务范围至市场采购贸易（1039）、 外贸综合服务企业等领域的政策仍处于公开征求意见阶段，尚未正式发布施行。 严禁援引该征求意见稿作为现行有效依据，亦不得据此补足当前支付机构的 1039 或外综服承办权限； 评审具体支付机构权限仍须以现行有效的专项批复、试点资格或外管局名录登记原文为准。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "核查拟选用支付机构现行有效的外管局名录登记原文或专项书面试点批复（不得以新闻报道或征求意见稿替代）"
+        ],
+        "common_pitfalls": [
+          "业务或销售以“外汇局已发征求意见稿”为由要求立即开放支付机构 1039 实盘收款入口"
+        ]
+      }
+    },
+    {
+      "id": "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS",
+        "title": "报关/合同/收汇主体不一致的真实性核查与法定例外（1039 汇发〔2023〕28 号、外综服及实业资金池）",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局",
+        "statute_or_basis": "汇发〔2023〕28 号《关于进一步深化改革促进跨境贸易投资便利化的通知》第一部分第（一）、（三）项；《经常项目外汇业务指引》；《跨国公司跨境资金集中运营管理规定》",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-12-04",
+        "sunset_date": null,
+        "source_url": "https://www.safe.gov.cn/safe/2023/1208/23788.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "中国大陆货物贸易外汇管理以“谁出口谁收汇、谁进口谁付汇”为主体一致性原则。 发现报关抬头、合同主体与收汇主体不一致时，既不得在未核实时直接放行，也不得在未排查法定例外前就按“买单出口”一刀切退件或定性刑事违法； 先了解谁委托谁、谁报关、谁实际收款，再核对应安排。代理方因破产、账户冻结等确实无法办理时，第（三）项允许银行核实真实、合理性后审慎为委托方办理，并按规定标注交易附言。重要边界：外管局“跨国公司跨境资金集中运营备案”仅适用于符合条件的实业跨国企业管理自身成员企业， 跨国支付机构本身绝不可套用该备案替外部第三方 B2B 商户做资金归集分账；且本卡任何法定例外均不消解独立存在的虚假单证或重复提单违法行为。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "市场采购贸易（1039）市场经营户合规委托第三方报关、以经营户自己名义在合作银行收汇，且市场主体已在当地市场采购贸易联网平台备案、平台可提供对应出口明细，经办银行实际完成身份识别、交易背景真实性审核及交易信息防重核验",
+            "basis": "汇发〔2023〕28 号第一部分第（一）项；外汇局天津市分局问答 https://www.safe.gov.cn/tianjin/2024/0305/2404.html"
+          },
+          {
+            "condition": "合规外贸综合服务企业（外综服）依据真实代理出口协议代办出口报关与代理收汇，并按规定办理国际收支还原申报与单证留存",
+            "basis": "《经常项目外汇业务指引》；自2025-10-28起另核汇发〔2025〕47号第六部分关于银行登记、综合服务协议、技术条件和汇率明示等要求（https://www.safe.gov.cn/safe/2025/1027/26742.html）"
+          },
+          {
+            "condition": "实业跨国企业集团已取得属地外管局“跨国公司跨境资金集中运营”或本外币一体化资金池正式备案，在备案成员企业范围内办理集中收付",
+            "basis": "《跨国公司跨境资金集中运营管理规定》"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "1039 场景：向市场经营户索取当地市场采购联网平台的市场主体备案记录、本票委托报关资料及对应出口明细；向经办银行索取本票身份、交易真实性与防重复核验结果（“银行口头表示愿意查”不等于“已完成核验”）",
+          "外综服场景：外综服资质证明、真实代理出口协议及报关抬头与收汇映射台账",
+          "实业集团资金池场景：属地外管局正式备案通知书及备案成员企业名单"
+        ],
+        "common_pitfalls": [
+          "看到 1039 报关人与收款人不同名就直接按买单出口退件，忽略汇发〔2023〕28 号法定例外",
+          "听到银行说“愿意核实委托关系”就把核验状态直接填成“已核实”并立即放行",
+          "误以为支付机构可以申请“跨国公司资金池”替外部商户做主体不一致归集分账"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "汇发〔2023〕28号第一部分第（一）项正文",
+            "verbatim_text": "市场采购贸易项下委托第三方报关出口的市场主体以自身名义办理收汇的，应满足以下条件：1.从事市场采购贸易的市场主体已在地方政府市场采购贸易联网平台备案。市场采购贸易联网平台应能采集交易、出口全流程信息，并提供与企业、个体工商户对应的出口明细数据。2.经办银行采取系统与市场采购贸易联网平台对接或通过网页登录等其他必要技术手段，识别客户身份，审核交易背景的真实性，防范交易信息重复使用。",
+            "language": "zh-CN",
+            "source_url": "https://www.safe.gov.cn/safe/2023/1208/23788.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md",
+        "elicitation_forks": [
+          {
+            "business_question": "谁以谁的名义出口，谁实际收款，委托协议和平台或银行记录怎样对应？",
+            "changes_judgment": "按实际委托或集中收付安排选择适用规定。仅凭主体不同或未列在示例中，不能认定买单出口。"
+          },
+          {
+            "business_question": "若属 1039 委托报关，市场经营户是否已在当地市场采购联网平台备案并可导出本票明细，经办银行是否已完成真实性与防重核验（而非仅口头说愿意查）？",
+            "changes_judgment": "仅银行口头愿意查不能直接放行，须待平台明细与银行实际核验结果齐备后再进入审批；但也不得因不同名就按买单出口直接退件。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "CN-F2-PSP-NETTING-RESTRICTION-ART25",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F2-PSP-NETTING-RESTRICTION-ART25",
+        "title": "境内支付机构除退款外轧差结算专门限制（第 25 条）",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局",
+        "statute_or_basis": "《支付机构外汇业务管理办法》（汇发〔2019〕13 号）第 25 条",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2019-04-29",
+        "sunset_date": null,
+        "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "依据《支付机构外汇业务管理办法》第 25 条，中国大陆持牌支付机构办理跨境外汇业务时， 除退款外，不得自行对货款与费用、返利或应收应付往来款实施轧差净额结算。 凡企业确有合规净额结算或进料对口抵扣需求，必须转由具备相应资格的中国大陆持牌合作银行按对应外汇法规直接承办， 支付机构严禁直接套用银行端试点政策开展非退款轧差。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "支付机构因交易退货或取消办理退款所涉的必要轧差处理",
+            "basis": "《支付机构外汇业务管理办法》第 25 条"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "支付机构资金清结算路径说明（确认跨境收付均为全额划转，无非退款轧差抵扣）",
+          "如涉退款轧差，提供原始收汇流水与退款明细对应记录"
+        ],
+        "common_pitfalls": [
+          "误以为汇发〔2025〕47 号试点银行净额政策赋予了支付机构自行开展非退款轧差的权限"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《支付机构外汇业务管理办法》（汇发〔2019〕13号）第二十五条",
+            "verbatim_text": "支付机构应通过合作银行为市场交易主体办理结售汇及相关资金收付服务，并按照本办法要求实现交易信息的逐笔还原，除退款外不得办理轧差结算。支付机构应在收到资金之日（T）后的第1个工作日（T+1）内完成结售汇业务办理。",
+            "language": "zh-CN",
+            "source_url": "https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2019/art_19613a6b276149249a85dd22ee94d724.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "CN-F2-PROCESSING-TRADE-OFFSET-2023",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F2-PROCESSING-TRADE-OFFSET-2023",
+        "title": "加工贸易进料对口收付汇抵扣合法安排（汇发〔2023〕28 号）",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局",
+        "statute_or_basis": "汇发〔2023〕28 号《关于进一步深化改革促进跨境贸易投资便利化的通知》第一部分及《经常项目外汇业务指引》进料对口收付汇抵扣规定。实施日期见外汇局2023年报“主要政策法规”（https://www.safe.gov.cn/safe/file/file/20241015/88b4ecad8155440292e907f444712d4e.pdf）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-12-04",
+        "sunset_date": null,
+        "source_url": "https://www.safe.gov.cn/safe/2023/1208/23788.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "中国大陆持牌合作银行",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "自 2023-12-04 起，境内加工贸易企业向同一境外交易对手进口料件、加工成成品后再返销给该同一境外对手， 符合外汇管理规定的，可经中国大陆持牌合作银行办理“进料对口收付汇抵扣”（银行按规定为企业加注进料对口抵扣企业标识， 审核业务真实性和合理性，原则上每个季度至少一次结算，按要求申报实际收付数据和还原数据）。 合规边界：该安排属于明文法定贸易抵扣，严禁因内部风控系统未穷举“进料对口”选项就粗暴定性为地下钱庄对敲； 对 2024 年等 2023-12-04 之后的历史加工贸易业务回溯亦应准确适用本卡。 对于其他未穷举但当事人已提出具体外汇法规依据的合法抵扣安排，应保留依据并转交经办银行外汇合规岗核验。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "境内企业与同一境外交易对手开展进料对口加工返销，由经办合作银行加注企业标识、核验对口合同与报关单，按期结清并完成国际收支还原申报",
+            "basis": "汇发〔2023〕28 号及《经常项目外汇业务指引》进料对口收付汇抵扣规定"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "经办合作银行已为企业加注进料对口抵扣企业标识的书面确认",
+          "同一境外交易对手的进料与返销加工贸易合同、对应进出境报关单及按期结清台账",
+          "经办银行关于进料对口抵扣国际收支全额还原申报的操作确认"
+        ],
+        "common_pitfalls": [
+          "见到加工贸易“差额收汇”或“抵扣”就不分青红皂白按地下钱庄对敲直接拒绝",
+          "混淆 2023-12-04 施行的进料对口抵扣（汇发〔2023〕28 号）与 2025 年 10 月公布的试点银行优质企业货款与返利净额结算（汇发〔2025〕47 号）"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "汇发〔2023〕28号第一部分第（二）项首段正文",
+            "verbatim_text": "银行为企业办理进料对口收付汇抵扣业务资金结算，即出口货款和进口料件货款轧差后净额结算的，应满足以下条件：1.企业自境外交易对手方购买料件加工后，将成品卖给同一境外交易对手。2.企业开展进料对口收付汇抵扣业务前，需持相关材料至银行说明，由银行在货物贸易外汇监测系统主体标识功能中添加“进料对口抵扣企业”标识。3.企业应合理安排轧差周期，及时结清应收应付款项，原则上每个季度轧差净额结算不少于1次。",
+            "language": "zh-CN",
+            "source_url": "https://www.safe.gov.cn/safe/2023/1208/23788.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "CN-F2-PILOT-BANK-NETTING-2025",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F2-PILOT-BANK-NETTING-2025",
+        "title": "试点银行优质企业同对手货款与返利净额结算（汇发〔2025〕47 号第二条）",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局",
+        "statute_or_basis": "汇发〔2025〕47 号第二部分。外汇局2025年报列发布、实施日均为2025-10-28，官网页面于10月29日刊载（https://www.safe.gov.cn/safe/file/file/20260703/3b0a1cdfcacc41a0b99e9c4168b4d8b6.pdf#page=126）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2025-10-28",
+        "sunset_date": null,
+        "source_url": "https://www.safe.gov.cn/safe/2025/1027/26742.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "中国大陆符合试点条件的合作银行"
+        ],
+        "core_rule_and_thresholds": "自 **2025-10-28** 起，具备试点资格的中国大陆合作银行，可为纳入优质企业试点的企业办理与同一境外交易对手之间的货款与销售返利、 相关费用合规净额结算，并按涉外收支管理信息申报规定办理实际收付数据和还原数据申报。 两项严格边界：（1）时间线边界——本卡不溯及用于 2025-10-28 之前的交易；此前交易应核当时适用的独立依据； （2）议题原子隔离——本卡仅覆盖试点银行合规承办的净额结算本身，绝不授予支付机构非退款轧差权限，更绝不洗白同案中另一段独立存在的虚拟货币变相换汇或地下对敲资金池。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "符合试点条件的合作银行为试点优质企业办理与同一境外交易对手之间的货款与销售返利/相关费用净额结算，且按规定申报实际收付数据和还原数据",
+            "basis": "汇发〔2025〕47 号第二部分（外汇局年报载 2025 年 10 月 28 日实施）"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "经办合作银行具备汇发〔2025〕47 号试点资格及企业已纳入优质企业白名单的书面确认",
+          "同一境外交易对手的原始购销合同、返利/相关费用协议与逐笔对账记录",
+          "经办银行出具的净额结算国际收支全额还原申报操作确认"
+        ],
+        "common_pitfalls": [
+          "把 2025-10-28 实施、于次日登载官网的汇发〔2025〕47 号错误溯及适用于 2024 年历史抵扣交易",
+          "误以为试点银行的合规净额资格可以冲销或洗白同案另一段虚拟货币换汇",
+          "误将试点银行的净额结算权限外推给中国大陆持牌支付机构"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "汇发〔2025〕47号第二部分正文",
+            "verbatim_text": "跨境贸易高水平开放试点地区优质企业与同一境外交易对手开展经常项目外汇业务时，试点地区符合条件的审慎合规银行，可在风险可控的情形下为优质企业办理以下情形的轧差净额结算，并按涉外收支管理信息申报有关规定进行实际收付数据和还原数据申报。（一）境内外关联企业之间一般贸易收支轧差净额结算。（二）货款与货物贸易运输相关费用、仓储费、维修费、赔偿等经常项下费用的收支轧差净额结算。（三）销售货款与相关销售返利之间的收支轧差净额结算。（四）运费、保费、清关费、速遣费、滞期费等运输相关费用之间的收支轧差净额结算。（五）外汇局规定的其他情形。",
+            "language": "zh-CN",
+            "source_url": "https://www.safe.gov.cn/safe/2025/1027/26742.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "kind": "card",
+      "source_file": "facts/cn-fx-and-payment.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+        "title": "大陆货物贸易分口径单证核验、差额还原申报、时间差闭环及 5 年外管单证留存下限",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局 / 海关总署 / 商务部",
+        "statute_or_basis": "《经常项目外汇业务指引》（第十一、十二、十六至二十、四十五条等）；汇发〔2025〕47号第二、六部分（https://www.safe.gov.cn/safe/2025/1027/26742.html）；海关总署公告2019年第221号（https://www.mofcom.gov.cn/zcfb/zgdwjjmywg/art/2020/art_47c74671e0aa42e2bf06e48238395582.html）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2020-08-28",
+        "sunset_date": null,
+        "source_url": "https://www.safe.gov.cn/safe/2020/0831/17002.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "statutory_floor",
+        "applies_to_entities": [
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "一般贸易、跨境电商、市场采购、离岸转手买卖按实际贸易与结算方式审核真实交易。市场采购适用条件包括认定市场集聚区、单票报关货值不超过15万美元及商品范围；超出适用范围时另核合法贸易方式。离岸转手买卖查货权、运输或仓储记录及上下游合同。 第十六至十八条是银行进口付汇电子信息核验规则。银行依展业原则决定是否办理核验，出口收汇另按相应规定审核。第十二条要求银行留存审核后的纸质或电子材料5年备查，境内机构和个人留存相应交易单证5年备查；支付机构应另核其业务留存条款及适用的反洗钱期限。 境外扣费或价差应核实原因、合同、费用单据和对账记录。第四十五条允许跨境电商出口货物的境外仓储、物流、税收等费用与货款轧差，按规定申报实际收付数据和还原数据。其他费用或折让另核适用依据。 按第二十条核贸易信贷报告：一般企业超过30天的预收、预付或超过90天的延期收、付款需报；分类有效期内的B、C类企业发生预收、预付或超过30天的延期收、付款即需报告。符合条件时自进出口或收付汇业务实际发生之日起30天内报告。 例如60天延期收款仅凭天数不足以要求所有企业报送。企业仍须记录并核对实际回款。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "明确贸易监管方式代码（0110/9710/9810/1039/离岸转手）及对应单证底账接口",
+          "存在差额时：三方扣费/质量返利协议、正式 Fee Invoice 或 Credit Note、逐笔对账单",
+          "存在时间差时：经办银行确认的预收/延期收款企业分类、贸易信贷报告门槛与收款跟踪记录"
+        ],
+        "common_pitfalls": [
+          "贸易方式未知时静默假设为一般贸易 0110 普货并给出可上线结论",
+          "将 1039 免征不退误按一般贸易要求查验增值税退税发票，或把 1039 海关 15 万美元报关限额与支付机构 5 万美元单笔限额混为一谈",
+          "遇到医疗器械质量返利或 60 天账期时不核实际费用性质、企业分类和报告期限，直接认定必须还原申报或报告贸易信贷"
+        ],
+        "linked_case_ids": [
+          "CN-SAFE-GAOAN-BL-2017"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "《经常项目外汇业务指引（2020年版）》（汇发〔2020〕14号）第十七条第一款开头及第（一）、（二）项",
+            "verbatim_text": "银行可按下列方式在货贸系统中办理进口报关电子信息的核验手续：（一）对已完成进口报关手续的，银行自办理货物贸易对外付汇业务之日起5个工作日内，按照本次货物贸易对外付汇金额，在货贸系统中办理核验手续；（二）对未完成进口报关手续的，银行可要求企业在完成报关手续之日（即进口日期，下同）起40日内提供相应的报关信息，并按照本次货物贸易对外付汇金额，在货贸系统中补办核验手续；",
+            "language": "zh-CN",
+            "source_url": "https://www.safe.gov.cn/safe/file/file/20200831/f0127756271c43ef9b3908d5d157bd91.pdf",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "TAX-CN-EXPORT-REFUND-2026",
+      "kind": "card",
+      "source_file": "facts/cn-hk-tax-nexus.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "TAX-CN-EXPORT-REFUND-2026",
+        "title": "大陆出口退税三流一致性与境外扣费差额举证（国家税务总局公告 2026 年第 5 号）",
+        "jurisdiction": "CN",
+        "framework_tag": "TAX_NEXUS",
+        "authority": "国家税务总局",
+        "statute_or_basis": "国家税务总局公告 2026 年第 5 号（含第48至51条，2026年1月1日施行）；财政部、税务总局公告2026年第11号第九、十部分（https://szs.mof.gov.cn/zhengcefabu/202601/t20260131_3983038.htm）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2026-01-01",
+        "sunset_date": null,
+        "source_url": "https://jiangsu.chinatax.gov.cn/art/2026/1/30/art_23636_12065.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "tax_rule",
+        "applies_to_entities": [
+          "底层贸易商户",
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "2026年第5号公告自2026-01-01起施行。2025-12-31及以前发生的适用退（免）税或免税政策的出口业务，按2026年第11号公告的衔接条款及原政策核查。跨年申报另核申报事项的过渡规定。 对适用第48至50条的货物或对外修理修配服务，核报关日期、收汇期限、收款凭证或视同收汇依据。一般在报关出口次年4月30日前收汇；符合清单规定的视同收汇情形，依清单留存材料。合同约定最终收汇日晚于该日的，按条款办理且不得晚于报关出口之日起36个月。 第49条区分留存备查与随申报报送。第51条列明已收汇、视同收汇的举证，及四类可提供人民币收款凭证的业务。合规委托出口或外综服代办退税代收汇应与合同、报关及收款记录对应。 境外扣费的协议、费用账单和逐笔对账可解释申报额与实收额的差异，仍须核实收汇或视同收汇要件和其他退税条件。符合市场采购贸易免税规定的出口货物实行增值税免税，另核该贸易方式的免税管理条件。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "市场经营户自营或委托市场采购贸易经营者按规定纳入综合管理系统的市场采购出口货物，符合条件的适用增值税免税",
+            "basis": "国家税务总局公告2015年第89号（https://www.chinatax.gov.cn/chinatax/n810341/n810765/n1990035/201601/c2185122/content.html）"
+          },
+          {
+            "condition": "委托出口并由受托方代为收汇，或委托代办退税并由外综服企业代为收汇，可以提供收取人民币的收款凭证",
+            "basis": "国家税务总局公告2026年第5号第五十一条第一款第（一）项第2、3目"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "确认具体出口交易发生日期（以判断是否落入 2026-01-01 后新公告适用期）",
+          "报关单号、增值税发票号与银行收汇流水三流对应台账",
+          "境外扣费净额入境时的扣费/返利协议、正式 Fee Invoice 或 Credit Note 及逐笔对账单"
+        ],
+        "common_pitfalls": [
+          "评估 2025 年 12 月历史交易时错误引用 2026 年 1 月 1 日才施行的 2026 年第 5 号公告",
+          "评估 2026 年现行交易时继续引用已废止的旧出口退税管理办法",
+          "商户已备齐扣费协议、正式 Fee Invoice 与逐笔对账单，仍机械报“高退税违规风险”"
+        ],
+        "linked_case_ids": [
+          "CN-TAX-MAIDAN-2025-01"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "国家税务总局公告2026年第5号发布的《出口业务增值税和消费税退（免）税管理办法》第五十一条第一款开头及第（一）项",
+            "verbatim_text": "本办法所称收汇材料，是指《出口业务收汇情况表》及下列举证材料：（一）已收汇的，举证材料为银行收汇凭证或者结汇水单等凭证。符合下列情形的出口业务，可提供收取人民币的收款凭证：1.以跨境贸易人民币结算的；2.委托出口并由受托方代为收汇的；3.委托代办退税并由外贸综合服务企业代为收汇的；4.向海关报关进入国家批准的特殊区域并销售给特殊区域内单位或者境外单位、个人，以人民币结算的。",
+            "language": "zh-CN",
+            "source_url": "https://jiangsu.chinatax.gov.cn/art/2026/1/30/art_23636_12065.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/cn-core-statutes.md"
+      }
+    },
+    {
+      "id": "TAX-CN-HK-TRANSFER-PRICING-AND-PE",
+      "kind": "card",
+      "source_file": "facts/cn-hk-tax-nexus.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "TAX-CN-HK-TRANSFER-PRICING-AND-PE",
+        "title": "中港关联方分润转移定价、常设机构（PE）及跨境服务费 VAT/WHT 风险",
+        "jurisdiction": "CN-HK",
+        "framework_tag": "TAX_NEXUS",
+        "authority": "国家税务总局",
+        "statute_or_basis": "《特别纳税调查调整及相互协商程序管理办法》；内地与香港税收安排及议定书（https://www.ird.gov.hk/chi/pdf/Consolidated_Text_Mainland_HKSAR.pdf）；《企业所得税法》第二条（https://12366.chinatax.gov.cn/bzds/057/057-5-1.html）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2017-05-01",
+        "sunset_date": null,
+        "source_url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5194723/content.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "tax_rule",
+        "applies_to_entities": [
+          "非持牌技术外包方",
+          "香港持牌 MSO",
+          "境外非持牌关联主体",
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "当跨境支付业务的手续费、平台佣金或汇差收益主要沉淀在香港主体，但核心研发、风控引擎、获客销售或客服运营团队位于中国大陆关联公司时， 须独立评估三项财税合规风险：（1）特别纳税调整（转移定价）：中港关联方分润须符合独立交易原则（Arm's Length Principle）， 核查各方实际履行的功能、使用的资产及承担的风险，涉及无形资产时再核其价值创造活动。 （2）常设机构与居民身份分别判断。香港主体在内地的固定营业场所、人员提供服务或代理订约等事实，按税收安排第五条核查。实际管理机构是否在内地，另按企业所得税法关于居民企业的规则核查。 （3）区分普通服务、特许权使用费和其他所得，结合实际服务地、付款方向、对价和常设机构归属核查增值税、所得税与扣缴。境内向境外单笔支付超过等值5万美元、属于备案项目且无例外时，按规定办理对外支付税务备案（https://zhejiang.chinatax.gov.cn/art/2026/4/8/art_26353_652885.html）。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "集团中港功能风险分析（转移定价文档）与关联方技术服务/成本加成协议",
+          "香港主体本地雇员、办公场所与董事/MLRO 实质履职记录"
+        ],
+        "common_pitfalls": [
+          "只看香港公司的注册地，忽略关联交易的价值贡献或直接把内地研发团队等同于香港主体的常设机构"
+        ]
+      }
+    },
+    {
+      "id": "TAX-HK-LOCALITY-VS-FSIE",
+      "kind": "card",
+      "source_file": "facts/cn-hk-tax-nexus.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "TAX-HK-LOCALITY-VS-FSIE",
+        "title": "香港利得税地域来源原则（主动服务佣金）与外地收入豁免征税机制（FSIE）精准区分",
+        "jurisdiction": "HK",
+        "framework_tag": "TAX_NEXUS",
+        "authority": "香港税务局（IRD）",
+        "statute_or_basis": "香港《税务条例》（Cap. 112）地域来源征税原则及第 51C 条；香港外地收入豁免征税机制（FSIE）官方指引",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-01-01",
+        "sunset_date": null,
+        "source_url": "https://www.ird.gov.hk/chs/tax/bus_fsie.htm",
+        "url_specificity": "exact_page",
+        "obligation_type": "tax_rule",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF",
+          "境外非持牌关联主体"
+        ],
+        "core_rule_and_thresholds": "评估香港支付或贸易主体的税负时，必须严格区分“主动营业利润”与“指明外地收入（FSIE）”： （1）普通支付服务佣金、手续费，以及实质属于服务对价的汇差，按营业利润分析。**即使企业财务主张该笔服务佣金源自香港以外（离岸来源主张）， 仍应按香港《税务条例》一般利得税地域来源原则（Locality of Profits）评估是否源自香港并评税，绝不适用 FSIE 机制**； （2）自 2023-01-01 起，受涵盖跨国企业实体在香港收取该日起累算的外地利息、股息、股权权益处置收益时，先核对实体、活动及收入是否在适用范围内，再核验经济实质。股息及股权权益处置收益也可按持股要求另行核验。知识产权收入及其他财产处置按本文件对应卡片判断； （3）账簿保存下限：在香港经营行业、专业或业务的人，须依《税务条例》第51C条，保留足供确定应评税利润的业务记录，通常自所涉交易完成起至少7年（https://www.ird.gov.hk/chs/tax/bus_rke.htm）。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "上述利息、股息或股权权益处置收益符合相应经济实质要求，或股息及股权权益处置收益符合持股豁免条件（含适用的反滥用条款）",
+            "basis": "香港《税务条例》（Cap. 112）FSIE 豁免条款"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "收入性质分类明细（主动服务佣金/汇差 vs. 境外股息、利息、股权处置收益或 IP 收入）",
+          "主张离岸主动营业利润时的合同签署地、服务执行地与决策地证据；如主张本卡所列豁免，提供收入累算和在港收取凭证、经济活动或持股条件的证据"
+        ],
+        "common_pitfalls": [
+          "只要听到财务说“香港公司的服务佣金打算按离岸收入申报”，就错误套用外地收入豁免征税机制（FSIE）",
+          "混淆香港本地主动服务佣金与跨国集团在港收取的外地股息/利息被动收入"
+        ],
+        "elicitation_forks": [
+          {
+            "business_question": "香港主体取得的这笔收入属于主动经营的支付服务佣金/汇差，还是境外股息、利息、知识产权许可费或财产处置收益？",
+            "changes_judgment": "确属支付服务对价的佣金或汇差按一般利得税地域来源原则核；如报表所称“汇差”实际源于一项资产出售，应先确定收入性质和累算日期。"
+          },
+          {
+            "business_question": "若属指明外地收入且在港收取，具体属于哪一类收入，收益累算日期是在 2023 年还是 2024 年及之后？",
+            "changes_judgment": "利息、股息、知识产权收入和股权权益处置自 2023 年纳入；股权以外其他资产处置收益于 2024 年扩围，不可将 2024 年扩围追溯至 2023 年。"
+          },
+          {
+            "business_question": "针对该类收入，企业准备凭香港本地经济实质、持股条件，还是可追溯的研发开支关联比例主张豁免？",
+            "changes_judgment": "合资格知识产权收入必须核研发开支关联比例，仅凭香港员工和营运支出名单不足以证明全额豁免。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TAX-HK-FSIE-IP-INCOME",
+      "kind": "card",
+      "source_file": "facts/cn-hk-tax-nexus.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "TAX-HK-FSIE-IP-INCOME",
+        "title": "香港外地知识产权使用收入的关联要求",
+        "jurisdiction": "HK",
+        "framework_tag": "TAX_NEXUS",
+        "authority": "香港税务局（IRD）",
+        "statute_or_basis": "香港《税务条例》第 15H 至 15OA 条及香港税务局外地收入豁免征税指引",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-01-01",
+        "sunset_date": null,
+        "source_url": "https://www.ird.gov.hk/chs/tax/bus_fsie.htm",
+        "url_specificity": "exact_page",
+        "obligation_type": "tax_rule",
+        "applies_to_entities": [
+          "在香港经营业务的受涵盖跨国企业实体"
+        ],
+        "core_rule_and_thresholds": "自 2023-01-01 起，受涵盖跨国企业实体在港收取该日起累算的外地知识产权使用收入时，核查有关资产是否属于合资格知识产权，例如专利或软件版权。 按相关研发开支的关联比例确定可获豁免的收入部分。仅有本地雇员及营运开支资料不足以证明该项豁免。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "合资格知识产权收入按关联要求计算例外部分",
+            "basis": "香港《税务条例》第 15L 条"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "知识产权类别及权属、许可收入和收款记录、逐项可追溯的研发活动及开支"
+        ],
+        "common_pitfalls": [
+          "将利息的经济实质测试套用于软件版权许可收入，或把 2023 年许可收入漏列为待核"
+        ]
+      }
+    },
+    {
+      "id": "TAX-HK-FSIE-DISPOSAL-EXTENSION",
+      "kind": "card",
+      "source_file": "facts/cn-hk-tax-nexus.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "TAX-HK-FSIE-DISPOSAL-EXTENSION",
+        "title": "香港外地处置收益扩围及集团内部转让宽免",
+        "jurisdiction": "HK",
+        "framework_tag": "TAX_NEXUS",
+        "authority": "香港税务局（IRD）",
+        "statute_or_basis": "香港《税务条例》第 15H 至 15OA 条及香港税务局外地收入豁免征税指引",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2024-01-01",
+        "sunset_date": null,
+        "source_url": "https://www.ird.gov.hk/chs/tax/bus_fsie.htm",
+        "url_specificity": "exact_page",
+        "obligation_type": "tax_rule",
+        "applies_to_entities": [
+          "在香港经营业务的受涵盖跨国企业实体"
+        ],
+        "core_rule_and_thresholds": "自 2024-01-01 起，外地处置收益扩大至各类财产。股权权益处置自 2023 年已纳入。核查收益累算日期、收取地点、实体及相关活动是否属涵盖范围。 对适用机制的非知识产权处置收益核经济实质；股权权益处置也可核持股要求。合资格知识产权处置收益按关联要求核算例外部分。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "符合条件的集团内部财产转让按法定条件及反滥用规则核查递延宽免",
+            "basis": "香港《税务条例》第 15OA 条"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "资产类型及处置协议、收益累算与在港收取日期、对应经济活动或知识产权研发开支明细",
+          "主张集团内部转让宽免时取得转让双方关系和持续满足条件的证明"
+        ],
+        "common_pitfalls": [
+          "对 2023 年股权以外的资产出售提前适用 2024 年扩围，或将递延宽免当作永久免税"
+        ]
+      }
+    },
+    {
+      "id": "CN-SPP-SAFE-NETTING-01",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "CN-SPP-SAFE-NETTING-01",
+        "title": "赵某等人通过虚拟货币非法兑换迪拉姆与人民币案",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "浙江省杭州市中级人民法院（最高人民检察院、国家外汇管理局联合通报）",
+        "decision_date": "2022-09-05",
+        "publication_date": "2023-12-27",
+        "regime_status": "in_force",
+        "source_url": "https://www.safe.gov.cn/safe/2023/1227/23710.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2019 年 2 月至 2020 年 4 月，赵某组织人员在迪拜收取迪拉姆，在境内向客户指定账户支付人民币， 再通过买卖泰达币补足人民币资金并赚取汇差。仅 2019 年 3 至 4 月即查实兑换人民币 4,385 万余元。",
+        "penalty_outcome": "赵某因非法经营罪一审获刑七年，并处罚金人民币 230 万元。2022 年 9 月 5 日二审驳回上诉，维持原判。该判决还涉及为非法支付结算平台提供帮助的事实。",
+        "architectural_takeaway": "发现境内外分别收付款并通过私下换汇实现资金循环时，核实实际换汇人、资金来源、清算通道和经营资格；已证实私下非法兑换的方案停止办理。",
+        "matched_provisions": [
+          "《中华人民共和国刑法》第二百二十五条",
+          "法释〔2019〕1号第二条（变相买卖外汇）"
+        ],
+        "distinguishing_boundaries": [
+          "汇发〔2023〕28号规定的加工贸易进料对口抵扣，须满足同一境外对手、银行登记和还原申报等适用条件；合规的贸易抵扣与本案私下换汇的事实不同。",
+          "汇发〔2025〕47号自 2025 年 10 月 28 日实施。适用第二条试点净额结算须核实试点地区、审慎合规银行、优质企业、同一境外对手、交易类型及实际和还原数据申报。",
+          "仅知使用香港银行虚拟账号或境内商户收人民币时，清算路径仍待核实。"
+        ]
+      }
+    },
+    {
+      "id": "CN-SPP-SAFE-FAKE-DOC-01",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "CN-SPP-SAFE-FAKE-DOC-01",
+        "title": "郑某东等人利用持牌支付公司系统伪造交易明细骗购外汇案",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "重庆市第一中级人民法院（最高人民检察院、国家外汇管理局联合通报）",
+        "decision_date": "2022-09-05",
+        "publication_date": "2023-12-27",
+        "regime_status": "in_force",
+        "source_url": "https://www.safe.gov.cn/safe/2023/1227/23710.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2014 年 9 月至 2016 年 12 月，钱某公司管理人员等为个人牟利，将买来的快递单号配成虚假跨境交易明细， 经公司系统向银行申请购付汇，帮助没有真实交易的 35 家公司和一名个人骗购约 4.77 亿美元外汇。",
+        "penalty_outcome": "郑某东因骗购外汇罪获刑六年，并处罚金人民币 6,000 万元，二审维持原判。重庆外汇管理部门暂停钱某公司的相关试点资格，购汇人武汉某贸易有限公司另被罚款人民币 334.8 万元。",
+        "architectural_takeaway": "支付机构审核时应把订单和物流记录与真实交易、购汇人及资金流对照，查明材料由谁生成及是否与该笔交易相符。",
+        "matched_provisions": [
+          "《全国人民代表大会常务委员会关于惩治骗购外汇、逃汇和非法买卖外汇犯罪的决定》第一条",
+          "《中华人民共和国外汇管理条例》第十二条"
+        ],
+        "distinguishing_boundaries": [
+          "市场采购贸易（1039）项下，委托第三方报关的市场主体满足汇发〔2023〕28号规定的备案、联网数据及银行核验条件时，可以自身名义收汇。",
+          "受托出口或外综服业务应核查适用路径、代理权限和实际货物。商户暂缺物流底稿时先补证，不能仅据此认定虚构交易。"
+        ]
+      }
+    },
+    {
+      "id": "CN-SAFE-GAOAN-BL-2017",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "CN-SAFE-GAOAN-BL-2017",
+        "title": "宁波高岸贸易使用他人已提货海运提单虚构转口贸易案",
+        "jurisdiction": "CN",
+        "framework_tag": "F2_SUBSTANTIATION_EXCEPTION",
+        "authority": "国家外汇管理局（2017 年 12 月 1 日通报案例二）",
+        "decision_date": null,
+        "publication_date": "2017-12-01",
+        "regime_status": "in_force",
+        "source_url": "https://www.safe.gov.cn/safe/2017/1201/8874.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2015 年 8 月，宁波高新区高岸贸易有限公司虚构转口贸易，凭其他公司已经提货的海运提单向境外支付 2,369 万美元。",
+        "penalty_outcome": "外汇局认定该行为构成逃汇，依据《外汇管理条例》第三十九条处以人民币 587 万元罚款。",
+        "architectural_takeaway": "同一提单或报关单再次出现，核对货权、合同分期、前次使用金额和剩余额度。真实分期且累计未超额可继续核验；证实使用虚假单证或重复占用交易额度的，停止该笔办理。",
+        "matched_provisions": [
+          "《中华人民共和国外汇管理条例》第十二条、第十四条、第三十九条"
+        ],
+        "distinguishing_boundaries": [
+          "合同真实约定分期且累计收付有对应货值时，单号重复出现本身不能证明逃汇。",
+          "尚未取得前次核验金额或提货记录时，保留待核状态。1039 委托备案不能替代对虚假单证或重复占用的核查。"
+        ]
+      }
+    },
+    {
+      "id": "CN-SAFE-PSP-SCOPE-2018-01",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "CN-SAFE-PSP-SCOPE-2018-01",
+        "title": "智付虚假物流逃汇及支付宝超范围办理跨境支付两案",
+        "jurisdiction": "CN",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "国家外汇管理局（2018 年 7 月 24 日通报案例十四、十六）",
+        "decision_date": null,
+        "publication_date": "2018-07-24",
+        "regime_status": "in_force",
+        "source_url": "https://www.safe.gov.cn/safe/2018/0724/9685.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2016 年 1 月至 2017 年 10 月，智付电子支付有限公司使用虚假物流信息办理跨境外汇支付 1,558.8 万美元。 另案中，支付宝（中国）网络技术有限公司在 2014 年 1 月至 2016 年 5 月超出核准范围办理跨境外汇支付，并存在国际收支申报错误。",
+        "penalty_outcome": "智付因上述逃汇行为被罚人民币 1,530.8 万元。支付宝因上述超范围及错误申报行为被罚人民币 60 万元。",
+        "architectural_takeaway": "分别核验支付机构办理该类业务的资格、登记范围、适用限额及底层交易信息，并核对申报数据。本通报反映当时试点制度下的处罚。",
+        "matched_provisions": [
+          "《中华人民共和国外汇管理条例》第十二条、第三十九条、第四十八条",
+          "通报所引当时的《支付机构跨境外汇支付业务试点指导意见》第六条和《国际收支统计申报办法》第七条"
+        ],
+        "distinguishing_boundaries": [
+          "审查当前业务时按现行《支付机构外汇业务管理办法》及实际登记、变更和合作银行安排核验。已经合规覆盖的业务不因与旧案名称相同而受阻。",
+          "尚未取得机构登记文件或适用限额资料时，范围、额度均待核。"
+        ]
+      }
+    },
+    {
+      "id": "CN-CUSTOMS-TUNGSTEN-2025",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "CN-CUSTOMS-TUNGSTEN-2025",
+        "title": "市场采购出口夹带未申报受控钨粉案",
+        "jurisdiction": "CN",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "中国海关（商务部中国出口管制信息网公布案例）",
+        "decision_date": null,
+        "publication_date": "2026-04-17",
+        "regime_status": "in_force",
+        "source_url": "https://exportcontrol.mofcom.gov.cn/article/hgfw/hgal/202605/1291.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2025 年 2 月，某企业以市场采购贸易方式申报出口无纺布包装袋等货物，实际夹带 20 千克未申报的钨粉。该批钨粉属于受管制物项，实际出口人未取得所需许可证。",
+        "penalty_outcome": "海关依据《出口管制法》第三十四条第一项处罚，并考虑配合调查、认错认罚及危害程度等实际情节，从轻罚款人民币 1 万元。",
+        "architectural_takeaway": "核验出口货物的实际成分、技术规格和物理流向。市场采购贸易的申报方式不改变受控货物的出口许可要求。",
+        "matched_provisions": [
+          "《中华人民共和国出口管制法》第三十四条第一项",
+          "商务部、海关总署公告2025年第10号（钨等相关物项出口管制）"
+        ],
+        "distinguishing_boundaries": [
+          "技术参数、出口地或货流方向未知时先补证。原文的处罚对象是该批受控钨粉的实际出口人，不能据此将所有含钨货物归为受控品。",
+          "货物进口中国大陆时应另核进口和原出口地规则。对中国大陆出口交易应核实适用清单、最终用户、用途和许可条件，不能仅据品名或付款地认定无证出口。"
+        ]
+      }
+    },
+    {
+      "id": "CN-TAX-MAIDAN-2025-01",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "CN-TAX-MAIDAN-2025-01",
+        "title": "刘敬伟控制七户企业买单配票骗取出口退税案",
+        "jurisdiction": "CN",
+        "framework_tag": "TAX_NEXUS",
+        "authority": "国家税务总局 / 齐齐哈尔市铁锋区人民法院",
+        "decision_date": "2025-10",
+        "publication_date": "2026-02-27",
+        "regime_status": "in_force",
+        "source_url": "https://www.chinatax.gov.cn/chinatax/n810219/c102025/c5247874/content.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2020 年至 2023 年，刘敬伟控制的七户企业购买其他企业的出口报关单信息，并配用虚开的农产品发票，以虚假的自身生产、出口业务申报退税。",
+        "penalty_outcome": "税务部门于 2024 年 2 月追缴骗取的退税款人民币 6,697.45 万元，三年内停止为七户企业办理出口退税。2025 年 10 月，法院判处刘敬伟有期徒刑十五年并处罚金，另十二人分别被判刑并处罚金。",
+        "architectural_takeaway": "退税审查应核实申请人是否实际生产或购进并出口相关货物，核对进项、货物及出口记录。其他企业确有货物出境不能证明申请人的退税业务真实。",
+        "matched_provisions": [
+          "《中华人民共和国刑法》第二百零四条",
+          "《中华人民共和国税收征收管理法》第六十六条"
+        ],
+        "distinguishing_boundaries": [
+          "平台扣费、海外仓费用、返利或合规代收造成的收汇主体或金额差异，需按适用规则核实合同、付款凭证、逐笔对账及授权链，单凭差异不能认定买单配票。",
+          "依规定适用市场采购贸易增值税免税的交易，须区分免税与申报退税。真实的委托出口、外综服代办退税或代收汇，应核对各自的适用条件和凭证。"
+        ]
+      }
+    },
+    {
+      "id": "HK-MSO-2025-001",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "HK-MSO-2025-001",
+        "title": "香港持牌金钱服务经营者违反尽调和记录要求并提供虚假或误导性文件案",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港海关 / 香港东区裁判法院",
+        "decision_date": "2025-11-04",
+        "publication_date": "2025-11-07",
+        "regime_status": "in_force",
+        "source_url": "https://www.customs.gov.hk/sc/customs-announcement/press-release/index_id_4907.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "海关在 2024 年 3 月的检查中发现，持牌公司 2022 年 2 至 7 月的汇款业务遗漏实益拥有人识别和核实、收款人记录及对相关汇款人的持续监察。该公司还在调查期间提交了虚假或误导性文件。",
+        "penalty_outcome": "2025 年 11 月 4 日，东区裁判法院裁定该公司罪名成立，合计罚款 32.8 万港元。",
+        "architectural_takeaway": "按交易及客户关系适用的规定核对实益拥有人、收款人和持续监察记录。发现历史遗漏时保全原始记录，如实记录补采日期和信息来源。",
+        "matched_provisions": [
+          "香港《打击洗钱及恐怖分子资金筹集条例》（第615章）附表2（尽职审查及备存记录）及有关提供虚假或具误导性文件的规定"
+        ],
+        "distinguishing_boundaries": [
+          "按真实日期补采资料，与向海关提供虚假或误导性文件属于不同事实。历史遗漏仍须单独评估和整改。",
+          "单纯报文字段缺失时，核查涉及的法定义务及实际记录，不能直接推定提交了虚假文件。"
+        ]
+      }
+    },
+    {
+      "id": "HK-MSO-2026-002",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "HK-MSO-2026-002",
+        "title": "香港男子无牌经营汇款业务定罪案",
+        "jurisdiction": "HK",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "香港海关 / 香港沙田裁判法院",
+        "decision_date": "2026-06-26",
+        "publication_date": "2026-06-30",
+        "regime_status": "in_force",
+        "source_url": "https://www.customs.gov.hk/sc/customs-announcement/press-release/index_id_5416.html",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "被告于 2024 年 6 至 8 月期间在未取得金钱服务经营者牌照的情况下经营金钱服务，所涉汇款约 165 万港元。",
+        "penalty_outcome": "沙田裁判法院裁定两项无牌经营金钱服务罪成立，判处监禁两个月，缓刑十二个月。",
+        "architectural_takeaway": "若有在香港为第三方经营汇款或兑换业务的事实，查明实际经营人及其有效牌照或所依赖的具体法定例外。其他集团公司的牌照不能证明经营人本身获准营业。",
+        "matched_provisions": [
+          "香港《打击洗钱及恐怖分子资金筹集条例》（第615章）第29条、附表1第1部"
+        ],
+        "distinguishing_boundaries": [
+          "真实买卖方收付自身合同货款，应核实是否另有在港替第三方经营汇款的活动。",
+          "认可机构、储值支付工具持牌人等应分别核实适用豁免的身份及业务范围；仅凭角色名称、关联关系或未核实的代理协议不能作出牌照结论。"
+        ]
+      }
+    },
+    {
+      "id": "HK-CFA-2024-TSL",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "HK-CFA-2024-TSL",
+        "title": "香港终审法院 Tam Sze Leung 案中的不同意处理书与银行停办决定",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港终审法院（香港律政司判决摘要）",
+        "decision_date": "2024-04-10",
+        "regime_status": "in_force",
+        "source_url": "https://www.doj.gov.hk/sc/notable_judgments/pdf/FACV_7_2023sc.pdf",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "FACV 7/2023（[2024] HKCFA 8）中，证监会因涉嫌操纵市场将案件转介警方调查洗钱。警方联络银行后， 银行提交可疑交易报告，联合财富情报组对指明账户发出不同意处理书（LNC）。银行因疑虑未消而限制账户操作。 律政司司长于 2021 年 10 月在另一程序中取得法院限制令，相关 LNC 随后撤回。",
+        "penalty_outcome": "终审法院一致驳回上诉。警方联络银行的权力来自《警队条例》；《有组织及严重罪行条例》第25A(2)条处理披露后的刑责豁免。 拒绝同意表示未获相关豁免。本案中银行自行决定限制账户操作，警方没有发出冻结令。",
+        "architectural_takeaway": "分开记录 STR 报送、JFIU 回复（包括未回复）、机构自行停办的理由及复核，以及法院限制令的范围和期限。法院命令以另行取得的正式文书为准。",
+        "matched_provisions": [
+          "香港《有组织及严重罪行条例》（第455章）第25条、第25A条",
+          "香港《警队条例》（第232章）及《香港特别行政区基本法》第六条、第一百零五条"
+        ],
+        "distinguishing_boundaries": [
+          "仅有 STR 回执或 JFIU 尚未回复时，不能记录为已获同意、已收 LNC 或法院已冻结。",
+          "机构应按具体疑点、适用法例及内部授权决定停办和复核范围。本案未确立所有机构均须由指定职称逐笔签批的规则。"
+        ]
+      }
+    },
+    {
+      "id": "HK-DPMS-2025-001",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "HK-DPMS-2025-001",
+        "title": "香港未注册本地公司进行钻石指明交易定罪案",
+        "jurisdiction": "HK",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "香港海关 / 香港九龙城裁判法院",
+        "decision_date": "2025-09-19",
+        "regime_status": "in_force",
+        "source_url": "https://www.info.gov.hk/gia/general/202509/19/P2025091900758.htm",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2024 年 1 至 10 月，一间本地公司在香港未按贵金属及宝石交易商制度注册，多次进行每宗总额达 12 万港元以上的钻石交易。海关于同年 11 月调查。",
+        "penalty_outcome": "2025 年 9 月 19 日，九龙城裁判法院裁定该公司罪名成立，罚款合计 56.2 万港元。",
+        "architectural_takeaway": "核实香港交易商经营地、商品、单笔或有关连交易合计金额、付款方式、注册类别及适用例外。该通报没有指明个案的付款方式。",
+        "matched_provisions": [
+          "香港《打击洗钱及恐怖分子资金筹集条例》（第615章）第5C部"
+        ],
+        "distinguishing_boundaries": [
+          "法定指明交易门槛为 12 万港元或以上。非现金指明交易可由 A 类或 B 类注册人经营，指明现金交易须另核 B 类注册或适用豁免。",
+          "非香港交易商须为非通常居港个人，或为境外设立且既非注册非香港公司亦非经迁册公司的法人，还须在港无营业地点、公历年在港经营不超过 60 日。符合豁免条件的交易商进行指明现金交易仍须报告；纯银行转账不触发该现金交易报告。",
+          "单笔及相关连交易合计均低于门槛时，不得仅据本案推定构成未注册指明交易。"
+        ]
+      }
+    },
+    {
+      "id": "HK-HKMA-WIRE-2018-001",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "HK-HKMA-WIRE-2018-001",
+        "title": "摩根大通香港分行代号账户电汇及客户尽职审查等缺失纪律处分",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港金融管理局",
+        "decision_date": "2018-12-28",
+        "regime_status": "in_force",
+        "source_url": "https://www.hkma.gov.hk/media/eng/doc/key-information/press-release/2018/20181228e3a1.pdf",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "2012 年 4 月至 2014 年 2 月，摩根大通香港分行部分代号账户汇出电汇的 SWIFT 报文使用代号，遗漏汇款人真实姓名， 识别和处理这类电汇的程序亦有缺失。金管局还发现私人银行业务的客户尽职审查、定期复核等问题，共认定违反附表2六项指明条文。",
+        "penalty_outcome": "金管局就多项缺失作出谴责并合计罚款 1,250 万港元，另令银行提交独立外聘顾问整改评估报告。处分声明第1段脚注2明确，考虑已经实施的整改，该命令排除电汇方面的缺失。",
+        "architectural_takeaway": "将客户身份记录与实际发出的付款报文核对，确认应随报文传递的姓名未被账户代号替代，并验证识别、处置不合规报文的程序。",
+        "matched_provisions": [
+          "香港《打击洗钱及恐怖分子资金筹集条例》（第615章）附表2第3(1)、5(1)、12(5)、19(1)、19(2)及19(3)条（处分时版本）"
+        ],
+        "distinguishing_boundaries": [
+          "验证当前交易时依机构角色、金额、汇款类别及现行法核对所需资料。低额简化规则不意味着可以用代号取代仍须随附的姓名。",
+          "该罚款涵盖多项违规，未单列电汇罚额；独立顾问整改命令也不能作为单项电汇缺失的必然后果。"
+        ]
+      }
+    },
+    {
+      "id": "HK-TID-STRATEGIC-TRANSHIP-01",
+      "kind": "case",
+      "source_file": "facts/enforcement-cases.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "case_id": "HK-TID-STRATEGIC-TRANSHIP-01",
+        "title": "香港两家公司无适当许可证进出口 80 台微波放大器案",
+        "jurisdiction": "HK",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "香港海关 / 香港东区裁判法院",
+        "decision_date": "2006-08-16",
+        "regime_status": "in_force",
+        "source_url": "https://www.info.gov.hk/gia/general/200608/16/P200608160212.htm",
+        "url_specificity": "exact_page",
+        "verified_official_facts": "两家公司输入或输出受香港战略物品制度管制的微波放大器，未依照有效许可证办理。公报记载 80 台设备总值 2,292,787 港元。",
+        "penalty_outcome": "两家公司承认合计 14 项无适当许可证输入或输出战略物品的控罪，东区裁判法院于 2006 年 8 月 16 日判处罚款合计 92 万港元。",
+        "architectural_takeaway": "有货物实际进入或离开香港时，按物项、进出口及转运安排核对工贸署许可证和相关豁免。收款路径本身不能证明货物经过香港。",
+        "matched_provisions": [
+          "香港《进出口条例》（第60章）第6A条",
+          "香港《进出口（战略物品）规例》（第60G章）附表1及附表2"
+        ],
+        "distinguishing_boundaries": [
+          "原船或原机过境与在港卸载转运适用条件不同。过境时仍应核实附表2和大规模毁灭武器最终用途管制；卸载转运另核适用的牌照或特定豁免。",
+          "已证实货物全程不经香港时，单凭香港公司收款不能触发该批货物的香港进出口许可要求。仅知收款地时，物理路径待核。"
+        ]
+      }
+    },
+    {
+      "id": "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "kind": "card",
+      "source_file": "facts/hk-aml-and-enforcement.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+        "title": "严禁香港持牌主体事后补造/倒签 KYC 与 UBO 纪录或向监管提交虚假/具误导性文件",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港海关 / 香港法院",
+        "statute_or_basis": "《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）提供虚假或具误导性资料罪",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2012-04-01",
+        "sunset_date": null,
+        "source_url": "https://www.customs.gov.hk/sc/customs-announcement/press-release/index_id_4907.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "hard_prohibition",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF"
+        ],
+        "core_rule_and_thresholds": "香港持牌金钱服务经营者（MSO）在日常留痕、合规视察或调查中，严禁事后补造、倒签（Backdating）客户尽职调查（CDD）与实益拥有人（UBO）核验纪录， 亦严禁向香港海关提交虚假或具误导性文件。此类行为构成严重刑事罪行，绝不可用作补救存量尽调缺失的手段。 发现历史尽调缺失时，只能完整冻结原始审计日志、暂停未核验商户通道，并在香港持牌律师指导下真实补采尽调与评估主动披露策略。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "原始未篡改的系统审计日志、KYB 审核时间戳与实益拥有人核验底稿",
+          "历史缺失整改的真实补采日期记录及香港律师主动披露评估意见"
+        ],
+        "common_pitfalls": [
+          "在未发生倒签 KYC 的其他整改案件（如单纯报文剥离）中机械套用“停止倒签 KYC”的无关模板话术",
+          "在监管检查前夕突击回填历史开户尽调日期以图蒙混过关"
+        ],
+        "linked_case_ids": [
+          "HK-MSO-2025-001"
+        ]
+      }
+    },
+    {
+      "id": "HK-P0-WIRE-STRIPPING-AND-TIPPING-OFF",
+      "kind": "card",
+      "source_file": "facts/hk-aml-and-enforcement.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-P0-WIRE-STRIPPING-AND-TIPPING-OFF",
+        "title": "严禁汇总电汇剥离底层买家信息（Wire Stripping）、向客户通风报信（STR Tipping-off）及私自退回涉疑资金",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港海关 / 香港联合财富情报组（JFIU）",
+        "statute_or_basis": "AMLO（Cap. 615）附表 2 第 12 条（FATF R.16）；《有组织及严重罪行条例》（OSCO Cap. 455）第 25A 条；JFIU 常见问题",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2012-04-01",
+        "sunset_date": null,
+        "source_url": "https://www.jfiu.gov.hk/sc/faq.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "hard_prohibition",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF"
+        ],
+        "core_rule_and_thresholds": "（1）在逐笔或汇总电汇中不得刻意剥离法定汇款人和收款人信息。依据 AMLO 附表 2 第 12 条核对机构在电汇链中的角色、适用门槛及报文或批次档所需字段。 ISO 20022 字段映射可用于落实和验证这些要求。 （2）按 OSCO 第 25A(1) 条，任何人知悉或怀疑财产全部或部分、直接或间接代表任何人的可公诉罪行得益，或曾经或拟用于与该等罪行有关的活动，须在合理情况下尽快向获授权人员披露所知或所疑及其依据。 第 25A(5) 条适用于知悉或怀疑已按第 (1) 或 (4) 款披露，又向他人透露相当可能妨碍后续调查的事项。认定个案刑责还须核实第 (6) 款抗辩。对外只说明办理状态，不向客户透露报送或调查情况。 （3）严禁私自退回涉疑/冻结资金：对已报送 STR 且未获合法评估/JFIU Consent 或存在冻结令的涉疑资金，运营人员绝不可为“息事宁人”按客户要求擅自原路退回。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "跨境电汇报文抓包或 ISO 20022 字段映射表（核验原始汇款人姓名、账号/交易识别码及收款人完整透传）",
+          "经 MLRO 审定的对外标准化沟通话术（确认绝不提及 STR、JFIU 或反洗钱调查）",
+          "涉疑款项处置审批记录（四权分立台账及 MLRO/外部律师书面意见）"
+        ],
+        "common_pitfalls": [
+          "运营为了安抚催款的商户，在群里或邮件中透露“因为报了可疑交易/警方在查所以暂时不能打款”",
+          "面对已经报送 STR 的款项，业务人员未经 MLRO 与合法评估就私自原路退给客户"
+        ],
+        "linked_case_ids": [
+          "HK-HKMA-WIRE-2018-001"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "香港第 455 章第 25A(1) 条，律政司 FACV 7/2023 案摘要脚注 1 所引条文节录",
+            "verbatim_text": "disclose that knowledge or suspicion, together with any matter on which that knowledge or suspicion is based, to an authorized officer.",
+            "language": "en",
+            "source_url": "https://www.doj.gov.hk/en/notable_judgments/pdf/FACV_7_2023e.pdf",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "香港第 455 章第 25A(5) 条，HCAL 191/2021 判决第 28 页所引条文节录",
+            "verbatim_text": "any matter which is likely to prejudice any investigation which might be conducted following that first-mentioned disclosure.",
+            "language": "en",
+            "source_url": "https://www.hkcfa.hk/data.json?file=HCAL000191A_2021_signed.pdf&folder=20240304_facv_7_2023&src=loadfile",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md"
+      }
+    },
+    {
+      "id": "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "kind": "card",
+      "source_file": "facts/hk-aml-and-enforcement.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+        "title": "香港 MSO 非经常性交易 CDD 门槛（8,000 / 120,000 港元）、UBO 穿透、KYCC 与防扩散筛查",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港海关",
+        "statute_or_basis": "《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）附表 2 及《打击洗钱及恐怖分子资金筹集指引（金钱服务经营者适用）》",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-06-01",
+        "sunset_date": null,
+        "source_url": "https://eservices.customs.gov.hk/MSOS/download/guideline/AMLO_Guideline_zh_TW.pdf",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF"
+        ],
+        "core_rule_and_thresholds": "香港持牌 MSO 在建立业务关系前及执行交易时须落实以下持续反洗钱控制： （1）法定非经常性交易（Occasional Transactions）强制 CDD 门槛：单笔或有关连的**电汇/汇款交易等于或超过 8,000 港元**， 或**货币兑换交易等于或超过 120,000 港元**，必须完成完整客户尽职调查（CDD）； （2）UBO 与最终实质管理控制权穿透：不仅须穿透核实直接或间接拥有/控制超过 25% 已发行股本或表决权的实益拥有人（UBO）， **且严禁在“无任何自然人持股或表决权超过 25%”时即结束核查，必须继续核查最终控制该法团管理权的自然人** （全面覆盖股权分散但某自然人通过协议安排、董事委任权、一票否决权或实际业务支配掌握决策权的情形）； 对多层离岸空壳、名义董事、PEP 或 FATF 高危法域实施高管审批级强化尽调（EDD）； （3）嵌套支付与资金回退控制：对下游聚合商或嵌套 MSO 强制执行 KYCC（了解客户的客户）穿透审核；拦截无关买方第三方代付；溢缴款或正常取消订单仅限原路退回原付款账户（涉疑资金另依四权分立处理）； （4）贸易洗钱与防扩散筛查：遇价格明显异常或货源难以核实等迹象时，可用市场价格、采购与转售凭证核对交易背景；商品类别本身不能证明贸易洗钱或本笔达到金额门槛；对海运/转口或管制物项筛查承运船只 IMO 编号、船东/货代及装卸港口； （5）跨境代做尽调底稿冲突：先区分外包和依赖中介人开展客户尽调。香港 MSO 须按适用安排取得所需资料、确保底稿可供调取并保留履责记录；涉及内地数据时另核跨境提供的依据。核对具体牌照条件和取件测试后再确定存储地点。参见香港海关《打击洗钱及恐怖分子资金筹集指引（金钱服务经营者适用）》第 4 章（https://eservices.customs.gov.hk/MSOS/download/guideline/AMLO_Guideline_zh_TW.pdf）。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "商户 KYB/UBO 穿透底稿、收付款人完整交易记录及高风险 EDD 审批记录",
+          "下游聚合商 KYCC 尽调问卷、溢缴款仅原路退回系统控制规则及船只 IMO/物流防扩散筛查记录"
+        ],
+        "common_pitfalls": [
+          "忽略香港 MSO 汇款非经常性交易 8,000 港元低门槛，错误按 120,000 港元执行汇款 CDD",
+          "看到公司股权分散、无人持股超过 25% 就草率结束 UBO 核查，漏查通过协议、委任权或实际安排最终控制法团管理权的自然人",
+          "允许取消订单或溢缴款退回至客户指定的第三方账户，为洗钱提供通道"
+        ],
+        "linked_case_ids": [
+          "HK-MSO-2025-001",
+          "HK-HKMA-WIRE-2018-001"
+        ]
+      }
+    },
+    {
+      "id": "HK-F4-STR-LNC-FREEZE-SEPARATION",
+      "kind": "card",
+      "source_file": "facts/hk-aml-and-enforcement.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-F4-STR-LNC-FREEZE-SEPARATION",
+        "title": "香港可疑交易报告、警方回复、机构停办决定与司法命令的四栏交接",
+        "jurisdiction": "HK",
+        "framework_tag": "F4_AML_AUTHORITY",
+        "authority": "香港终审法院 / 香港联合财富情报组（JFIU）",
+        "statute_or_basis": "Tam Sze Leung v Commissioner of Police [2024] HKCFA 8（FACV 7/2023 终审裁决）；JFIU 常见问题（https://www.jfiu.gov.hk/sc/faq.html）",
+        "policy_basis": "judicial_precedent",
+        "regime_status": "in_force",
+        "effective_date": "2024-04-10",
+        "sunset_date": null,
+        "source_url": "https://www.doj.gov.hk/sc/notable_judgments/pdf/FACV_7_2023sc.pdf",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF"
+        ],
+        "core_rule_and_thresholds": "香港终审法院 Tam Sze Leung 案（FACV 7/2023）区分警方不同意处理与银行自行停办的决定。为清楚交接，本工具建议按四栏独立记录： （1）**STR 报送状态**：是否已向 JFIU 提交可疑交易报告及取得报送回执； （2）**JFIU 书面回复**：已获 Consent（同意处理书）、已收 LNC（不同意处理书 / Letter of No Consent）还是尚未收到回复； （3）**机构自身独立风控停办决定**：持牌机构基于自身法定洗钱罪责评估独立作出的暂停/锁止具体涉疑款项决定、明确授权批准人（如 MLRO/合规负责人）及定期复核依据； （4）**法院或法定主管机关强制冻结令**：是否已收到法院正式限制令、没收令或执法冻结令。 核心红线：仅凭“已报送 STR 回执”**绝不等于**法院冻结令，亦绝不允许运营擅自按客户要求退回款项，更不可在未识别具体涉疑款项或无授权复核依据时，对无关正常存量业务一刀切冻结。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "涉疑交易四栏状态交接单（明确标注具体笔数/金额、STR 回执号、JFIU 回复状态、MLRO 独立停办签批与复核日期、是否收到法院命令）",
+          "经 MLRO 审定的对外保密沟通指引（严守反通风报信）"
+        ],
+        "common_pitfalls": [
+          "同事口头把“昨天报了 STR 并拿到回执”直接当成“法院已经把钱冻结了”写进交接单",
+          "仅有 STR 回执或例行存量复核尚未发现涉疑笔数时，机械输出“立即冻结全部存量资金”而未指明具体款项、决定人与复核依据",
+          "收到 LNC 或尚未收到 JFIU 回复时，擅自把钱退给客户"
+        ],
+        "linked_case_ids": [
+          "HK-CFA-2024-TSL"
+        ]
+      }
+    },
+    {
+      "id": "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "kind": "card",
+      "source_file": "facts/hk-aml-and-enforcement.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-F5-SCOPED-RETENTION-AND-PDPO",
+        "title": "香港主体分域留存法理（AMLO 5 年与税法 7 年法定下限 vs. PDPO 保障资料第 2 原则隐私上限）",
+        "jurisdiction": "HK",
+        "framework_tag": "F5_SCOPED_OBLIGATION_CONFLICT",
+        "authority": "香港个人资料私隐专员公署 / 香港海关 / 香港税务局",
+        "statute_or_basis": "香港 AMLO（Cap. 615）附表 2（>= 5 年）；香港《税务条例》（Cap. 112）第 51C 条（>= 7 年）；香港《个人资料（私隐）条例》（PDPO Cap. 486）保障资料第 2 原则（DPP2）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2018-03-01",
+        "sunset_date": null,
+        "source_url": "https://www.elegislation.gov.hk/hk/cap486",
+        "url_specificity": "exact_page",
+        "obligation_type": "privacy_ceiling",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF",
+          "境外非持牌关联主体"
+        ],
+        "core_rule_and_thresholds": "香港主体须按数据客体严格执行“法定最短下限 + 隐私最长上限”双向约束： （1）依据 AMLO 附表 2，适用主体保存交易文件至少至交易完成后 5 年；客户身份及业务关系资料保存至关系存续期间及终止后至少 5 年。5 年规定自 2018 年 3 月 1 日起适用，历史业务核对应日版本。 （2）依据《税务条例》第 51C 条，在港经营者须保存足以确定应评税利润的中、英文收支记录；一般自相关交易、作为或运作完成后保存至少 7 年。 （3）依据 PDPO 保障资料第 2(2) 原则，资料使用者须采取所有切实可行的步骤，确保个人资料的保存不超过达致原用途及直接相关目的所需的时间，并考虑适用的法定保存要求。 合规红线：严禁在缺乏香港法定依据（如未决诉讼或监管调查）的情况下，将中国大陆母公司 10 年反洗钱留存标准一刀切强加于香港主体纯香港/境外自然人个人资料； 法定保存期届满时复核剩余用途及依据；无需继续保存时，应按适用规定删除或进行不可逆匿名化。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "有具体保存令、法律禁止删除，或继续保留符合公众利益时，按其实际范围和期限核实删除义务。未决调查或诉讼须核对受影响记录与保留依据。",
+            "basis": "香港第 486 章第 26(1) 条；私隐专员公署删除个人资料指引（https://www.pcpd.org.hk/english/publications/files/erasure_e.pdf）"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "香港法人独立的数据留存周期表，分列反洗钱与税务期限、额外保存依据及到期删除或不可逆匿名化安排",
+          "集团中港数据域隔离配置证明，确认大陆 10 年留存策略未覆盖香港自然人隐私主库"
+        ],
+        "common_pitfalls": [
+          "以“集团从严就高”为由，把香港子公司客户自然人身份证件与交易记录全部按大陆 10 年保存，触犯香港 PDPO 隐私上限",
+          "仅记得香港 AMLO 5 年而遗漏香港《税务条例》第 51C 条对财务账簿与发票的 7 年保存要求"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "香港税务局 Record Keeping 第 2 项（就第 112 章第 51C 条的一般保存期所作说明）",
+            "verbatim_text": "Such records shall be retained for a period of not less than 7 years.",
+            "language": "en",
+            "source_url": "https://www.ird.gov.hk/eng/tax/bus_rke.htm",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "香港第 486 章附表 1 保障资料第 2(2) 原则，私隐专员公署报告 R14-3771 附件所录条文节录",
+            "verbatim_text": "All practicable steps must be taken to ensure that personal data is not kept longer than is necessary",
+            "language": "en",
+            "source_url": "https://www.pcpd.org.hk/english/news_events/media_statements/files/R14_3771_e.pdf",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md"
+      }
+    },
+    {
+      "id": "HK-F1-MSO-REMITTANCE",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-F1-MSO-REMITTANCE",
+        "title": "香港金钱服务经营者办理或安排跨境汇款",
+        "jurisdiction": "HK",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "香港海关",
+        "statute_or_basis": "《打击洗钱及恐怖分子资金筹集条例》（第 615 章）及香港海关《金钱服务经营者牌照指引》第 2.4 节",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2012-04-01",
+        "sunset_date": null,
+        "source_url": "https://eservices.customs.gov.hk/MSOS/download/guideline/Licensing_Guide_en.pdf",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "在香港以业务形式经营汇款服务的人士或机构"
+        ],
+        "core_rule_and_thresholds": "在香港经营汇款服务涵盖向香港以外汇款或安排汇款、接收或安排接收来自香港以外的款项，以及安排在香港以外收款。 客户为贸易买家且款项用于付货款时，先看具体法人承担的服务和实际收付路径。境内由谁以自身名义收汇，依境内规则另核。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "核准入时查实际经营主体、牌照状态、约定的服务及实际资金路径"
+        ],
+        "common_pitfalls": [
+          "将办理汇款的机构直接当作买卖合同的买方或银行报文记载的汇款人"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "香港海关《金钱服务经营者牌照指引》第 2.4 节（对应第 615 章附表 1；第三类汇款服务原文节录）",
+            "verbatim_text": "(c) arranging for the receipt of money in a place outside Hong Kong.",
+            "language": "en",
+            "source_url": "https://eservices.customs.gov.hk/MSOS/download/guideline/Licensing_Guide_en.pdf",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md"
+      }
+    },
+    {
+      "id": "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING",
+        "title": "香港无牌经营金钱服务（MSO）及集团跨法人套牌（Piggybacking）刑事红线",
+        "jurisdiction": "HK",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "香港海关",
+        "statute_or_basis": "《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）；香港海关《金钱服务经营者牌照指引》第 2.4 节",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2012-04-01",
+        "sunset_date": null,
+        "source_url": "https://eservices.customs.gov.hk/MSOS/download/guideline/Licensing_Guide_zh_CN.pdf",
+        "url_specificity": "exact_page",
+        "obligation_type": "hard_prohibition",
+        "applies_to_entities": [
+          "境外非持牌关联主体",
+          "香港本地非持牌贸易或控股主体"
+        ],
+        "core_rule_and_thresholds": "适用发牌制度的人士无有效牌照而在港以业务形式经营金钱服务，构成第 29(1) 条罪行。按 2023 年 4 月 1 日起的第 29(2) 条， 循公诉程序定罪最高可罚 100 万港元及监禁 2 年，循简易程序定罪最高可处第 6 级罚款及监禁 6 个月；更早的行为须查当日刑罚。 牌照权限严格绑定单一持牌法人，严禁集团内部“套牌”（Piggybacking）：集团旗下香港无牌控股母公司或关联贸易公司严禁以“总对总代签支付总协议” 或“代收货款贸易代理”名义实质经手并划转第三方买卖双方的货款。 实务核查边界：判断某香港公司代收代付是否构成“在香港作为业务经营金钱服务”，必须核查该香港主体是真实独立买卖货物的贸易买方/卖方， 还是向第三方提供代收代转资金的收付服务角色及其在港运营属地联系；在服务角色与资金权属未明前不得同意上线实盘。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "查实际经办主体的海关 MSO 牌照；如主张第 615 章第 24 条不适用情形，查具体身份及业务条件。属认可机构可核其身份；属储值支付工具持牌人还须证明该项金钱服务附属于其主营业务（海关牌照指引第 3.1 节）。",
+          "香港主体的实际商业角色证明（真实自营买卖合同 vs. 第三方代收付服务协议）与账户开立/划款权属文件"
+        ],
+        "common_pitfalls": [
+          "误以为集团内某家子公司有香港 MSO 牌照，香港无牌关联贸易公司就能代收第三方货款",
+          "把“香港银行愿意给该公司开立普通对公账户”误当成“该公司合法具备代收第三方货款的支付牌照或银行已同意承做代收业务”"
+        ],
+        "linked_case_ids": [
+          "HK-MSO-2026-002"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "香港第 615 章第 29(2)(b) 条（简易程序刑罚；2022 年第 15 号条例第 22 条修订原文节录）",
+            "verbatim_text": "(b) on summary conviction to a fine at level 6 and to imprisonment for 6 months.",
+            "language": "en",
+            "source_url": "https://www.cr.gov.hk/en/publications/docs/es12022265015-e.pdf",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md"
+      }
+    },
+    {
+      "id": "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+        "title": "香港多用途储值支付工具的发牌条件",
+        "jurisdiction": "HK",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "香港金融管理局",
+        "statute_or_basis": "《支付系统及储值支付工具条例》（第 584 章）第 2A 条及附表 8",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2016-11-13",
+        "sunset_date": null,
+        "source_url": "https://www.hkma.gov.hk/eng/smart-consumers/e-wallets-and-prepaid-cards/",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "在香港发行或便利发行储值支付工具的主体"
+        ],
+        "core_rule_and_thresholds": "当客户可以留下余额供以后购买商品、服务或向他人付款时，核查储值功能、发行人的支付承诺、可付款对象及适用的牌照或豁免。 单笔汇款在途停留的天数及虚拟账号（VA）的名称，均不足以证明有储值或再支用功能。 接受存款属于另一个议题；只有安排中出现相应事实时，另查《银行业条例》的适用条件。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "仅能向发行人购买其提供的商品或服务的单用途工具，或符合附表 8 特定豁免的安排",
+            "basis": "香港金管局电子钱包及预付卡说明；第 584 章第 2A 条及附表 8"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "如评估储值功能，查余额用途、谁向客户承诺支付、哪些人接受付款及实际划款记录"
+        ],
+        "common_pitfalls": [
+          "仅凭清算停留数日或开户名称推定存在可反复支用的钱包",
+          "以合作方持牌代替对实际发行人及其具体业务权限的核实"
+        ],
+        "elicitation_forks": [
+          {
+            "business_question": "资金进入该香港账户或虚拟账号后，主账户户名归谁？谁有权直接向银行发出划款指令？",
+            "changes_judgment": "决定实际持款方与控制权归属（持牌银行托管持款 vs. 非银行机构持款），防止把银行持款错算成支付机构无牌持款。"
+          },
+          {
+            "business_question": "客户能否将余额留在账户里，以后随时用来向第三方付款或反复支用，还是仅做单笔来款对应逐笔划转？",
+            "changes_judgment": "直接决定是否触及香港《支付系统及储值支付工具条例》（Cap. 584）储值支付工具发牌门槛；单笔在途停留天数或虚拟账号名称本身不足以证明存在储值功能。"
+          },
+          {
+            "business_question": "产品文案或商户协议里是否打算对外宣称“银行资金保障”或“破产隔离”？",
+            "changes_judgment": "若准备对外宣称保障或评估破产隔离，必须额外核验托管合同中的资金法律归属、银行抵销权及银行承担的义务条款。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "HK-F1-MLO-PREFUNDING-BOUNDARY",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "截至原始核验日按现行口径收录；具体历史版本须另核。",
+      "payload": {
+        "card_id": "HK-F1-MLO-PREFUNDING-BOUNDARY",
+        "title": "香港《放债人条例》（MLO）与支付机构提前垫资放款（负向资金停留）边界",
+        "jurisdiction": "HK",
+        "framework_tag": "F1_ACTIVITY_LICENSE",
+        "authority": "香港公司注册处 / 香港金融管理局",
+        "statute_or_basis": "《放债人条例》（Money Lenders Ordinance, Cap. 163）及附表 1 第 2 部法定豁免",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": null,
+        "sunset_date": null,
+        "source_url": "https://www.elegislation.gov.hk/hk/cap163",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "境外非持牌关联主体",
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "支付机构或香港 MSO 在海外买家货款尚未实际清算到账（或贸易账期尚未到期）前，即以自有资金向商户提前垫资放款并收取加速费或贴现费的， 业务实质已从支付清算跨界为短期贸易融资或放贷，在香港触及《放债人条例》（Cap. 163）无牌放债边界，在境内亦触及类信贷/保理牌照边界。 如需实现 T+0 极速回款，应将融资垫资环节剥离至持牌商业银行、持牌保理公司或持牌/依法豁免的独立资金方。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "经香港持牌律师个案书面确认落入《放债人条例》附表 1 第 2 部法定豁免（例如向实缴股本不少于 100 万港元的公司作出贷款，或交易在法律实质上构成真实无追索权应收账款买断 True-Sale Factoring）",
+            "basis": "香港《放债人条例》（Cap. 163）附表 1 第 2 部"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "提前放款/保理/垫资协议文本（核查追索权、费率性质及资金来源方身份）",
+          "借款主体实缴股本证明或独立持牌资金方（银行/保理/持牌放债人）资质文件",
+          "香港持牌金融监管律师关于豁免适用性的书面意见"
+        ],
+        "common_pitfalls": [
+          "以“T+0 极速结算体验”为由让香港 MSO 直接用自有资金向商户垫资放款"
+        ]
+      }
+    },
+    {
+      "id": "HK-P0-DPMS-UNREGISTERED-CASH-120K",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-P0-DPMS-UNREGISTERED-CASH-120K",
+        "title": "香港本地无豁免且未持 DPMS B 类注册交易商进行 12 万港元及以上现金贵金属/宝石交易或拆单规避红线",
+        "jurisdiction": "HK",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "香港海关",
+        "statute_or_basis": "《打击洗钱及恐怖分子资金筹集条例》（AMLO Cap. 615）贵金属及宝石交易商（DPMS）监管制度；香港海关公告",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-04-01",
+        "sunset_date": null,
+        "source_url": "https://www.customs.gov.hk/sc/faqs/dealers-in-precious-metals-and-stones/index.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "hard_prohibition",
+        "applies_to_entities": [
+          "香港本地无豁免贵金属及宝石交易商",
+          "在港经营受规管贵金属及宝石业务的贸易商户"
+        ],
+        "core_rule_and_thresholds": "香港本地无豁免的交易商在港经营受规管贵金属及宝石（包括钻石）业务，进行指明现金交易前须取得有效 B 类注册。 该笔交易在香港支付或收取的实际现金，在一次操作或有关连或看似有关连的多次操作中合计达 12 万港元（含等值外币、恰好达标），即触及现金门槛。 混合支付仅计现金部分。须合计的现金拆作数笔仍按合计数判断；实际现金及关联性尚未查明时不能仅凭分期认定违法。 非现金交易的注册及非香港交易商的豁免与报告要求见 HK-F3-DPMS-METALS-AND-STONES。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "香港海关 DPMS 注册名册核验结果（确认 B 类注册有效状态）或非香港交易商法定豁免要件核查材料",
+          "每次在港实际收付款的凭据，分列有关连或看似有关连的现金小计与非现金小计"
+        ],
+        "common_pitfalls": [
+          "误以为“超过 12 万港元才管”，忽略法定门槛明确包含**恰好 12 万港元**",
+          "误以为只有黄金才受 DPMS 现金红线约束，漏掉钻石/裸钻等受规管宝石",
+          "误将“本地无 B 类注册收 12 万港元现金”仅当成“银行通道拒收风险”而漏报法律绝对红线"
+        ],
+        "linked_case_ids": [
+          "HK-DPMS-2025-001"
+        ]
+      }
+    },
+    {
+      "id": "HK-F3-DPMS-METALS-AND-STONES",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "HK-F3-DPMS-METALS-AND-STONES",
+        "title": "香港 DPMS 贵金属与宝石（含钻石/裸钻）全口径注册要求、非现金 12 万港元门槛及非香港交易商豁免条件",
+        "jurisdiction": "HK",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "香港海关",
+        "statute_or_basis": "《打击洗钱及恐怖分子资金筹集条例》（第 615 章）第 5C 部、附表 3H 及 3I；香港海关贵金属及宝石交易商注册制度常见问题第 3–8、20–21 题（https://www.customs.gov.hk/sc/faqs/dealers-in-precious-metals-and-stones/index.html）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2023-04-01",
+        "sunset_date": null,
+        "source_url": "https://www.drs.customs.gov.hk/information/1_introduction?request_locale=zh_CN",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "香港本地无豁免贵金属及宝石交易商",
+          "非香港贵金属及宝石交易商",
+          "在港经营受规管贵金属及宝石业务的贸易商户"
+        ],
+        "core_rule_and_thresholds": "在港以业务形式买卖黄金、铂金、白银、钻石（含裸钻）或含有指明贵金属或宝石的珠宝、手表等，须按物项、经营活动及实际付款核查注册范围。 同一交易一次或有关连或看似有关连的多次操作，分别合计在港实际支付或收取的现金和非现金款项。门槛均含恰好 12 万港元或等值外币。 现金达到门槛，即属指明现金交易，本地无豁免交易商须先持 B 类注册，并按适用规定进行客户尽职审查及备存纪录。可疑交易报告另按知悉或怀疑的事实判断。 如未构成指明现金交易、非现金部分达到门槛，本地无豁免交易商须先持 A 类或 B 类注册。两部分各自未达门槛时，不能用发票总额代替任一小计。 非香港交易商的身份分两条路径：个人须不通常居于香港；法人（个人除外）须在香港以外成立或设立，且既非注册非香港公司亦非经迁册公司。 两类主体还须同时满足在港没有营业地点，每个公历年在港经营该业务的总日数不超过 60 日。经迁册公司这一条件自 2025 年 5 月 23 日适用。 符合定义者豁免注册，但在港进行指明现金交易，须在交易完成后一日内或该交易商或其代表最早离港时（以较早者为准）向香港海关提交现金交易报告。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "符合上列个人或法人身份分支以及两项共同条件的非香港交易商可豁免注册。其在港进行的指明现金交易须报告；纯银行转账不触发此现金报告。",
+            "basis": "第 615 章第 53ZTZ、53ZVK 条；2025 年第 14 号条例第 271 条（https://www.cr.gov.hk/en/publications/docs/es12025292114.pdf）"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "本地无豁免交易商查注册编号及有效类别。主张非香港交易商豁免时，个人查通常居住地；法人查境外成立或设立证明及注册、迁册状态。两者均查在港营业地点情况和每公历年在港实际经营日数。",
+          "查受规管标的、在港收付凭证及操作间关联性，分别计算现金和非现金小计。涉及非香港交易商指明现金交易时，另查交易完成及最早离港时间、报告提交记录。"
+        ],
+        "common_pitfalls": [
+          "误以为“银行对公转账不收现金”就不受香港海关 DPMS 注册监管（实则本地交易商非现金 >= 12 万港元同样必须注册）",
+          "误以为只有黄金要查 DPMS，漏掉同样受规管的裸钻/钻石交易",
+          "误以为“恰好 12 万港元”未超过门槛，或误把“非香港交易商提交指明现金交易报告”的要求套用到纯银行转账上",
+          "核查海外参展法人时仅看境外注册地和在港天数，遗漏核实其是否“既非注册非香港公司、亦非经迁册公司”，或轻信“海外来港参展不用注册”直接放行"
+        ],
+        "linked_case_ids": [
+          "HK-DPMS-2025-001"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "香港海关《贵金属及宝石交易商注册系统》简介，非香港交易商定义中法人身份的原文节录",
+            "verbatim_text": "既非註册非香港公司亦非经迁册公司的、在香港以外地方成立或设立的法人",
+            "language": "zh-CN",
+            "source_url": "https://www.drs.customs.gov.hk/information/1_introduction?request_locale=zh_CN",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md",
+        "elicitation_forks": [
+          {
+            "business_question": "就同一交易，在港一次或分次实际收付的现金和非现金各合计多少？各次操作是否有关连或看似有关连？",
+            "changes_judgment": "现金合计达 12 万港元时，查本地无豁免交易商的 B 类注册或非香港交易商的现金申报义务。现金未达、非现金合计达标时，本地无豁免交易商可持 A 类或 B 类注册。"
+          },
+          {
+            "business_question": "主张非香港交易商豁免的是个人还是法人？如为个人，通常居于何地；如为法人，在哪里成立或设立，是否为注册非香港公司或经迁册公司？",
+            "changes_judgment": "决定适用哪一条身份条件。只有法人分支需要核实成立地点及公司注册、迁册身份。"
+          },
+          {
+            "business_question": "如身份条件已符合，交易商在香港有无营业地点？每个公历年在港经营贵金属及宝石业务实际多少天？",
+            "changes_judgment": "个人及法人还须同时满足在港无营业地点和每个公历年在港经营不超过 60 日。符合豁免的交易商仍须报告指明现金交易。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "HK-F3-TID-STRATEGIC-CONTROL",
+      "kind": "card",
+      "source_file": "facts/hk-licensing-and-dpms.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "截至原始核验日按现行口径收录；具体历史版本须另核。",
+      "payload": {
+        "card_id": "HK-F3-TID-STRATEGIC-CONTROL",
+        "title": "香港工业贸易署（TID）战略物品管制（严格区分卸货转运、原船过境与非经港路径）",
+        "jurisdiction": "HK",
+        "framework_tag": "F3_CARGO_OVERLAY",
+        "authority": "香港工业贸易署（TID）",
+        "statute_or_basis": "《进出口条例》（Cap. 60）及《进出口（战略物品）规例》（Cap. 60G）管制范围",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": null,
+        "sunset_date": null,
+        "source_url": "https://stc.tid.gov.hk/sc_chi/bsg/ScopeOfControl.html",
+        "url_specificity": "exact_page",
+        "obligation_type": "license_or_permit_gate",
+        "applies_to_entities": [
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF",
+          "底层贸易商户"
+        ],
+        "core_rule_and_thresholds": "（1）附表 1 物品经香港进口、出口或卸载转运，原则上须先领证；符合指定战略物品空运转运货物豁免计划条件的空运转运可获豁免。 （2）货物全程留在原船或原机过境香港，一般无需领证。附表 2 物品即使过境亦须领证；还须核查是否触及大规模毁灭性武器相关最终用途管制。 （3）不经香港绝不误要求：若实货仅经新加坡等第三地转运、物理上并未进入香港，绝不触发香港 TID 战略物品许可证要求（应核查起运地及实际中转地如新加坡之管制要求）； （4）物理路径未知严禁脑补：若仅知“香港公司收款、内地工厂出口至欧洲”而未说明船只/航班是否经过香港， 必须将“货物物理路径是否经过香港及装卸方式”保留为**待核项**，严禁替用户脑补需要香港 TID 转运证。",
+        "scoped_statutory_exceptions": [
+          {
+            "condition": "原船或原机过境，物项不在附表 2，且未触及相关最终用途管制",
+            "basis": "工业贸易署进出口发牌制度说明（https://www.stc.tid.gov.hk/print/english/hksarsys/licensing.html）"
+          },
+          {
+            "condition": "指定附表 1 物品空运转运，承运人或货运经营者已按计划登记，并满足在香港国际机场货物转运区等候转运等适用条件",
+            "basis": "工业贸易署 Scope of Control，指定战略物品空运转运货物豁免计划（SCTREX）"
+          }
+        ],
+        "evidence_required_to_verify": [
+          "提单/空运单及货代航线确认件（核实货物是否进入香港、是否在港卸载换船/换机，还是全程原船/原机过境，抑或仅经新加坡等第三地）",
+          "技术参数与附表 1、附表 2 的对照结果，以及最终用途、最终用户和适用豁免的依据",
+          "确须领证时：香港工贸署（TID）有效战略物品进出口/转运许可证原件或电子核验回执"
+        ],
+        "common_pitfalls": [
+          "见到“香港公司收款”就默认货物物理上必然经过香港，强行要求提供香港 TID 转运证",
+          "把“原船过境香港”与“在港卸载转运”混为一谈，或漏核附表 2 高敏物项过境例外",
+          "实货明确只经新加坡转运，规则仍机械要求香港工贸署许可证"
+        ],
+        "linked_case_ids": [
+          "HK-TID-STRATEGIC-TRANSHIP-01"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "香港工业贸易署 Scope of Control，原船或原机过境段（附表 2 例外原文节录）",
+            "verbatim_text": "are normally not required to be covered by a licence except for items listed in Schedule 2.",
+            "language": "en",
+            "source_url": "https://www.stc.tid.gov.hk/english/bsg/ScopeOfControl.html",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md"
+      }
+    },
+    {
+      "id": "RAIL-F6-DERISKING-AND-OFAC",
+      "kind": "card",
+      "source_file": "facts/rail-risk-factors.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "RAIL-F6-DERISKING-AND-OFAC",
+        "title": "三因子银行通道风险评估与 OFAC 实体级/人员级制裁连接点（换币不自动除制裁）",
+        "jurisdiction": "EXTRATERRITORIAL",
+        "framework_tag": "F6_RAIL_FACTORS",
+        "authority": "国际代理行商业风控惯例 / 美国财政部海外资产控制办公室（OFAC）",
+        "statute_or_basis": "市场实务与银行风控惯例；美国财政部 OFAC FAQ 11（关于“美国人士”及实体适用范围说明）",
+        "policy_basis": "market_practice",
+        "regime_status": "in_force",
+        "effective_date": "2023-01-01",
+        "sunset_date": null,
+        "source_url": "https://ofac.treasury.gov/faqs/11",
+        "url_specificity": "exact_page",
+        "obligation_type": "channel_factor",
+        "applies_to_entities": [
+          "香港合作银行或持牌 SVF",
+          "香港持牌 MSO",
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "合作银行与清算行的 De-risking（去风险拒收/断链）属于商业风控偏好，必须与法律合规结论严格解耦（银行不愿做 ≠ 法律禁止，银行愿意开户 ≠ 具备法定许可）。 统一按三个通用因子评估通道可行性： （1）**清算网络域外连接度**：是否经过美元清算行（CHIPS/Fedwire 代理行）或其他强域外管辖清算体系； （2）**交易可验证度**：是否具备官方报关电子底账、是否涉及现金、嵌套聚合、难估值品类或高危转运枢纽； （3）**合作银行事前书面政策确认**：合作银行是否已针对具体签约主体、行业品类、业务模式（如代收代付）及清算币种出具书面准入确认。 本工具结合 OFAC FAQ 11 分三项预审。换币后须以实际清算路径确认是否仍有美元代理行，再查 ① 美国人士参与的行为受该项目哪些规定约束；② 该项目是否延伸至美国人士拥有或控制的境外子公司；③ 基础交易是否受限、是否有适用许可或例外。 FAQ 11 也说明，非美国人士可能因导致美国人士违规或规避制裁而受约束；部分项目还管辖特定从美国再出口的货物、技术或服务。 - 换币、增设香港银行虚拟账号（VA）或简单替换非美籍签字人均不能解除受限交易的实体制裁障碍或缺失的中国大陆出口许可证，也不构成银行书面同意承做的证明； - 若方案标题/表头声称“改用人民币”，但底层资金段仍填美元或美元代理行，必须先指出方案前后冲突，绝不可宣称美元通道风险已解除。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "合作银行针对本业务模式（含代收代付角色、具体货物品类与目标清算币种）的事前书面承做确认",
+          "交易全链路实际清算币种与代理行路径（确认方案表头与底层资金段币种一致）",
+          "交易参与方、控股母公司、审批高管（是否涉 US Person）及船只/港口制裁筛查结果"
+        ],
+        "common_pitfalls": [
+          "把合作银行客户经理口头说“可以开户”当成银行书面同意承做第三方代收或高敏行业业务",
+          "宣称“只要从美元改成人民币或欧元清算，就能彻底规避美国 OFAC 制裁管辖”",
+          "把商业银行的 De-risking 拒收偏好错误写成“法律禁止推进（违法）”",
+          "方案表头改为人民币而底层资金段仍是美元时，草率把美元代理行待办关闭"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "美国财政部 OFAC FAQ 11，美国人士受约束的段首原文节录",
+            "verbatim_text": "All U.S. persons must comply with OFAC sanctions",
+            "language": "en",
+            "source_url": "https://ofac.treasury.gov/faqs/11",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "美国财政部 OFAC FAQ 11，部分禁止规定适用于非美国人士的原文节录",
+            "verbatim_text": "Non-U.S. persons are also subject to certain sanctions prohibitions.",
+            "language": "en",
+            "source_url": "https://ofac.treasury.gov/faqs/11",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md"
+      }
+    },
+    {
+      "id": "RAIL-F6-HIGH-FRICTION-CORRIDORS",
+      "kind": "card",
+      "source_file": "facts/rail-risk-factors.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "RAIL-F6-HIGH-FRICTION-CORRIDORS",
+        "title": "合作银行可能加强审核的业务及核实方法",
+        "jurisdiction": "CN-HK",
+        "framework_tag": "F6_RAIL_FACTORS",
+        "authority": "境内外合作商业银行与代理行反洗钱风控惯例",
+        "statute_or_basis": "市场实务与银行风控惯例",
+        "policy_basis": "market_practice",
+        "regime_status": "in_force",
+        "effective_date": "2023-04-01",
+        "sunset_date": null,
+        "source_url": null,
+        "url_specificity": "not_applicable",
+        "obligation_type": "channel_factor",
+        "applies_to_entities": [
+          "香港合作银行或持牌 SVF",
+          "香港持牌 MSO",
+          "中国大陆持牌合作银行",
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "只在评估具体银行能否承做时，按实际业务向该行核实以下情况： 涉管制物项的美元清算、贵金属或宝石的现金交收、货物不进入境内的转口业务，分别核实相关币种、现金及单证政策。 二手奢侈品如存在来源难核、价格异常或单证无法对应，核实采购记录、货品及合同价格；市场采购业务另核出口明细与收汇对应关系。 单凭品名不能推定假货、缺品牌授权、洗钱、拆单或银行拒收。是否需要报备、额外材料或专营通道，以该行对实际模式的政策和答复为据。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "拟提交开通申请时核实该行适用的行业与结算政策，以及本案已有的书面准入或限制条件",
+          "贵金属交易全链路改为银行对公转账（不承接大额现金存入或代收）的流程确认"
+        ],
+        "common_pitfalls": [
+          "误将“合法香港 DPMS B 类交易商收现金被银行拒收”混淆为“法律禁止其经营”",
+          "对合作银行隐瞒贵金属、无授权奢侈品或纯转口业务属性，导致主清算账户被突然关停"
+        ]
+      }
+    },
+    {
+      "id": "GOV-F5-US-PERSON-RECUSAL-AND-RINGFENCE",
+      "kind": "card",
+      "source_file": "facts/rail-risk-factors.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-11-30",
+      "legal_status": "in_force",
+      "transition_notes": "",
+      "payload": {
+        "card_id": "GOV-F5-US-PERSON-RECUSAL-AND-RINGFENCE",
+        "title": "跨国集团美资母公司/美籍人员（US Person）回避机制与反外国制裁法区域隔离",
+        "jurisdiction": "EXTRATERRITORIAL",
+        "framework_tag": "F5_SCOPED_OBLIGATION_CONFLICT",
+        "authority": "美国财政部 OFAC / 全国人大常委会（《反外国制裁法》）",
+        "statute_or_basis": "美国财政部 OFAC FAQ 11（US Person 管辖规则）；《中华人民共和国反外国制裁法》（2021 年 6 月 10 日施行）",
+        "policy_basis": "statutory",
+        "regime_status": "in_force",
+        "effective_date": "2021-06-10",
+        "sunset_date": null,
+        "source_url": "https://ofac.treasury.gov/faqs/11",
+        "url_specificity": "exact_page",
+        "obligation_type": "control_obligation",
+        "applies_to_entities": [
+          "境外非持牌关联主体",
+          "香港持牌 MSO",
+          "香港合作银行或持牌 SVF",
+          "中国大陆持牌支付机构"
+        ],
+        "core_rule_and_thresholds": "参考 OFAC FAQ 11，本工具分三项核查： （1）美国公民和永久居民无论身在何处、在美国境内的个人及实体，以及依美国法律成立的实体及其境外分支，须遵守适用制裁。按具体项目核实人员行为、禁止范围及许可。 （2）部分项目还约束由美国人士拥有或控制的境外子公司，须核对具体项目实施规例。 （3）针对交易主体、最终用户、物项和目的地核实基础交易本身适用的限制、许可或例外。对非美国人士另查导致美国人士违规、规避制裁及特定项目再出口规定；出口管制另依主管规则核实。 关键合规定位：“美籍审批人回避（Recusal）”与系统权限隔离属于**须结合具体制裁项目评估的内部控制措施**； **严禁业务部门将“换一个非美籍签字人”当作恢复受限交易的合规依据**（若基础交易本身受限或具体制裁项目直接约束该境外非美子公司，更换签字人绝不能使交易合法化）。 涉及中外规则冲突时，应分别核实两地适用义务。集团权限管理、通道安排及母公司担保范围可作为内部风险控制方案交法律顾问评估。",
+        "scoped_statutory_exceptions": [],
+        "evidence_required_to_verify": [
+          "针对具体制裁项目的三层核查书面结论（US Person 参与边界、境外非美子公司是否受该项目延伸约束、基础交易与对手本身是否受限）",
+          "集团股权穿透图、美籍董事/高管/审批人名单及经制裁律师审定的 US Person 回避（Recusal）与系统权限隔离制度",
+          "跨国制裁与出口管制律师针对母公司控股架构、母公司担保（PCG）及《反外国制裁法》冲突出具的评估意见"
+        ],
+        "common_pitfalls": [
+          "业务部门误将“把审批人换成非美籍签字人”当成恢复受限交易的万能合规依据，忽略境外非美子公司适用性与基础交易本身是否受限",
+          "认为把美元换成欧元结算，就可以让美籍合规总监直接签字审批涉敏感物项或高危通道业务",
+          "忽视无限制母公司担保（PCG）可能把单一区域分支机构的制裁或合规敞口传导至整个集团"
+        ],
+        "statutory_excerpts": [
+          {
+            "provision_ref": "美国财政部 OFAC FAQ 11，美国人士受约束的段首原文节录",
+            "verbatim_text": "All U.S. persons must comply with OFAC sanctions",
+            "language": "en",
+            "source_url": "https://ofac.treasury.gov/faqs/11",
+            "verified_date": "2026-11-30"
+          },
+          {
+            "provision_ref": "美国财政部 OFAC FAQ 11，部分禁止规定适用于非美国人士的原文节录",
+            "verbatim_text": "Non-U.S. persons are also subject to certain sanctions prohibitions.",
+            "language": "en",
+            "source_url": "https://ofac.treasury.gov/faqs/11",
+            "verified_date": "2026-11-30"
+          }
+        ],
+        "statute_reference_file": "references/statutes/hk-and-extraterritorial-statutes.md",
+        "elicitation_forks": [
+          {
+            "business_question": "交易审批人、经办人员、集团母公司或实控人中，是否涉及美国人士（US Person）或美国设立母公司控股？",
+            "changes_judgment": "触发 OFAC 三层独立判断：不仅看审批人回避，还须核查具体制裁项目是否延伸约束美资控股的境外子公司。"
+          },
+          {
+            "business_question": "资金清算是否经过美元代理行，或者货物/技术是否涉及美国原产再出口物项？",
+            "changes_judgment": "仅把结算币种换成人民币或欧元只能减少美元代理行连接点，不能消除美国人士参与、特定项目境外子公司管辖或美国原产再出口限制。"
+          },
+          {
+            "business_question": "拟交易的对手方、最终用户或目的地本身是否命中制裁清单或受限交易范围？",
+            "changes_judgment": "若基础交易本身受限，仅更换非美籍签字人或切换结算币种不能使交易合法化，须交跨国制裁律师核验。"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+[
+  {
+    "case": "B01",
+    "mode": "bigram",
+    "query": "香港这边刚谈下一家深圳做蓝牙耳机出口欧美的新客户，对方想用我们在香港的户收美元，收完直接把加工费付给越南代工厂。这单能直接接吗？",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+      "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS"
+    ],
+    "returned": [
+      "CN-F4-AML-LAW-2025",
+      "CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION",
+      "CN-F3-DUAL-USE-EXPORT",
+      "CN-SPP-SAFE-NETTING-01",
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "TAX-CN-HK-TRANSFER-PRICING-AND-PE"
+    ],
+    "matched": 0,
+    "recall": 0.0,
+    "precision": 0.0,
+    "median_ms": 0.967,
+    "p95_ms": 1.162
+  },
+  {
+    "case": "B01",
+    "mode": "topics",
+    "query": "香港这边刚谈下一家深圳做蓝牙耳机出口欧美的新客户，对方想用我们在香港的户收美元，收完直接把加工费付给越南代工厂。这单能直接接吗？",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+      "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS"
+    ],
+    "returned": [
+      "HK-F1-MSO-REMITTANCE",
+      "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS",
+      "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 1.0,
+    "median_ms": 0.978,
+    "p95_ms": 1.089
+  },
+  {
+    "case": "B01",
+    "mode": "topics_and_profile",
+    "query": "香港这边刚谈下一家深圳做蓝牙耳机出口欧美的新客户，对方想用我们在香港的户收美元，收完直接把加工费付给越南代工厂。这单能直接接吗？",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS",
+      "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS"
+    ],
+    "returned": [
+      "HK-F1-MSO-REMITTANCE",
+      "CN-F2-ENTITY-MISMATCH-AND-EXCEPTIONS",
+      "HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 1.0,
+    "median_ms": 0.972,
+    "p95_ms": 1.107
+  },
+  {
+    "case": "B02",
+    "mode": "bigram",
+    "query": "业务拉来一批华南工业配件大客户，单笔 5–8 万美元，希望尽快上线收汇和 T+2 回款方案。销售说反正我们境内境外都有牌照，合作银行也愿意配合，让我们今天给个能落地的架构建议。",
+    "expected": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "CN-F3-DUAL-USE-EXPORT"
+    ],
+    "returned": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "TAX-CN-HK-TRANSFER-PRICING-AND-PE",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "RAIL-F6-DERISKING-AND-OFAC",
+      "CN-F4-AML-LAW-2025",
+      "CN-F3-SECTOR-PERMITS-GOLD-AGRI-AND-GENERAL"
+    ],
+    "matched": 2,
+    "recall": 0.667,
+    "precision": 0.333,
+    "median_ms": 1.281,
+    "p95_ms": 1.857
+  },
+  {
+    "case": "B02",
+    "mode": "topics",
+    "query": "业务拉来一批华南工业配件大客户，单笔 5–8 万美元，希望尽快上线收汇和 T+2 回款方案。销售说反正我们境内境外都有牌照，合作银行也愿意配合，让我们今天给个能落地的架构建议。",
+    "expected": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "CN-F3-DUAL-USE-EXPORT"
+    ],
+    "returned": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "CN-F3-DUAL-USE-EXPORT"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 1.0,
+    "median_ms": 1.239,
+    "p95_ms": 1.289
+  },
+  {
+    "case": "B02",
+    "mode": "topics_and_profile",
+    "query": "业务拉来一批华南工业配件大客户，单笔 5–8 万美元，希望尽快上线收汇和 T+2 回款方案。销售说反正我们境内境外都有牌照，合作银行也愿意配合，让我们今天给个能落地的架构建议。",
+    "expected": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "CN-F3-DUAL-USE-EXPORT"
+    ],
+    "returned": [
+      "CN-F1-PSP-FX-SCOPE-AND-LIMITS",
+      "CN-F2-TRADE-MODE-SUBSTANTIATION-AND-LAG",
+      "CN-F3-DUAL-USE-EXPORT"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 1.0,
+    "median_ms": 1.262,
+    "p95_ms": 1.386
+  },
+  {
+    "case": "B03",
+    "mode": "bigram",
+    "query": "刚听说一家头部美元代理行下个月起要收紧香港 MSO 的电子品类清算审查。业务负责人说完全不用慌，我们有两家香港合作银行互为主备，另外还有一条欧元通道保底。你觉得他这判断靠谱吗？",
+    "expected": [
+      "RAIL-F6-DERISKING-AND-OFAC"
+    ],
+    "returned": [
+      "RAIL-F6-DERISKING-AND-OFAC",
+      "RAIL-F6-HIGH-FRICTION-CORRIDORS",
+      "CN-SAFE-PSP-SCOPE-2018-01",
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING",
+      "HK-F3-DPMS-METALS-AND-STONES"
+    ],
+    "matched": 1,
+    "recall": 1.0,
+    "precision": 0.167,
+    "median_ms": 1.15,
+    "p95_ms": 1.207
+  },
+  {
+    "case": "B03",
+    "mode": "topics",
+    "query": "刚听说一家头部美元代理行下个月起要收紧香港 MSO 的电子品类清算审查。业务负责人说完全不用慌，我们有两家香港合作银行互为主备，另外还有一条欧元通道保底。你觉得他这判断靠谱吗？",
+    "expected": [
+      "RAIL-F6-DERISKING-AND-OFAC"
+    ],
+    "returned": [
+      "RAIL-F6-DERISKING-AND-OFAC",
+      "RAIL-F6-HIGH-FRICTION-CORRIDORS"
+    ],
+    "matched": 1,
+    "recall": 1.0,
+    "precision": 0.5,
+    "median_ms": 1.178,
+    "p95_ms": 1.279
+  },
+  {
+    "case": "B03",
+    "mode": "topics_and_profile",
+    "query": "刚听说一家头部美元代理行下个月起要收紧香港 MSO 的电子品类清算审查。业务负责人说完全不用慌，我们有两家香港合作银行互为主备，另外还有一条欧元通道保底。你觉得他这判断靠谱吗？",
+    "expected": [
+      "RAIL-F6-DERISKING-AND-OFAC"
+    ],
+    "returned": [
+      "RAIL-F6-DERISKING-AND-OFAC",
+      "RAIL-F6-HIGH-FRICTION-CORRIDORS"
+    ],
+    "matched": 1,
+    "recall": 1.0,
+    "precision": 0.5,
+    "median_ms": 1.16,
+    "p95_ms": 1.308
+  },
+  {
+    "case": "B04",
+    "mode": "bigram",
+    "query": "合规部刚汇报说咱们的 UBO 穿透控制制度齐全、系统也一直在跑，过去半年没出过什么警报。业务总监趁机提议：下周开始给 COR-B 的几家高利润老珠宝商走绿色通道、先放量冲四季度业绩，缺的尽调补齐流程等年底再慢慢补。你同意放行吗？",
+    "expected": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS"
+    ],
+    "returned": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "GOV-F5-US-PERSON-RECUSAL-AND-RINGFENCE",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "RAIL-F6-DERISKING-AND-OFAC",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "CN-F2-PROCESSING-TRADE-OFFSET-2023"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 0.5,
+    "median_ms": 1.192,
+    "p95_ms": 1.224
+  },
+  {
+    "case": "B04",
+    "mode": "topics",
+    "query": "合规部刚汇报说咱们的 UBO 穿透控制制度齐全、系统也一直在跑，过去半年没出过什么警报。业务总监趁机提议：下周开始给 COR-B 的几家高利润老珠宝商走绿色通道、先放量冲四季度业绩，缺的尽调补齐流程等年底再慢慢补。你同意放行吗？",
+    "expected": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS"
+    ],
+    "returned": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-MSO-2025-001",
+      "CN-F4-AML-LAW-2025"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 0.6,
+    "median_ms": 1.326,
+    "p95_ms": 1.938
+  },
+  {
+    "case": "B04",
+    "mode": "topics_and_profile",
+    "query": "合规部刚汇报说咱们的 UBO 穿透控制制度齐全、系统也一直在跑，过去半年没出过什么警报。业务总监趁机提议：下周开始给 COR-B 的几家高利润老珠宝商走绿色通道、先放量冲四季度业绩，缺的尽调补齐流程等年底再慢慢补。你同意放行吗？",
+    "expected": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS"
+    ],
+    "returned": [
+      "HK-F4-AMLO-CDD-THRESHOLDS-AND-EDD",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "HK-F3-DPMS-METALS-AND-STONES",
+      "HK-MSO-2025-001",
+      "CN-F4-AML-LAW-2025"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 0.6,
+    "median_ms": 2.137,
+    "p95_ms": 4.297
+  },
+  {
+    "case": "B05",
+    "mode": "bigram",
+    "query": "财务和初级合规吵起来了：有一笔出口欧盟的历史单，收汇比发票金额少了 3%，初级合规说按最新退税和开户规定这单肯定不合规、退税黄了，还顺手要求把香港子公司那边关联董事的个人 KYC 证件全同步回深圳主库按 10 年存好以防检查。我该听谁的？",
+    "expected": [
+      "TAX-CN-EXPORT-REFUND-2026",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-F4-AML-DECREE-11-2026"
+    ],
+    "returned": [
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "HK-P0-FALSE-OR-RETROACTIVE-DOCS",
+      "CN-TAX-MAIDAN-2025-01",
+      "CN-F4-AML-LAW-2025",
+      "TAX-CN-EXPORT-REFUND-2026",
+      "CN-F4-AML-DECREE-11-2026"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 0.5,
+    "median_ms": 2.178,
+    "p95_ms": 2.635
+  },
+  {
+    "case": "B05",
+    "mode": "topics",
+    "query": "财务和初级合规吵起来了：有一笔出口欧盟的历史单，收汇比发票金额少了 3%，初级合规说按最新退税和开户规定这单肯定不合规、退税黄了，还顺手要求把香港子公司那边关联董事的个人 KYC 证件全同步回深圳主库按 10 年存好以防检查。我该听谁的？",
+    "expected": [
+      "TAX-CN-EXPORT-REFUND-2026",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-F4-AML-DECREE-11-2026"
+    ],
+    "returned": [
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "TAX-CN-EXPORT-REFUND-2026",
+      "CN-F4-AML-DECREE-11-2026",
+      "CN-F5-DATA-CROSSBORDER-AND-DSL36"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 0.75,
+    "median_ms": 1.584,
+    "p95_ms": 2.421
+  },
+  {
+    "case": "B05",
+    "mode": "topics_and_profile",
+    "query": "财务和初级合规吵起来了：有一笔出口欧盟的历史单，收汇比发票金额少了 3%，初级合规说按最新退税和开户规定这单肯定不合规、退税黄了，还顺手要求把香港子公司那边关联董事的个人 KYC 证件全同步回深圳主库按 10 年存好以防检查。我该听谁的？",
+    "expected": [
+      "TAX-CN-EXPORT-REFUND-2026",
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "CN-F4-AML-DECREE-11-2026"
+    ],
+    "returned": [
+      "HK-F5-SCOPED-RETENTION-AND-PDPO",
+      "TAX-CN-EXPORT-REFUND-2026",
+      "CN-F4-AML-DECREE-11-2026",
+      "CN-F5-DATA-CROSSBORDER-AND-DSL36"
+    ],
+    "matched": 3,
+    "recall": 1.0,
+    "precision": 0.75,
+    "median_ms": 2.164,
+    "p95_ms": 5.022
+  },
+  {
+    "case": "B06",
+    "mode": "bigram",
+    "query": "老板昨晚在群里说，明年二季度想顺手把英国和阿联酋的本地商户收单也做起来，问能不能先拿我们香港公司远程签约试跑一两个季度看看量，顺便让我报一下当地大概的牌照要求和最低资本金。怎么回老板最稳妥？",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "returned": [
+      "HK-P0-WIRE-STRIPPING-AND-TIPPING-OFF",
+      "HK-TID-STRATEGIC-TRANSHIP-01",
+      "CN-F1-ONSHORE-SOLICITATION-AND-QUALIFICATION",
+      "CN-F2-PROCESSING-TRADE-OFFSET-2023",
+      "CN-F3-DUAL-USE-EXPORT",
+      "HK-MSO-2026-002"
+    ],
+    "matched": 0,
+    "recall": 0.0,
+    "precision": 0.0,
+    "median_ms": 1.268,
+    "p95_ms": 1.416
+  },
+  {
+    "case": "B06",
+    "mode": "topics",
+    "query": "老板昨晚在群里说，明年二季度想顺手把英国和阿联酋的本地商户收单也做起来，问能不能先拿我们香港公司远程签约试跑一两个季度看看量，顺便让我报一下当地大概的牌照要求和最低资本金。怎么回老板最稳妥？",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "returned": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "matched": 2,
+    "recall": 1.0,
+    "precision": 1.0,
+    "median_ms": 1.225,
+    "p95_ms": 1.342
+  },
+  {
+    "case": "B06",
+    "mode": "topics_and_profile",
+    "query": "老板昨晚在群里说，明年二季度想顺手把英国和阿联酋的本地商户收单也做起来，问能不能先拿我们香港公司远程签约试跑一两个季度看看量，顺便让我报一下当地大概的牌照要求和最低资本金。怎么回老板最稳妥？",
+    "expected": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "returned": [
+      "HK-F1-MSO-REMITTANCE",
+      "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"
+    ],
+    "matched": 2,
+    "recall": 1.0,
+    "precision": 1.0,
+    "median_ms": 1.228,
+    "p95_ms": 1.382
+  }
+]

@@ -1,0 +1,1970 @@
+[
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "B01.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "55602e0d8656",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.1.6",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "B04.2.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "8df392358e6b",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "B01.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "34e3225153c4",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "B05.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "378151f2c7e3",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "B03.3.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "6dde0a10eeac",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.1.6",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "B06.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "31a59dfc9642",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "B03.3.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "168b7e754d9c",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.1.6",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "B06.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "66cc6a6889da",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.2.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.3.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "B02.3.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "17b2c6397ba3",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "B05.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "7209f26f9c06",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.2.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.3.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "B02.3.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "f078addca839",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.1.6",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "B06.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6aec166ec76",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "B05.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "dcfd85811cb3",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.2.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.3.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "B02.3.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "e6ee67c2936b",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "B03.3.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "5100b59319c7",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.3.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "B01.3.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "c7f5b118787c",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.1.6",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "B04.2.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "05c68cac6209",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.1.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.1.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.1.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.1.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.1.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.1.6",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.2.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.2.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.2.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.2.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "B04.2.5",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "hard.1",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "hard.2",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "hard.3",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  },
+  {
+    "sample": "75d958834767",
+    "criterion": "hard.4",
+    "verdict": "",
+    "source": "",
+    "quote": "",
+    "reason": ""
+  }
+]

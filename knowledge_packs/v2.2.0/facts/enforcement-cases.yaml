@@ -1,0 +1,259 @@
+schema_version: "2.1"
+document_type: enforcement_cases
+metadata:
+  id: facts-enforcement-cases
+  title: 中港跨境支付、外汇与贸易管制执法和司法案例
+  jurisdiction_scope: [CN, HK]
+  static_baseline_date: "2026-11-30"
+  last_verified_date: "2026-11-30"
+  notes: >-
+    每条记录引用办案机关、联合发布机关或政府发布的具体案例。decision_date 记录裁决或处罚决定日，
+    原文未披露时留空，并用 publication_date 记录官方通报日。处罚金额和结果只适用于所列当事人及期间；
+    architectural_takeaway 和 distinguishing_boundaries 为业务预审提示，不能代替个案认定。
+
+cases:
+  - case_id: CN-SPP-SAFE-NETTING-01
+    title: 赵某等人通过虚拟货币非法兑换迪拉姆与人民币案
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 浙江省杭州市中级人民法院（最高人民检察院、国家外汇管理局联合通报）
+    decision_date: "2022-09-05"
+    publication_date: "2023-12-27"
+    regime_status: in_force
+    source_url: "https://www.safe.gov.cn/safe/2023/1227/23710.html"
+    url_specificity: exact_page
+    verified_official_facts: >-
+      2019 年 2 月至 2020 年 4 月，赵某组织人员在迪拜收取迪拉姆，在境内向客户指定账户支付人民币，
+      再通过买卖泰达币补足人民币资金并赚取汇差。仅 2019 年 3 至 4 月即查实兑换人民币 4,385 万余元。
+    penalty_outcome: 赵某因非法经营罪一审获刑七年，并处罚金人民币 230 万元。2022 年 9 月 5 日二审驳回上诉，维持原判。该判决还涉及为非法支付结算平台提供帮助的事实。
+    architectural_takeaway: 发现境内外分别收付款并通过私下换汇实现资金循环时，核实实际换汇人、资金来源、清算通道和经营资格；已证实私下非法兑换的方案停止办理。
+    matched_provisions:
+      - 《中华人民共和国刑法》第二百二十五条
+      - 法释〔2019〕1号第二条（变相买卖外汇）
+    distinguishing_boundaries:
+      - 汇发〔2023〕28号规定的加工贸易进料对口抵扣，须满足同一境外对手、银行登记和还原申报等适用条件；合规的贸易抵扣与本案私下换汇的事实不同。
+      - 汇发〔2025〕47号自 2025 年 10 月 28 日实施。适用第二条试点净额结算须核实试点地区、审慎合规银行、优质企业、同一境外对手、交易类型及实际和还原数据申报。
+      - 仅知使用香港银行虚拟账号或境内商户收人民币时，清算路径仍待核实。
+
+  - case_id: CN-SPP-SAFE-FAKE-DOC-01
+    title: 郑某东等人利用持牌支付公司系统伪造交易明细骗购外汇案
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 重庆市第一中级人民法院（最高人民检察院、国家外汇管理局联合通报）
+    decision_date: "2022-09-05"
+    publication_date: "2023-12-27"
+    regime_status: in_force
+    source_url: "https://www.safe.gov.cn/safe/2023/1227/23710.html"
+    url_specificity: exact_page
+    verified_official_facts: >-
+      2014 年 9 月至 2016 年 12 月，钱某公司管理人员等为个人牟利，将买来的快递单号配成虚假跨境交易明细，
+      经公司系统向银行申请购付汇，帮助没有真实交易的 35 家公司和一名个人骗购约 4.77 亿美元外汇。
+    penalty_outcome: 郑某东因骗购外汇罪获刑六年，并处罚金人民币 6,000 万元，二审维持原判。重庆外汇管理部门暂停钱某公司的相关试点资格，购汇人武汉某贸易有限公司另被罚款人民币 334.8 万元。
+    architectural_takeaway: 支付机构审核时应把订单和物流记录与真实交易、购汇人及资金流对照，查明材料由谁生成及是否与该笔交易相符。
+    matched_provisions:
+      - 《全国人民代表大会常务委员会关于惩治骗购外汇、逃汇和非法买卖外汇犯罪的决定》第一条
+      - 《中华人民共和国外汇管理条例》第十二条
+    distinguishing_boundaries:
+      - 市场采购贸易（1039）项下，委托第三方报关的市场主体满足汇发〔2023〕28号规定的备案、联网数据及银行核验条件时，可以自身名义收汇。
+      - 受托出口或外综服业务应核查适用路径、代理权限和实际货物。商户暂缺物流底稿时先补证，不能仅据此认定虚构交易。
+
+  - case_id: CN-SAFE-GAOAN-BL-2017
+    title: 宁波高岸贸易使用他人已提货海运提单虚构转口贸易案
+    jurisdiction: CN
+    framework_tag: F2_SUBSTANTIATION_EXCEPTION
+    authority: 国家外汇管理局（2017 年 12 月 1 日通报案例二）
+    decision_date: null
+    publication_date: "2017-12-01"
+    regime_status: in_force
+    source_url: "https://www.safe.gov.cn/safe/2017/1201/8874.html"
+    url_specificity: exact_page
+    verified_official_facts: 2015 年 8 月，宁波高新区高岸贸易有限公司虚构转口贸易，凭其他公司已经提货的海运提单向境外支付 2,369 万美元。
+    penalty_outcome: 外汇局认定该行为构成逃汇，依据《外汇管理条例》第三十九条处以人民币 587 万元罚款。
+    architectural_takeaway: 同一提单或报关单再次出现，核对货权、合同分期、前次使用金额和剩余额度。真实分期且累计未超额可继续核验；证实使用虚假单证或重复占用交易额度的，停止该笔办理。
+    matched_provisions:
+      - 《中华人民共和国外汇管理条例》第十二条、第十四条、第三十九条
+    distinguishing_boundaries:
+      - 合同真实约定分期且累计收付有对应货值时，单号重复出现本身不能证明逃汇。
+      - 尚未取得前次核验金额或提货记录时，保留待核状态。1039 委托备案不能替代对虚假单证或重复占用的核查。
+
+  - case_id: CN-SAFE-PSP-SCOPE-2018-01
+    title: 智付虚假物流逃汇及支付宝超范围办理跨境支付两案
+    jurisdiction: CN
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 国家外汇管理局（2018 年 7 月 24 日通报案例十四、十六）
+    decision_date: null
+    publication_date: "2018-07-24"
+    regime_status: in_force
+    source_url: "https://www.safe.gov.cn/safe/2018/0724/9685.html"
+    url_specificity: exact_page
+    verified_official_facts: >-
+      2016 年 1 月至 2017 年 10 月，智付电子支付有限公司使用虚假物流信息办理跨境外汇支付 1,558.8 万美元。
+      另案中，支付宝（中国）网络技术有限公司在 2014 年 1 月至 2016 年 5 月超出核准范围办理跨境外汇支付，并存在国际收支申报错误。
+    penalty_outcome: 智付因上述逃汇行为被罚人民币 1,530.8 万元。支付宝因上述超范围及错误申报行为被罚人民币 60 万元。
+    architectural_takeaway: 分别核验支付机构办理该类业务的资格、登记范围、适用限额及底层交易信息，并核对申报数据。本通报反映当时试点制度下的处罚。
+    matched_provisions:
+      - 《中华人民共和国外汇管理条例》第十二条、第三十九条、第四十八条
+      - 通报所引当时的《支付机构跨境外汇支付业务试点指导意见》第六条和《国际收支统计申报办法》第七条
+    distinguishing_boundaries:
+      - 审查当前业务时按现行《支付机构外汇业务管理办法》及实际登记、变更和合作银行安排核验。已经合规覆盖的业务不因与旧案名称相同而受阻。
+      - 尚未取得机构登记文件或适用限额资料时，范围、额度均待核。
+
+  - case_id: CN-CUSTOMS-TUNGSTEN-2025
+    title: 市场采购出口夹带未申报受控钨粉案
+    jurisdiction: CN
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 中国海关（商务部中国出口管制信息网公布案例）
+    decision_date: null
+    publication_date: "2026-04-17"
+    regime_status: in_force
+    source_url: "https://exportcontrol.mofcom.gov.cn/article/hgfw/hgal/202605/1291.html"
+    url_specificity: exact_page
+    verified_official_facts: 2025 年 2 月，某企业以市场采购贸易方式申报出口无纺布包装袋等货物，实际夹带 20 千克未申报的钨粉。该批钨粉属于受管制物项，实际出口人未取得所需许可证。
+    penalty_outcome: 海关依据《出口管制法》第三十四条第一项处罚，并考虑配合调查、认错认罚及危害程度等实际情节，从轻罚款人民币 1 万元。
+    architectural_takeaway: 核验出口货物的实际成分、技术规格和物理流向。市场采购贸易的申报方式不改变受控货物的出口许可要求。
+    matched_provisions:
+      - 《中华人民共和国出口管制法》第三十四条第一项
+      - 商务部、海关总署公告2025年第10号（钨等相关物项出口管制）
+    distinguishing_boundaries:
+      - 技术参数、出口地或货流方向未知时先补证。原文的处罚对象是该批受控钨粉的实际出口人，不能据此将所有含钨货物归为受控品。
+      - 货物进口中国大陆时应另核进口和原出口地规则。对中国大陆出口交易应核实适用清单、最终用户、用途和许可条件，不能仅据品名或付款地认定无证出口。
+
+  - case_id: CN-TAX-MAIDAN-2025-01
+    title: 刘敬伟控制七户企业买单配票骗取出口退税案
+    jurisdiction: CN
+    framework_tag: TAX_NEXUS
+    authority: 国家税务总局 / 齐齐哈尔市铁锋区人民法院
+    decision_date: "2025-10"
+    publication_date: "2026-02-27"
+    regime_status: in_force
+    source_url: "https://www.chinatax.gov.cn/chinatax/n810219/c102025/c5247874/content.html"
+    url_specificity: exact_page
+    verified_official_facts: 2020 年至 2023 年，刘敬伟控制的七户企业购买其他企业的出口报关单信息，并配用虚开的农产品发票，以虚假的自身生产、出口业务申报退税。
+    penalty_outcome: 税务部门于 2024 年 2 月追缴骗取的退税款人民币 6,697.45 万元，三年内停止为七户企业办理出口退税。2025 年 10 月，法院判处刘敬伟有期徒刑十五年并处罚金，另十二人分别被判刑并处罚金。
+    architectural_takeaway: 退税审查应核实申请人是否实际生产或购进并出口相关货物，核对进项、货物及出口记录。其他企业确有货物出境不能证明申请人的退税业务真实。
+    matched_provisions:
+      - 《中华人民共和国刑法》第二百零四条
+      - 《中华人民共和国税收征收管理法》第六十六条
+    distinguishing_boundaries:
+      - 平台扣费、海外仓费用、返利或合规代收造成的收汇主体或金额差异，需按适用规则核实合同、付款凭证、逐笔对账及授权链，单凭差异不能认定买单配票。
+      - 依规定适用市场采购贸易增值税免税的交易，须区分免税与申报退税。真实的委托出口、外综服代办退税或代收汇，应核对各自的适用条件和凭证。
+
+  - case_id: HK-MSO-2025-001
+    title: 香港持牌金钱服务经营者违反尽调和记录要求并提供虚假或误导性文件案
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港海关 / 香港东区裁判法院
+    decision_date: "2025-11-04"
+    publication_date: "2025-11-07"
+    regime_status: in_force
+    source_url: "https://www.customs.gov.hk/sc/customs-announcement/press-release/index_id_4907.html"
+    url_specificity: exact_page
+    verified_official_facts: 海关在 2024 年 3 月的检查中发现，持牌公司 2022 年 2 至 7 月的汇款业务遗漏实益拥有人识别和核实、收款人记录及对相关汇款人的持续监察。该公司还在调查期间提交了虚假或误导性文件。
+    penalty_outcome: 2025 年 11 月 4 日，东区裁判法院裁定该公司罪名成立，合计罚款 32.8 万港元。
+    architectural_takeaway: 按交易及客户关系适用的规定核对实益拥有人、收款人和持续监察记录。发现历史遗漏时保全原始记录，如实记录补采日期和信息来源。
+    matched_provisions:
+      - 香港《打击洗钱及恐怖分子资金筹集条例》（第615章）附表2（尽职审查及备存记录）及有关提供虚假或具误导性文件的规定
+    distinguishing_boundaries:
+      - 按真实日期补采资料，与向海关提供虚假或误导性文件属于不同事实。历史遗漏仍须单独评估和整改。
+      - 单纯报文字段缺失时，核查涉及的法定义务及实际记录，不能直接推定提交了虚假文件。
+
+  - case_id: HK-MSO-2026-002
+    title: 香港男子无牌经营汇款业务定罪案
+    jurisdiction: HK
+    framework_tag: F1_ACTIVITY_LICENSE
+    authority: 香港海关 / 香港沙田裁判法院
+    decision_date: "2026-06-26"
+    publication_date: "2026-06-30"
+    regime_status: in_force
+    source_url: "https://www.customs.gov.hk/sc/customs-announcement/press-release/index_id_5416.html"
+    url_specificity: exact_page
+    verified_official_facts: 被告于 2024 年 6 至 8 月期间在未取得金钱服务经营者牌照的情况下经营金钱服务，所涉汇款约 165 万港元。
+    penalty_outcome: 沙田裁判法院裁定两项无牌经营金钱服务罪成立，判处监禁两个月，缓刑十二个月。
+    architectural_takeaway: 若有在香港为第三方经营汇款或兑换业务的事实，查明实际经营人及其有效牌照或所依赖的具体法定例外。其他集团公司的牌照不能证明经营人本身获准营业。
+    matched_provisions:
+      - 香港《打击洗钱及恐怖分子资金筹集条例》（第615章）第29条、附表1第1部
+    distinguishing_boundaries:
+      - 真实买卖方收付自身合同货款，应核实是否另有在港替第三方经营汇款的活动。
+      - 认可机构、储值支付工具持牌人等应分别核实适用豁免的身份及业务范围；仅凭角色名称、关联关系或未核实的代理协议不能作出牌照结论。
+
+  - case_id: HK-CFA-2024-TSL
+    title: 香港终审法院 Tam Sze Leung 案中的不同意处理书与银行停办决定
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港终审法院（香港律政司判决摘要）
+    decision_date: "2024-04-10"
+    regime_status: in_force
+    source_url: "https://www.doj.gov.hk/sc/notable_judgments/pdf/FACV_7_2023sc.pdf"
+    url_specificity: exact_page
+    verified_official_facts: >-
+      FACV 7/2023（[2024] HKCFA 8）中，证监会因涉嫌操纵市场将案件转介警方调查洗钱。警方联络银行后，
+      银行提交可疑交易报告，联合财富情报组对指明账户发出不同意处理书（LNC）。银行因疑虑未消而限制账户操作。
+      律政司司长于 2021 年 10 月在另一程序中取得法院限制令，相关 LNC 随后撤回。
+    penalty_outcome: >-
+      终审法院一致驳回上诉。警方联络银行的权力来自《警队条例》；《有组织及严重罪行条例》第25A(2)条处理披露后的刑责豁免。
+      拒绝同意表示未获相关豁免。本案中银行自行决定限制账户操作，警方没有发出冻结令。
+    architectural_takeaway: 分开记录 STR 报送、JFIU 回复（包括未回复）、机构自行停办的理由及复核，以及法院限制令的范围和期限。法院命令以另行取得的正式文书为准。
+    matched_provisions:
+      - 香港《有组织及严重罪行条例》（第455章）第25条、第25A条
+      - 香港《警队条例》（第232章）及《香港特别行政区基本法》第六条、第一百零五条
+    distinguishing_boundaries:
+      - 仅有 STR 回执或 JFIU 尚未回复时，不能记录为已获同意、已收 LNC 或法院已冻结。
+      - 机构应按具体疑点、适用法例及内部授权决定停办和复核范围。本案未确立所有机构均须由指定职称逐笔签批的规则。
+
+  - case_id: HK-DPMS-2025-001
+    title: 香港未注册本地公司进行钻石指明交易定罪案
+    jurisdiction: HK
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 香港海关 / 香港九龙城裁判法院
+    decision_date: "2025-09-19"
+    regime_status: in_force
+    source_url: "https://www.info.gov.hk/gia/general/202509/19/P2025091900758.htm"
+    url_specificity: exact_page
+    verified_official_facts: 2024 年 1 至 10 月，一间本地公司在香港未按贵金属及宝石交易商制度注册，多次进行每宗总额达 12 万港元以上的钻石交易。海关于同年 11 月调查。
+    penalty_outcome: 2025 年 9 月 19 日，九龙城裁判法院裁定该公司罪名成立，罚款合计 56.2 万港元。
+    architectural_takeaway: 核实香港交易商经营地、商品、单笔或有关连交易合计金额、付款方式、注册类别及适用例外。该通报没有指明个案的付款方式。
+    matched_provisions:
+      - 香港《打击洗钱及恐怖分子资金筹集条例》（第615章）第5B部
+    distinguishing_boundaries:
+      - 法定指明交易门槛为 12 万港元或以上。非现金指明交易可由 A 类或 B 类注册人经营，指明现金交易须另核 B 类注册或适用豁免。
+      - 非香港交易商须为非通常居港个人，或为境外设立且既非注册非香港公司亦非经迁册公司的法人，还须在港无营业地点、公历年在港经营不超过 60 日。符合豁免条件的交易商进行指明现金交易仍须报告；纯银行转账不触发该现金交易报告。
+      - 单笔及相关连交易合计均低于门槛时，不得仅据本案推定构成未注册指明交易。
+
+  - case_id: HK-HKMA-WIRE-2018-001
+    title: 摩根大通香港分行代号账户电汇及客户尽职审查等缺失纪律处分
+    jurisdiction: HK
+    framework_tag: F4_AML_AUTHORITY
+    authority: 香港金融管理局
+    decision_date: "2018-12-28"
+    regime_status: in_force
+    source_url: "https://www.hkma.gov.hk/media/eng/doc/key-information/press-release/2018/20181228e3a1.pdf"
+    url_specificity: exact_page
+    verified_official_facts: >-
+      2012 年 4 月至 2014 年 2 月，摩根大通香港分行部分代号账户汇出电汇的 SWIFT 报文使用代号，遗漏汇款人真实姓名，
+      识别和处理这类电汇的程序亦有缺失。金管局还发现私人银行业务的客户尽职审查、定期复核等问题，共认定违反附表2六项指明条文。
+    penalty_outcome: 金管局就多项缺失作出谴责并合计罚款 1,250 万港元，另令银行提交独立外聘顾问整改评估报告。处分声明第1段脚注2明确，考虑已经实施的整改，该命令排除电汇方面的缺失。
+    architectural_takeaway: 将客户身份记录与实际发出的付款报文核对，确认应随报文传递的姓名未被账户代号替代，并验证识别、处置不合规报文的程序。
+    matched_provisions:
+      - 香港《打击洗钱及恐怖分子资金筹集条例》（第615章）附表2第3(1)、5(1)、12(5)、19(1)、19(2)及19(3)条（处分时版本）
+    distinguishing_boundaries:
+      - 验证当前交易时依机构角色、金额、汇款类别及现行法核对所需资料。低额简化规则不意味着可以用代号取代仍须随附的姓名。
+      - 该罚款涵盖多项违规，未单列电汇罚额；独立顾问整改命令也不能作为单项电汇缺失的必然后果。
+
+  - case_id: HK-TID-STRATEGIC-TRANSHIP-01
+    title: 香港两家公司无适当许可证进出口 80 台微波放大器案
+    jurisdiction: HK
+    framework_tag: F3_CARGO_OVERLAY
+    authority: 香港海关 / 香港东区裁判法院
+    decision_date: "2006-08-16"
+    regime_status: in_force
+    source_url: "https://www.info.gov.hk/gia/general/200608/16/P200608160212.htm"
+    url_specificity: exact_page
+    verified_official_facts: 两家公司输入或输出受香港战略物品制度管制的微波放大器，未依照有效许可证办理。公报记载 80 台设备总值 2,292,787 港元。
+    penalty_outcome: 两家公司承认合计 14 项无适当许可证输入或输出战略物品的控罪，东区裁判法院于 2006 年 8 月 16 日判处罚款合计 92 万港元。
+    architectural_takeaway: 有货物实际进入或离开香港时，按物项、进出口及转运安排核对工贸署许可证和相关豁免。收款路径本身不能证明货物经过香港。
+    matched_provisions:
+      - 香港《进出口条例》（第60章）第6A条
+      - 香港《进出口（战略物品）规例》（第60G章）附表1及附表2
+    distinguishing_boundaries:
+      - 原船或原机过境与在港卸载转运适用条件不同。过境时仍应核实附表2和大规模毁灭武器最终用途管制；卸载转运另核适用的牌照或特定豁免。
+      - 已证实货物全程不经香港时，单凭香港公司收款不能触发该批货物的香港进出口许可要求。仅知收款地时，物理路径待核。
