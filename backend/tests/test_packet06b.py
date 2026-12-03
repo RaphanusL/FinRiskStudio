@@ -16,6 +16,7 @@ from scripts.compare_contracts import compare
 
 FIELDS = {
     "entity": ("name", "entity_kind jurisdiction"),
+    "license": ("entity_id license_kind", "scope_desc valid_from valid_to"),
     "account": ("name", "account_kind issuer_entity_id legal_holder_entity_id instruction_controller_entity_id "
                         "upstream_correspondent_entity_id legal_ownership_status setoff_waived_status"),
     "corridor": ("name", "owner_entity_id"),
@@ -60,6 +61,7 @@ def test_published_contract(model):
 
 def example():
     values = {
+        "license": dict(entity_id="@entity", license_kind="MPI", scope_desc="跨境汇款", valid_to="2027-01-01"),
         "fact": dict(field_name="settlement", value={"days": 1}, entity_id="@entity", flow_id="@flow",
                      evidence_ids=["@evidence"], state_layer="planned", epistemic_status="claimed"),
         "flow": dict(flow_kind="fund_flow", corridor_id="@corridor", via_account_id="@account"),
@@ -69,7 +71,7 @@ def example():
         "control": dict(name="核对户名", scope_desc="合成线路", entity_ids=["@entity"], corridor_ids=["@corridor"]),
         "evidence": dict(description="合成会议纪要", status="unverified"),
     }
-    return {"assessment_issues": [], "fact_proposals": [{"objects": [
+    return {"assessment_issues": [], "client_advisories": [], "fact_proposals": [{"objects": [
         {"kind": kind, "ref": "@" + kind, "fields": fields} for kind, fields in values.items()]}]}
 
 
@@ -112,7 +114,8 @@ def test_review_package_over_wire(strategy, fault):
             draft = stage_package(db, session, result.data["fact_proposals"][0], message)
             assert db.execute("SELECT count(*) FROM facts").fetchone()[0] == 0
             ids = confirm_package(db, draft)
-            assert len(ids) == 7 and db.execute("SELECT entity_id FROM facts").fetchone()[0] == ids["@entity"]
+            assert len(ids) == 8 and db.execute("SELECT entity_id FROM facts").fetchone()[0] == ids["@entity"]
+            assert tuple(db.execute("SELECT entity_id,license_kind FROM licenses").fetchone()) == (ids["@entity"], "MPI")
         else:
             assert result.degraded_mode and result.reason == "invalid_response" and result.data == {}
 

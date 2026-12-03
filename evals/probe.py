@@ -19,8 +19,10 @@ def run_probe():
                 VALUES('f','w','合成状态','"在审"','observed','claimed');
             INSERT INTO assessments(id,workspace_id,assessment_date) VALUES('a','w','2026-12-02');
             INSERT INTO assessment_issues(id,workspace_id,assessment_id,entity_id,issue_category,
-                statutory_block,severity,evidence_sufficiency,action_priority)
-                VALUES('i','w','a','e','synthetic',1,'high','unknown','high');
+                statutory_block,severity,evidence_sufficiency,action_priority,risk_domain,liability_bearer,
+                gate_effect,owner_role)
+                VALUES('i','w','a','e','synthetic',1,'high','unknown','high','aml_sanctions_tbml',
+                       'our_licensed_entity','hard_block','mlro_compliance');
         """)
         def snapshot():
             data = [[tuple(r) for r in conn.execute("SELECT * FROM " + table + " ORDER BY id")]

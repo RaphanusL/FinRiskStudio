@@ -7,6 +7,7 @@ evidence/** -text
 *.cmd text eol=crlf
 *.py text eol=lf
 backend/app/region_names.tsv text eol=lf
+evals/psp_cases.json text eol=lf
 *.sql text eol=lf
 *.tsx text eol=lf
 *.ts text eol=lf

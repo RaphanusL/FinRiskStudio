@@ -11,7 +11,7 @@ from .db import atomic
 
 # Definition order also orders inserts, so draft items may arrive in any order.
 TABLES = {
-    "entity": "entities", "account": "accounts", "corridor": "corridors",
+    "entity": "entities", "license": "licenses", "account": "accounts", "corridor": "corridors",
     "flow": "flows", "evidence": "evidences", "fact": "facts", "control": "controls",
 }
 REFERENCES = {
@@ -49,6 +49,20 @@ class EntityFields(Closed):
     name: Text
     entity_kind: Text = "unknown"
     jurisdiction: Text | None = None
+
+
+class LicenseFields(Closed):
+    entity_id: Text
+    license_kind: Text
+    scope_desc: Text | None = None
+    valid_from: DateText | None = None
+    valid_to: DateText | None = None
+
+    @model_validator(mode="after")
+    def check_term(self) -> Self:
+        if self.valid_from and self.valid_to and date.fromisoformat(self.valid_from) > date.fromisoformat(self.valid_to):
+            raise ValueError("Invalid license date range")
+        return self
 
 
 class AccountFields(Closed):
@@ -130,6 +144,11 @@ class EntityCandidate(LocalCandidate):
     fields: EntityFields
 
 
+class LicenseCandidate(LocalCandidate):
+    kind: Literal["license"]
+    fields: LicenseFields
+
+
 class AccountCandidate(LocalCandidate):
     kind: Literal["account"]
     fields: AccountFields
@@ -160,7 +179,7 @@ class EvidenceCandidate(LocalCandidate):
     fields: EvidenceFields
 
 
-Candidate = Annotated[EntityCandidate | AccountCandidate | CorridorCandidate | FlowCandidate |
+Candidate = Annotated[EntityCandidate | LicenseCandidate | AccountCandidate | CorridorCandidate | FlowCandidate |
                       FactCandidate | ControlCandidate | EvidenceCandidate, Field(discriminator="kind")]
 
 

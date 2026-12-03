@@ -151,9 +151,15 @@ def _snapshot_digest(db, row):
     archive = dict(row)
     for field in ("status", "snapshot_sha256"):
         del archive[field]
-    archive["issues"] = [dict(issue) for issue in db.execute(
-        "SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY id", (row["id"],)
-    )]
+    archive["issues"] = []
+    for issue in db.execute("SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY id", (row["id"],)):
+        fields = dict(issue)
+        classification = ("risk_domain", "liability_bearer", "gate_effect", "owner_role")
+        if all(fields.get(name) is None for name in classification):
+            # Keep the original signed representation of a pre-classification issue.
+            for name in classification:
+                fields.pop(name, None)
+        archive["issues"].append(fields)
     payload = json.dumps(archive, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()
 
@@ -188,9 +194,11 @@ def revise_assessment(db, previous_id):
         """, (revision_id, previous_id))
         db.execute("""
             INSERT INTO assessment_issues(id, workspace_id, assessment_id, entity_id, flow_id,
-                control_id, issue_category, statutory_block, severity, evidence_sufficiency, action_priority)
+                control_id, issue_category, statutory_block, severity, evidence_sufficiency, action_priority,
+                risk_domain, liability_bearer, gate_effect, owner_role)
             SELECT lower(hex(randomblob(16))), workspace_id, ?, entity_id, flow_id, control_id,
-                   issue_category, statutory_block, severity, evidence_sufficiency, action_priority
+                   issue_category, statutory_block, severity, evidence_sufficiency, action_priority,
+                   risk_domain, liability_bearer, gate_effect, owner_role
             FROM assessment_issues WHERE assessment_id=?
         """, (revision_id, previous_id))
     return revision_id

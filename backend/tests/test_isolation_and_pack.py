@@ -102,7 +102,9 @@ def test_tamper_and_duplicate_load(tmp_path):
     assert not conn.execute("SELECT * FROM knowledge_items").fetchall()
     load_pack(conn)
     load_pack(conn)
-    assert conn.execute("SELECT count(*) FROM knowledge_fts").fetchone()[0] == 48
+    expected = sum(len(json.loads((PACK / name).read_bytes())["items"])
+                   for name in ("cn-hk-v0.1.0.json", "psp-intl-v0.2.0.json"))
+    assert conn.execute("SELECT count(*) FROM knowledge_fts").fetchone()[0] == expected
 
 
 def test_scope_time_and_no_hidden_route():

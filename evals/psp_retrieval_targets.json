@@ -1,0 +1,80 @@
+[
+  {
+    "id": "Q1",
+    "query": "香港虚拟账户和新加坡 MPI 客户资金保障信托账户收美元，经代理行给越南代工厂分账；下游嵌套代收未披露，谁能批准？",
+    "uncovered": ["VN"],
+    "targets": {
+      "香港虚拟账户权利": ["HK-F1-SVF-DEPOSIT-AND-VA-RIGHTS"],
+      "新加坡保障资金": ["SG-PSA-SAFEGUARD"],
+      "美元制裁连接点": ["US-OFAC-NEXUS"],
+      "代理行尽调软法": ["INTL-FATF-R13"],
+      "嵌套准入": ["INTL-WOLFSBERG-NESTING"],
+      "加工走廊": ["SEA-TRADE-CORRIDOR"],
+      "亚太区域基线": ["APG-EVALUATION"]
+    }
+  },
+  {
+    "id": "Q2",
+    "query": "内地出口受控光学传感器经香港转运，收货人与第三国壳公司付款人不一致，美元结算还承诺 T+2 垫资，哪些交易资料要查？",
+    "uncovered": [],
+    "targets": {
+      "大陆两用物项": ["CN-F3-DUAL-USE-EXPORT"],
+      "香港转运": ["HK-F3-TID-STRATEGIC-CONTROL", "HK-TID-STRATEGIC-TRANSHIP-01"],
+      "出口规避金融红旗": ["US-BIS-EXPORT"],
+      "美元制裁连接点": ["US-OFAC-NEXUS"],
+      "贸易洗钱": ["INTL-FATF-TBML"]
+    }
+  },
+  {
+    "id": "Q3",
+    "query": "新加坡汇款机构用美元代理行处理第三方跨境电汇。有人要求删去原付款人，如何同时满足当地反洗钱要求、FATF 汇款人信息规则及代理行报文透明标准？",
+    "uncovered": [],
+    "targets": {
+      "新加坡法定义务": ["SG-MAS-AML"],
+      "美元制裁连接点": ["US-OFAC-NEXUS"],
+      "跨境支付透明度": ["INTL-FATF-R16"],
+      "代理行报文标准": ["INTL-WOLFSBERG-TRANSPARENCY", "INTL-CPMI-ISO20022"]
+    }
+  },
+  {
+    "id": "Q4",
+    "query": "香港汇款公司想从境外签英国、阿联酋和印尼商户做当地收单，还需要核对哪些当地牌照及区域反洗钱风险？",
+    "uncovered": ["AE", "GB", "ID"],
+    "targets": {
+      "香港许可边界": ["HK-F1-MSO-REMITTANCE", "HK-P0-UNLICENSED-MSO-AND-PIGGYBACKING"],
+      "支付服务商持牌": ["INTL-FATF-R14"],
+      "英国的欧洲比较材料": ["EU-EBA-RISK"],
+      "中东区域基线": ["MENAFATF-UAE"],
+      "印尼走廊": ["SEA-TRADE-CORRIDOR"],
+      "亚太区域基线": ["APG-EVALUATION"]
+    }
+  },
+  {
+    "id": "Q5",
+    "query": "香港与内地机构筛出安理会防扩散定向金融制裁命中，美元通道另问 OFAC 合计持股 50% 如何判断；FATF R.7 在其中有什么效力？",
+    "uncovered": [],
+    "targets": {
+      "大陆实施": ["CN-UNSC-MEASURES", "CN-F4-AML-LAW-2025"],
+      "香港实施": ["HK-UNSC-MEASURES"],
+      "联合国冻结": ["INTL-UNSC-FREEZE"],
+      "美方合计持有规则": ["US-OFAC-OWNERSHIP"],
+      "FATF 防扩散标准": ["INTL-FATF-R7"]
+    }
+  },
+  {
+    "id": "Q6",
+    "query": "新加坡大型支付机构把受保障的客户资金放在信托专户，银行的抵销权、书面确认和每日对账需要怎么核对？",
+    "uncovered": [],
+    "targets": {"客户资金保障": ["SG-PSA-SAFEGUARD"]}
+  },
+  {
+    "id": "Q7",
+    "query": "越南、泰国加工费跨境汇款，银行问灰名单是不是一律不办，当前风险因素和加工贸易合同怎样核实？",
+    "uncovered": ["TH", "VN"],
+    "targets": {
+      "加强监控的效力": ["INTL-FATF-R19"],
+      "东南亚走廊": ["SEA-TRADE-CORRIDOR"],
+      "区域评估": ["APG-EVALUATION"]
+    }
+  }
+]

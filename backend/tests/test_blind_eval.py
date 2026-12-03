@@ -312,9 +312,9 @@ def test_export_zero_key_and_manual_two_rounds(tmp_path, simulated, monkeypatch)
     ("正文没有独立 JSON", {}),
     ("正文\n<<<PROPOSALS>>>\n{broken", {}),
     ("空包", {"appendix": {}}),
-    ("引用了不存在的目标", {"appendix": {"assessment_issues": [], "fact_proposals": [{"objects": [
+    ("引用了不存在的目标", {"appendix": {"assessment_issues": [], "client_advisories": [], "fact_proposals": [{"objects": [
         {"ref": "@a", "kind": "account", "fields": {"name": "虚构户", "issuer_entity_id": "@missing"}}]}]}}),
-    ("", {"appendix": {"assessment_issues": [], "fact_proposals": []}}),
+    ("", {"appendix": {"assessment_issues": [], "client_advisories": [], "fact_proposals": []}}),
 ])
 def test_offline_c_uses_same_strict_parser(kernel, text, extra):
     answer = offline_response(kernel, messages(kernel, SUITE["B01"], "C"), "C", dict(text=text, **extra))
@@ -358,7 +358,7 @@ def test_live_preserves_audits_on_failure_and_before_blind_oracle_review(tmp_pat
             return httpx.Response(200, json={"choices": [{"message": {"content": "acknowledged"}}]})
         body = "货物实际是从哪一家仓库发出的？"
         if runner.MARKER in turns[0]["content"]:
-            body += "\n" + runner.MARKER + '\n{"assessment_issues":[],"fact_proposals":[]}'
+            body += "\n" + runner.MARKER + '\n{"assessment_issues":[],"client_advisories":[],"fact_proposals":[]}'
         return httpx.Response(200, json={"choices": [{"message": {"content": body}}]})
     monkeypatch.setattr(runner, "LLMClient", lambda settings, conn, transport:
                         LLMClient(settings, conn, transport=httpx.MockTransport(transport_response)))

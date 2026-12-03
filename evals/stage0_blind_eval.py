@@ -55,7 +55,7 @@ def mock_model(suite):
                 if sum(m["role"] == "user" for m in turns) == 1 else
                 "已记录这次补充。请经办团队按新增信息核对对应材料，保留待核事项，再决定业务下一步。")
         if MARKER in turns[0]["content"]:
-            text += "\n" + MARKER + '\n{"assessment_issues":[],"fact_proposals":[]}'
+            text += "\n" + MARKER + '\n{"assessment_issues":[],"client_advisories":[],"fact_proposals":[]}'
         return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": text}}]})
     return httpx.MockTransport(handle)
 
@@ -153,6 +153,7 @@ def _run(args, out, settings, info, workers):
     bundle_path = out / "blind/answers.json"
     suite = cases()
     lock = {"cases": digest(suite), "pack": digest(verify_pack()),
+            "psp_pack": hashlib.sha256((PACKS / "psp-intl-v0.2.0.json").read_bytes()).hexdigest(),
             "baseline": hashlib.sha256((PACKS / "skill-baseline.md").read_bytes()).hexdigest(),
             "protocol": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in (
                 "evals/materials.py", "evals/oracle.py", "evals/scoring.py", "evals/stage0_blind_eval.py", "evals/probe.py",

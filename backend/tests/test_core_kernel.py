@@ -9,7 +9,7 @@ from time import perf_counter_ns
 import pytest
 
 from backend.app.db import (
-    finalize_assessment, hot_backup, open_db, restore_backup, revise_assessment, verify_snapshot,
+    MIGRATIONS, finalize_assessment, hot_backup, open_db, restore_backup, revise_assessment, verify_snapshot,
 )
 from backend.app.impact import scan_control_impacts, scan_spof
 from backend.app.proposals import confirm_package, ignore_package, stage_package, start_chat
@@ -61,7 +61,8 @@ def test_migration_inventory_and_storage_gate(db, tmp_path):
     with closing(open_db(private)) as first:
         assert first.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     with closing(open_db(private)) as reopened:
-        assert count(reopened, "schema_migrations") == 1
+        versions = [int(p.name[:4]) for p in sorted(MIGRATIONS.glob("*.sql"))]
+        assert [r[0] for r in reopened.execute("SELECT version FROM schema_migrations ORDER BY version")] == versions
     git_dir = tmp_path / "synthetic-git"
     (git_dir / ".git").mkdir(parents=True)
     with pytest.raises(ValueError):
@@ -187,9 +188,11 @@ def issues_fixture(db):
     db.execute("INSERT INTO assessments(id,workspace_id,assessment_date) VALUES ('v1','ws','2025-10-15')")
     db.executemany("""
         INSERT INTO assessment_issues(id,workspace_id,assessment_id,entity_id,issue_category,
-            statutory_block,severity,evidence_sufficiency,action_priority)
-        VALUES (?,'ws','v1','org','synthetic',?,'high','pending','urgent')
-    """, [("block", 1), ("ordinary", 0)])
+            statutory_block,severity,evidence_sufficiency,action_priority,risk_domain,liability_bearer,
+            gate_effect,owner_role)
+        VALUES (?,'ws','v1','org','synthetic',?,'high','pending','urgent','aml_sanctions_tbml',
+                'our_licensed_entity',?,'mlro_compliance')
+    """, [("block", 1, "hard_block"), ("ordinary", 0, "verify_before_launch")])
 
 
 def test_finalized_freezes_children_and_new_revision(db):
@@ -306,7 +309,7 @@ def test_wal_hot_backup_damage_and_isolated_recovery(tmp_path):
         finalize_assessment(writer, "v1")
         writer.execute("""INSERT INTO knowledge_items(id,jurisdiction,legal_status,original_verified_date,payload_json)
                           VALUES ('synthetic','ZZ','effective','2026-11-30','{}')""")
-        writer.execute("INSERT INTO knowledge_fts VALUES ('synthetic','虚构 构词')")
+        writer.execute("INSERT INTO knowledge_fts(id, core_rule) VALUES ('synthetic','虚构 构词')")
         writer.commit()
         assert count(reader, "facts") == 0 and count(writer, "facts") == 1
         before = dump_rows(writer)

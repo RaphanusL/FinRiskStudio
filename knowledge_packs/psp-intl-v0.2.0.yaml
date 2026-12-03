@@ -1,0 +1,400 @@
+pack_version: '0.2.0'
+original_verified_date: '2026-12-03'
+cards:
+  - card_id: INTL-UNSC-FREEZE
+    jurisdiction: INTL
+    normative_force: binding_un_sanctions
+    coverage_level: overlay_only
+    title: "安理会第 VII 章制裁与防扩散资产冻结"
+    business_triggers: ["安理会", "UNSC", "定向金融制裁", "防扩散", "冻结资产", "禁止提供资金"]
+    core_rule_and_thresholds: >-
+      综合名单汇集不同制裁委员会的指定对象，逐项查其机制和措施。以 1718 机制为例，会员国依各自法律程序立即冻结指定对象及其直接或间接拥有、控制等范围内的资产，并阻止为其利益提供资金、金融资产或经济资源。受禁金融服务须对应具体决议与活动。
+    distinguishing_boundaries:
+      - "实付前实时筛查联合国与属地实施名单、核实同名及所有权和控制关系。确属适用冻结且无有效豁免或许可时依法冻结和报告，不能内部放行。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "安理会综合制裁名单及各制裁机制"
+        url: "https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list"
+      - title: "安理会 1718 委员会制裁措施"
+        url: "https://main.un.org/securitycouncil/en/sanctions/1718"
+  - card_id: CN-UNSC-MEASURES
+    jurisdiction: CN
+    normative_force: domestic_hard_law
+    coverage_level: statute_covered
+    title: "内地反洗钱特别预防措施与外交部执行通知"
+    business_triggers: ["联合国", "制裁名单", "反洗钱特别预防措施", "外交部", "停止提供金融服务"]
+    core_rule_and_thresholds: >-
+      《反洗钱法》第40条包括外交部发布的执行联合国安理会决议通知涉及的定向金融制裁名单。应按国家有关机关要求采取特别预防措施，范围包括立即停止提供相应金融等服务或资金、资产，以及限制转移。
+    distinguishing_boundaries:
+      - "实付前查当前执行通知、对象和资产关系。有争议按法定程序处理；不能把境外银行自行拒收直接写成中国冻结令。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "《中华人民共和国反洗钱法》第40条"
+        url: "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_cfcc31edf0a64744bb5d7ff1307c0356.html"
+  - card_id: HK-UNSC-MEASURES
+    jurisdiction: HK
+    normative_force: domestic_hard_law
+    coverage_level: statute_covered
+    title: "香港联合国制裁附属规例与反恐融资法例"
+    business_triggers: ["香港制裁", "宪报", "防扩散", "Cap 537", "Cap 575", "恐怖分子资产"]
+    core_rule_and_thresholds: >-
+      香港第537章《联合国制裁条例》及其按制裁机制订立的附属规例落实有关决议。第575章《联合国（反恐怖主义措施）条例》处理反恐融资等事项。按具体对象、资产、活动和适用附属规例核对禁止提供资金、冻结、披露及许可。
+    distinguishing_boundaries:
+      - "实付前实时比对香港宪报、最新指定及生效规例。第575章不能代替防扩散专门规例；关注名单、疑似匹配和确认命中分别处理。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "香港财经事务及库务局：反洗钱、反恐融资相关法例"
+        url: "https://www.fstb.gov.hk/fsb/aml/en/legislation/legislation.htm"
+      - title: "香港财经事务及库务局：联合国制裁及宪报资料"
+        url: "https://www.fstb.gov.hk/fsb/aml/en/un-sanctions/un-sanctions.htm"
+  - card_id: US-OFAC-NEXUS
+    jurisdiction: US-OFAC
+    normative_force: extraterritorial_sanctions
+    coverage_level: overlay_only
+    title: "OFAC 一级制裁连接点、二级制裁与美元代理行"
+    business_triggers: ["美元", "美方连接点", "美国人", "美元清算", "代理行", "二级制裁", "去风险", "一级制裁"]
+    core_rule_and_thresholds: >-
+      先画出签约人、实际清算行、美国人参与及财产控制路径，按特定制裁项目核查禁止、许可、冻结或拒绝交易要求。美元标价本身不足，以美国代理行实际过账等事实判断。非美国人导致美国人违规亦可能承担责任。特定项目还可针对无美国清算的外国金融机构采取二级制裁，例如限制其美国代理账户。
+    distinguishing_boundaries:
+      - "实付前实时检查项目、当前名单、一般或特别许可。二级制裁须查具体授权和行为条件；无美国连接点仍可有二级制裁风险，单纯上游收紧准入归通道风险。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "OFAC FAQ 11：美国管辖连接点"
+        url: "https://ofac.treasury.gov/faqs/11"
+      - title: "OFAC FAQ 1149：特定外国金融机构的措施"
+        url: "https://ofac.treasury.gov/faqs/1149"
+  - card_id: US-OFAC-OWNERSHIP
+    jurisdiction: US-OFAC
+    normative_force: extraterritorial_sanctions
+    coverage_level: overlay_only
+    title: "OFAC 被封锁人合计持股 50% 的多层穿透"
+    business_triggers: ["50%", "股权合计", "共同持股", "受益所有人", "多层控股", "SDN", "冻结"]
+    core_rule_and_thresholds: >-
+      一个或多个被封锁人直接或间接合计拥有实体至少 50% 股权时，即使实体未被逐名列出，其财产权益亦按规则封锁。按 OFAC 的逐层持股示例识别中间已封锁实体，留存股东链及合计依据。
+    distinguishing_boundaries:
+      - "必须分别验证主体在适用项目中确属被封锁人。单纯控制与股权所有并非同一条件，仍应排查指定、其他项目及代表被封锁人行事。实付前重新筛查。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "OFAC FAQ 401：间接持股示例"
+        url: "https://ofac.treasury.gov/faqs/401"
+      - title: "OFAC FAQ 398：所有权规则的适用对象"
+        url: "https://ofac.treasury.gov/faqs/398"
+  - card_id: US-OFAC-CONTROLS
+    jurisdiction: US-OFAC
+    normative_force: extraterritorial_sanctions
+    coverage_level: overlay_only
+    title: "OFAC 合规五支柱与支付机构 IP 筛查盲区"
+    business_triggers: ["OFAC", "地址", "IP", "地理位置", "报文筛查", "付款人", "收单支付"]
+    requires_any_trigger: ["IP", "地理位置", "地址", "地理围栏", "筛查", "名单过滤", "合规计划", "合规框架", "内控", "管理层", "培训", "审计", "制裁合规", "OFAC framework", "OFAC compliance", "五支柱", "五大支柱", "BitPay", "geolocation", "sanctions screening"]
+    core_rule_and_thresholds: >-
+      OFAC 框架建议管理层承诺、风险评估、内部控制、测试审计及培训。BitPay 和解反映支付机构已取得买方 IP/位置等信息却未充分用于制裁筛查的风险。按产品检查付款人与商户两端、报文地址字段及获准使用的位置线索，记录冲突的人工复核。
+    distinguishing_boundaries:
+      - "该卡的制裁属性指向背后的制裁项目；框架为合规建议，个案为对涉嫌违规的和解。IP 仅为线索，应结合其他身份及适用项目，不能自动认定冻结。"
+    sources:
+      - title: "OFAC 合规承诺框架"
+        url: "https://ofac.treasury.gov/recent-actions/20190502_33"
+      - title: "OFAC 与 BitPay 和解公告"
+        url: "https://ofac.treasury.gov/recent-actions/20210218"
+  - card_id: US-BIS-EXPORT
+    jurisdiction: US-OFAC
+    normative_force: domestic_hard_law
+    coverage_level: overlay_only
+    title: "FinCEN–BIS 出口规避金融红旗与 EAR 禁止融资边界"
+    business_triggers: ["受控光学传感器", "两用物项", "电子元件", "出口管制", "第三国壳公司", "第三方付款", "绕道转运", "收货人与付款人"]
+    core_rule_and_thresholds: >-
+      对电子件、传感器等交易，临时第三国空壳付款、新付款人和收货人无合理业务联系、绕道转运等组合触发核验。要求商户解释角色、目的地、最终用户及授权，必要时请出口管制专业人士确认。EAR 第 736.2(b)(10) 的硬法依据针对知悉相关受 EAR 管辖物项已发生、即将或意图发生违规而仍提供融资等服务。
+    distinguishing_boundaries:
+      - "FinCEN–BIS 联合警示提供调查信号，不能据品名或单一红旗认定违法、冻结或强制向美国报送。按本机构管辖和事实决定暂缓、升级与可疑交易报告，并与 OFAC 项目独立判断。"
+    sources:
+      - title: "美国商务部 BIS：EAR 第 736 部分"
+        url: "https://www.bis.gov/regulations/ear/736"
+      - title: "FinCEN–BIS 全球出口管制规避金融红旗"
+        url: "https://www.fincen.gov/system/files/shared/FinCEN_Joint_Notice_US_Export_Controls_FINAL508.pdf"
+  - card_id: INTL-FATF-R13
+    jurisdiction: INTL
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "FATF R.13 跨境代理行尽调与可穿透账户"
+    business_triggers: ["代理行尽调", "嵌套", "代理银行", "shell bank", "payable-through", "KYCC"]
+    core_rule_and_thresholds: >-
+      建立跨境代理行业务须理解应答机构业务、声誉、所受监管和反洗钱控制，取得高级管理层批准并明确双方责任。对可由第三方直接使用的账户，核对应答机构已对该客户尽调且能够按要求提供资料。对空壳银行有专门禁限要求。
+    distinguishing_boundaries:
+      - "核验下游金融机构、嵌套类型和管理措施。R.13 没有要求代理行例行对每个底层客户重做完整 CDD，也不全面禁止所有披露的嵌套。"
+    sources:
+      - title: "FATF 建议及解释性说明"
+        url: "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Fatf-recommendations.html"
+      - title: "FATF 代理行业务指引"
+        url: "https://www.fatf-gafi.org/en/publications/fatfrecommendations/documents/correspondent-banking-services.html"
+  - card_id: INTL-FATF-R14
+    jurisdiction: INTL
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "FATF R.14 汇款及价值转移服务与代理商"
+    business_triggers: ["汇款服务", "MVTS", "牌照", "注册", "代理商", "分销商", "跨境代付"]
+    core_rule_and_thresholds: >-
+      各法域应要求汇款或价值转移服务商取得许可或登记并受有效监测。代理商应取牌、登记或列入可提交主管当局的名册，纳入服务商的反洗钱方案并接受监督。核对谁签约、收款、安排转付及实际招揽。
+    distinguishing_boundaries:
+      - "具体牌照类别、代理报备和豁免以经营地法律为准。总部牌照、SaaS 合同或代理行准入不授予他国展业资格。"
+    sources:
+      - title: "FATF 建议及解释性说明"
+        url: "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Fatf-recommendations.html"
+      - title: "FATF 汇款及价值转移业务风险为本指引"
+        url: "https://www.fatf-gafi.org/en/publications/fatfrecommendations/documents/rba-money-or-value-transfer.html"
+  - card_id: INTL-FATF-R16
+    jurisdiction: INTL
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "FATF R.16 电汇透明度与支付链信息完整"
+    business_triggers: ["电汇透明", "Travel Rule", "Wire Stripping", "报文删除", "汇款人", "收款人", "跨境支付"]
+    core_rule_and_thresholds: >-
+      按付款、中介和收款角色保存、传递所需汇款人与收款人资料，维护交易标识，按风险处理缺项；禁止为绕过筛查删改报文（Wire Stripping）。支付链转换至 ISO 20022 时检验结构化身份、账户或标识不会丢失。
+    distinguishing_boundaries:
+      - "R.16 为技术中立标准，ISO 20022 字段另见 CPMI 和具体通道。2025 年 R.16 修订拟至 2030 年底实施；当前直接义务须核查当地转化和通道生效版本。"
+    sources:
+      - title: "FATF 建议及解释性说明"
+        url: "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Fatf-recommendations.html"
+      - title: "FATF R.16 修订与实施时间"
+        url: "https://www.fatf-gafi.org/content/fatf-gafi/en/publications/Fatfrecommendations/update-Recommendation-16-payment-transparency-june-2025.html"
+  - card_id: INTL-FATF-R19
+    jurisdiction: INTL
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "FATF R.19 高风险行动呼吁与灰名单风险为本措施"
+    business_triggers: ["灰名单", "黑名单", "高风险国家", "风险为本", "加强监控", "反制措施", "EDD"]
+    core_rule_and_thresholds: >-
+      按 FATF 当期公开声明区分行动呼吁和加强监控。对前者核对具体国家被呼吁采取的相称强化尽调或反制。加强监控本身不触发 FATF 一律强化尽调的要求；结合具体客户、交易、走廊和属地措施确定核验强度。
+    distinguishing_boundaries:
+      - "实时核对最新 FATF 声明和属地要求，不凭隔夜名单一概禁付或关户。上游可能另定风险偏好。引证的两份 2026-10-30 声明仅作公开口径基准。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "FATF 2026-10-30 加强监控声明"
+        url: "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/increased-monitoring-october-2026.html"
+      - title: "FATF 2026-10-30 呼吁采取行动声明"
+        url: "https://www.fatf-gafi.org/en/publications/High-risk-and-other-monitored-jurisdictions/call-for-action-october-2026.html"
+      - title: "FATF 建议及解释性说明"
+        url: "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Fatf-recommendations.html"
+  - card_id: INTL-FATF-R7
+    jurisdiction: INTL
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "FATF R.7 防扩散定向金融制裁与安理会义务"
+    business_triggers: ["防扩散融资", "R.7", "核扩散", "定向金融制裁", "冻结"]
+    core_rule_and_thresholds: >-
+      R.7 评估各国是否执行涉及大规模杀伤性武器扩散及其融资的安理会定向金融制裁，包括无延误冻结指定对象相关资金资产，并确保资金或其他资产不直接或间接供其使用或受益。
+    distinguishing_boundaries:
+      - "实付前实时核对当前决议、指定名单及属地法。R.7 是国家落实标准；对支付机构的冻结、禁止提供资金、法定例外和许可须回到适用措施。"
+    screening_baseline: '2026-12-03'
+    live_screening_required: true
+    sources:
+      - title: "FATF 建议及解释性说明"
+        url: "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Fatf-recommendations.html"
+      - title: "安理会 1718 委员会制裁措施"
+        url: "https://main.un.org/securitycouncil/en/sanctions/1718"
+  - card_id: INTL-FATF-TBML
+    jurisdiction: INTL
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "FATF–Egmont 贸易洗钱红旗及支付机构审单范围"
+    business_triggers: ["贸易洗钱", "TBML", "临时换付款人", "第三方付款", "加工合同", "分批转付", "返利", "异常货款"]
+    core_rule_and_thresholds: >-
+      交易双方、货物与其业务不符、无商业理由的近似过账、突然变更收款账户、发票与金额或物流不一致等是核查线索。按 PSP 能取得的合同、发票、物流、价格或返利解释、账户和既往流水核对合理性，记录缺口及报告判断。
+    distinguishing_boundaries:
+      - "指标用于发现可疑组合。核验资金和真实交易的关系不要求支付机构检验商品认证、买断货权，亦不赋予机构决定商户退税资格的权限。"
+    sources:
+      - title: "FATF 与 Egmont Group 贸易洗钱风险指标"
+        url: "https://www.fatf-gafi.org/en/publications/Methodsandtrends/Trade-based-money-laundering-indicators.html"
+  - card_id: INTL-WOLFSBERG-NESTING
+    jurisdiction: INTL
+    normative_force: correspondent_banking_standard
+    coverage_level: overlay_only
+    title: "Wolfsberg 代理行准入、CBDDQ 与未披露嵌套代收"
+    business_triggers: ["嵌套代收", "未披露嵌套", "下游支付机构", "Nesting", "Pass-through", "代理行", "虚拟账户", "KYCC", "CBDDQ"]
+    core_rule_and_thresholds: >-
+      CBDDQ 及代理行原则用于了解应答机构牌照、所有权、下游金融机构、客户类型、地区、制裁筛查、报文与监控。嵌套是下游金融机构借上游关系清算；可穿透账户则允许第三方直接操作，须区分。将真实流程、角色、服务区域、子商户资料可获得性书面披露，确认上游可承做。
+    distinguishing_boundaries:
+      - "未披露嵌套或超出银行准入范围可能被询证、拒收、退汇或关户。银行可以按风险索取底层客户资料，KYCC 不普遍要求对每个客户的客户重复开户尽调。"
+    sources:
+      - title: "Wolfsberg 代理行金融犯罪原则"
+        url: "https://wolfsberg-group.org/resources/20/91"
+      - title: "Wolfsberg CBDDQ、指引与术语表"
+        url: "https://wolfsberg-group.org/news/publication-of-the-cbddq-fccq-guidance-glossary-and-faqs"
+  - card_id: INTL-WOLFSBERG-TRANSPARENCY
+    jurisdiction: INTL
+    normative_force: correspondent_banking_standard
+    coverage_level: overlay_only
+    title: "Wolfsberg 支付透明度、归集账户与最终付款人"
+    business_triggers: ["归集账户", "虚拟账户", "虚拟户", "客户资金隔离", "报文透传", "真实付款人", "下游支付机构"]
+    core_rule_and_thresholds: >-
+      区分支付机构为自身付款、为商户代付及为下游 PSP 提供清算。保留真实付款、收款及适用最终当事人，在可用报文字段中传递身份。虚拟参考号需配合正确的收款账户持有人名称。对保障或归集账户约定可追溯到子账和原始付款指令。
+    distinguishing_boundaries:
+      - "透明度标准不赋予账户信托法律效力。银行是否放弃抵销、能否归集以及底层资料调取时限须另查法律和账户协议。"
+    sources:
+      - title: "Wolfsberg 支付透明度标准"
+        url: "https://wolfsberg-group.org/resources/correspondent-banking/136"
+  - card_id: INTL-BCBS-CORRESPONDENT
+    jurisdiction: INTL
+    normative_force: correspondent_banking_standard
+    coverage_level: overlay_only
+    title: "BCBS 代理行风险管理与通道连续性"
+    business_triggers: ["代理行", "清算行", "去风险", "单点通道", "关户", "银行尽调", "退汇"]
+    core_rule_and_thresholds: >-
+      BCBS 银行业指引要求识别并持续评估应答行的客户、地区、下游关系、治理及风险控制，对高风险或资料不足的关系追加核验。上游可能依协议限额、延迟、拒收或终止关系。PSP 可向银行确认范围与变更通知，测算单点停摆下待结算资金和替代通道所需时间。
+    distinguishing_boundaries:
+      - "指引面向银行。后备通道、保证金及调整 T+2 时效是机构的运营或信用控制建议，银行退出本身不等于客户或支付机构违法。"
+    sources:
+      - title: "BCBS 综合指引：反洗钱与反恐融资"
+        url: "https://www.bis.org/committees/bcbs/basel-consolidated-guidelines/module/afs/10"
+      - title: "FATF 代理行业务指引"
+        url: "https://www.fatf-gafi.org/en/publications/fatfrecommendations/documents/correspondent-banking-services.html"
+  - card_id: INTL-CPMI-ISO20022
+    jurisdiction: INTL
+    normative_force: correspondent_banking_standard
+    coverage_level: overlay_only
+    title: "CPMI 跨境 ISO 20022 结构化报文一致性"
+    business_triggers: ["ISO 20022", "报文透传", "结构化地址", "最终收款人", "汇款人", "报文字段", "退汇"]
+    core_rule_and_thresholds: >-
+      CPMI 协调数据要求为跨境支付提出共同的数据语言，涉及参与人、支付识别及结构化信息等。在发起、中转及落地各环节测试字段映射，确保所需付款与收款资料、交易引用和适用最终方信息保留。
+    distinguishing_boundaries:
+      - "应用字段、格式、过渡时点须核对具体支付系统及银行。CPMI 要求不替代当地电汇法律；字段不足可导致人工查询、延时或退汇。"
+    sources:
+      - title: "CPMI 跨境支付 ISO 20022 协调数据要求（2026 更新）"
+        url: "https://www.bis.org/publications/harmonised-iso-20022-data-requirements-enhancing-cross-border-payments-updated-report"
+      - title: "Wolfsberg 支付透明度标准"
+        url: "https://wolfsberg-group.org/resources/correspondent-banking/136"
+  - card_id: SG-PSA-LICENCE
+    jurisdiction: SG
+    normative_force: domestic_hard_law
+    coverage_level: statute_covered
+    title: "新加坡 PSA 七类支付服务与 SPI、MPI 牌照边界"
+    business_triggers: ["新加坡", "虚拟户", "远程收单", "PSA", "MPI", "标准支付机构", "大型支付机构", "跨境汇款", "电子货币"]
+    core_rule_and_thresholds: >-
+      PSA 第一附表列账户发行、境内汇款、跨境汇款、商户收单、电子货币发行、数字支付代币服务、货币兑换七类。先按招揽、签约、实际收款及安排资金转移核对定义、排除项和牌照获批活动。第6条按日历年平均口径，适用交易服务月额单项 300 万新元、多项合计 600 万新元，适用电子货币日额 500 万新元。超相应标准须核查 MPI 许可；仅做货币兑换另有牌照。
+    distinguishing_boundaries:
+      - "电子货币账户发行及兑换不计入上述月交易额。SPI/MPI 对应具体法人及服务，集团技术公司和境外商户所在地应分别判断；新加坡牌照不能推导境外收单权。"
+    sources:
+      - title: "新加坡 Payment Services Act 2019"
+        url: "https://sso.agc.gov.sg/Act/PSA2019"
+      - title: "PSA 第一附表：支付服务与排除项"
+        url: "https://sso.agc.gov.sg/Act/PSA2019?ProvIds=Sc1-"
+      - title: "MAS 支付服务牌照说明"
+        url: "https://www.mas.gov.sg/regulation/payments/licensing-for-payment-service-providers"
+  - card_id: SG-PSA-SAFEGUARD
+    jurisdiction: SG
+    normative_force: domestic_hard_law
+    coverage_level: statute_covered
+    title: "新加坡 PSA 客户资金保障、信托账户和银行抵销"
+    business_triggers: ["新加坡", "MPI", "客户资金隔离", "虚拟户沉淀", "备付金", "独立信托账户", "放弃抵销权", "每日对账", "银行担保"]
+    core_rule_and_thresholds: >-
+      PSA 第23条对所覆盖的 MPI 境内/跨境汇款、收单等相关客户款，原则上最迟收款后的下一营业日落实保障；适用的电子货币发行款从收到时起保障。按规定可用合资格保障机构承担全责的承诺、担保、信托账户或规定方式。选信托账户时，按规例16书面通知并取得保障机构确认，信托款不得抵销支付机构欠债，账户名称和自有资金账户应清楚区隔。
+    distinguishing_boundaries:
+      - "可按客户分账，在适用披露与隔离安排下汇集客户款。法币业务建议每日核对银行、客户子账及总账并补足差额。规例18H 明定营业日计算的对象是数字支付代币服务商，不能套作所有法币支付机构的统一条款。"
+    sources:
+      - title: "PSA 第 23 条：客户资金保障"
+        url: "https://sso.agc.gov.sg/Act/PSA2019?ProvIds=pr23-"
+      - title: "Payment Services Regulations 2019，第 14–16、18H 规例"
+        url: "https://sso.agc.gov.sg/SL/PSA2019-RG2?ViewType=Pdf"
+  - card_id: SG-MAS-AML
+    jurisdiction: SG
+    normative_force: domestic_hard_law
+    coverage_level: statute_covered
+    title: "新加坡 MAS PSN01 指定支付服务的尽调、电汇与记录留存"
+    business_triggers: ["PSN01", "KYC", "共享 UBO", "受益所有人", "董事 KYC", "法币汇款", "董事资料", "25%", "CDD", "EDD", "电汇", "STRO", "记录留存", "回传深圳"]
+    core_rule_and_thresholds: >-
+      按 PSN01 第3段逐项核对适用业务和豁免。适用时，识别及核实客户和最终自然人，对高风险关系强化尽调；所有权示例为持股超过 25%，结合交叉持股、其他实际控制，必要时识别高级管理人员。按付款、中介、收款身份随附并保留所需电汇数据，按规定向 STRO 提交可疑交易报告。CDD 等资料在关系终止或相关交易完成后、交易资料在交易完成后通常至少留存五年，另遵调查指令。
+    distinguishing_boundaries:
+      - "仅处理来源可识别的货物/服务支付等条件影响机构或产品豁免（第3.2、3.3段），需逐项证明。25% 并非免查实控的安全线。五年最低留存期并未授权将全部董事 KYC 回传深圳存十年；另核必要字段、持有期限及境外接收方可比保护。"
+    sources:
+      - title: "MAS Notice PSN01，2025-06 修订文本"
+        url: "https://www.mas.gov.sg/-/media/amld-amendments---30-june-2025/mas-notice-psn01.pdf"
+      - title: "MAS 对 PSN01 受益所有人识别的解释"
+        url: "https://www.mas.gov.sg/-/media/amld-amendments---30-june-2025/guidelines-to-mas-notice-psn01.pdf"
+      - title: "新加坡 PDPC：个人资料保护指南第 19 部分，跨境传输限制"
+        url: "https://www.pdpc.gov.sg/-/media/Files/PDPC/PDF-Files/Advisory-Guidelines/AG-on-Key-Concepts/Advisory-Guidelines-on-Key-Concepts-in-the-PDPA-17-May-2022.pdf"
+  - card_id: SG-MAS-DPT
+    jurisdiction: SG
+    normative_force: domestic_hard_law
+    coverage_level: statute_covered
+    title: "新加坡 MAS PSN02 数字支付代币服务反洗钱"
+    business_triggers: ["PSN02", "数字支付代币", "DPT", "虚拟资产", "价值转移", "反洗钱", "汇款人", "收款人"]
+    requires_any_trigger: ["PSN02", "DPT", "数字支付代币", "数字资产", "虚拟资产", "稳定币", "支付代币", "加密货币", "digital payment token", "crypto", "stablecoin", "bitcoin", "USDT", "USDC", "比特币", "以太币"]
+    core_rule_and_thresholds: >-
+      PSN02 面向数字支付代币服务提供者，涵盖客户与实益所有人识别、高风险审查、代理关系和价值转移信息、记录保存与向 STRO 报告可疑交易。核对实际代币业务、转移角色、发起人与受益人资料，并留存缺项处置依据。
+    distinguishing_boundaries:
+      - "法币虚拟子账户并不因带有“虚拟”字样就属于 DPT。仅涉及法币的跨境汇款应回到 PSA 和 PSN01 的服务定义与例外；混合业务需分别核对。"
+    sources:
+      - title: "MAS Notice PSN02：数字支付代币服务"
+        url: "https://www.mas.gov.sg/regulation/notices/psn02-aml-cft-notice---digital-payment-token-service"
+  - card_id: SEA-TRADE-CORRIDOR
+    jurisdiction: SEA
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "东南亚代工货款、外汇结算与本地钱包收单"
+    business_triggers: ["越南", "印尼", "印度尼西亚", "马来西亚", "泰国", "东南亚", "跨境代工", "分批转付", "加工费", "本地钱包", "本地收单"]
+    core_rule_and_thresholds: >-
+      东盟推动支付互联和本币交易，各国分别管理收付。马来西亚允许特定贸易目的的令吉支付；泰国有授权外汇交易渠道；印尼跨境 QRIS 通过参与机构与指定银行本币结算；越南央行对境外支付服务商参与本地支付说明了特定银行合作路径。对加工费、货款、分账和钱包路由，核实交易目的、居民身份、合同/发票与付款指令、币种及当地持牌合作方是否承做。
+    distinguishing_boundaries:
+      - "地区框架仅用于列出核验问题。不能一概断言四国本币不可兑换、每笔必须交同一单证或线上签约当然合法。香港 MSO、新加坡 MPI 均不自动赋予当地收单权；请当地律师核验活动、例外及资本门槛。"
+    sources:
+      - title: "东盟领导人关于区域支付互联与本币交易的宣言"
+        url: "https://asean.org/wp-content/uploads/2023/05/08-ASEAN-Leaders-Declaration-on-Regional-Payment-Connectivity-and-LCT_adopted.pdf"
+      - title: "越南政府：第52/2024/NĐ-CP号非现金支付法令"
+        url: "https://vanban.chinhphu.vn/?classid=1&docid=210262&orggroupid=2&pageid=27160"
+      - title: "越南政府门户刊载越南央行对出口收款及支付中介的答复"
+        url: "https://www2.en.baochinhphu.vn/xuat-khau-dich-vu-co-duoc-nhan-tien-qua-to-chuc-trung-gian-thanh-toan-102261125105408782.htm"
+      - title: "印尼央行：跨境 QRIS 参与者和本币结算"
+        url: "https://www.bi.go.id/en/fungsi-utama/sistem-pembayaran/ritel/kanal-layanan/qris/qris-antarnegara/default.aspx"
+      - title: "马来西亚央行：非居民令吉支付用途"
+        url: "https://www.bnm.gov.my/-/fep/nonres-rule3"
+      - title: "泰国央行：外汇管制、授权中介与交易条件"
+        url: "https://www.bot.or.th/en/our-roles/financial-markets/foreign-exchange-regulations/exchange-control-regulation.html"
+  - card_id: APG-EVALUATION
+    jurisdiction: APG
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "APG 亚太区域相互评估与走廊尽调"
+    business_triggers: ["亚太", "APG", "越南", "印尼", "马来西亚", "泰国", "跨境收款", "代工园区"]
+    core_rule_and_thresholds: >-
+      APG 评估成员执行 FATF 标准的技术合规性及成效；例如 FATF/APG 马来西亚相互评估。按目标法域最近评估和后续复评，查对汇款渠道非法经营、受益所有权透明度和监督有效性等与本业务相关的弱点，确定向当地合作方索取的证明。
+    distinguishing_boundaries:
+      - "区域评估是有日期的制度证据，不决定客户评级、牌照准入或实时 FATF 灰名单。当地牌照及资金规则请另核，逐客户记录风险判断。"
+    sources:
+      - title: "FATF 全球网络：亚太反洗钱组织及成员评估"
+        url: "https://www.fatf-gafi.org/en/countries/global-network/asia-pacific-group-on-money-laundering--apg-.html"
+      - title: "FATF/APG 对马来西亚的联合相互评估"
+        url: "https://www.fatf-gafi.org/en/publications/Mutualevaluations/mer-malaysia-2025.html"
+  - card_id: MENAFATF-UAE
+    jurisdiction: MENAFATF
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "MENAFATF 阿联酋走廊代理及汇款风险"
+    business_triggers: ["中东", "北非", "阿联酋", "迪拜", "AE", "UAE", "区域评估", "中转贸易", "汇兑商"]
+    core_rule_and_thresholds: >-
+      FATF/MENAFATF 对阿联酋的相互评估及后续报告可用于了解汇兑、跨境资金流及实际受益人核验的制度背景。按交易逐项识别签约实体、实际落地银行、付款来源、最终收款方和转口目的，结合较新跟进及当地许可记录。
+    distinguishing_boundaries:
+      - "历史相互评估不会授予收单资格，也不等于当前名单状态。远程签约、自由区、代理商安排及资本金须当地法务与合作行确认。"
+    sources:
+      - title: "FATF/MENAFATF 对阿联酋的联合相互评估"
+        url: "https://www.fatf-gafi.org/en/publications/Mutualevaluations/Mer-uae-2020.html"
+      - title: "FATF：阿联酋后续评估"
+        url: "https://www.fatf-gafi.org/en/publications/Mutualevaluations/FUR-UAE-2023.html"
+  - card_id: EU-EBA-RISK
+    jurisdiction: EU-EBA
+    normative_force: intergovernmental_soft_law
+    coverage_level: overlay_only
+    title: "EBA 支付机构、电子货币与代理行业务洗钱风险因子"
+    business_triggers: ["欧洲", "欧盟", "EBA", "英国", "电子货币", "代理行", "汇款机构", "远程收单"]
+    core_rule_and_thresholds: >-
+      EBA ML/TF Risk Factors Guidelines 按客户、国家/地区、产品、交易和渠道评估风险，并分述代理行、电子货币和汇款机构。审查远程客户、代理网络、第三方入金和资金去向的可解释性，选择与风险相称的尽调。
+    distinguishing_boundaries:
+      - "此处仅作为欧洲走廊的监管指引，并保留 EBA 原发布机构与文件版本；欧盟 AMLA 现承担欧盟反洗钱监管职能。英国须独立核对英国法与许可，EU-EBA 不提供英国成文法覆盖或牌照资本要求。"
+    sources:
+      - title: "EBA ML/TF Risk Factors Guidelines，第 8、10、11 等分业指引"
+        url: "https://eba.europa.eu/sites/default/files/document_library/Publications/Guidelines/2023/EBA-GL-2023-03/1061654/Guidelines%20ML%20TF%20Risk%20Factors_conslidated.pdf.pdf"
+      - title: "EBA：欧洲反洗钱监管职能移交 AMLA"
+        url: "https://www.eba.europa.eu/regulation-and-policy/anti-money-laundering-and-countering-financing-terrorism"

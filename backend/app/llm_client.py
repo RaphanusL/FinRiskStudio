@@ -1,11 +1,12 @@
 """One gated transport. A successful parse produces review candidates only."""
 from dataclasses import dataclass, field
 import json
+from typing import Literal, Self
 from uuid import uuid4
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from .db import atomic
 from .egress import EgressGate, wire_bytes
@@ -19,12 +20,32 @@ class Closed(BaseModel):
 class Issue(Closed):
     summary: str = Field(min_length=1)
     issue_category: str = Field(min_length=1)
+    risk_domain: Literal["licensing_and_statutory", "aml_sanctions_tbml", "correspondent_and_rail",
+                         "credit_sla_and_loss", "control_ops_and_governance"]
+    liability_bearer: Literal["our_licensed_entity", "our_non_licensed_entity",
+                              "correspondent_or_partner_bank", "merchant_spillover_to_psp"]
+    gate_effect: Literal["hard_block", "verify_before_launch", "commercial_mitigation"]
+    owner_role: Literal["mlro_compliance", "rail_treasury", "credit_risk", "ops_audit",
+                        "tax_dpo_legal", "business_owner"]
     statutory_block: bool
     evidence_refs: list[str]
+
+    @model_validator(mode="after")
+    def check_gate(self) -> Self:
+        if self.statutory_block != (self.gate_effect == "hard_block"):
+            raise ValueError("statutory_block must agree with gate_effect")
+        return self
+
+
+class ClientAdvisory(Closed):
+    summary: str = Field(min_length=1)
+    merchant_impact: str = Field(min_length=1)
+    suggested_client_adjustment: str = Field(min_length=1)
 
 
 class Proposals(Closed):
     assessment_issues: list[Issue]
+    client_advisories: list[ClientAdvisory]
     fact_proposals: list[Package]
 
 
@@ -45,7 +66,11 @@ def unframe(raw):
 
 MARKER = "<<<PROPOSALS>>>"
 SCHEMA = Proposals.model_json_schema()
-DESCRIPTION = ("只提议新信息。无提案时两个列表均为空。每包用 @ref 串起新对象，可在未知主体时先留草稿。"
+DESCRIPTION = ("完整输出三个列表，无内容用 []。每个我方议题按主要风险域、责任承担方、门控效力和内部拍板角色分类；"
+               "仅 hard_block 对应 statutory_block=true，另外两类必须为 false。"
+               "纯商户自担事项只进 client_advisories。商户风险传导至我方须说明传导路径。"
+               "fact_proposals 只提议新信息。牌照类型、范围和主体须有材料根据，未知的有效期或范围留空。"
+               "每包用 @ref 串起新对象，可在未知主体时先留草稿。"
                "存在 @ref 依赖的对象必须放在同一个 fact_proposals[i].objects 数组中，禁止跨包引用 @ref。"
                "fact fields 用 field_name,value,state_layer,epistemic_status 及主体外键；"
                "用户陈述用 claimed。不得把推断写成 verified 或自动批准。"

@@ -21,7 +21,7 @@ from scripts.measure_retrieval import questions
 
 STRATEGIES = ("delimiter", "tool", "two_step")
 FAULTS = ("valid", "fenced_json", "schema_error", "tool_only_message", "no_tool_support", "truncated")
-SAMPLE = {"assessment_issues": [], "fact_proposals": [{"objects": [
+SAMPLE = {"assessment_issues": [], "client_advisories": [], "fact_proposals": [{"objects": [
     {"ref": "@customer", "kind": "entity", "fields": {"name": "合成甲方"}}]}]}
 
 

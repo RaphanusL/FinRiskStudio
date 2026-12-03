@@ -15,11 +15,13 @@ def measure():
     db = open_db()
     try:
         load_pack(db)
-        total_cards = db.execute("SELECT count(*) FROM knowledge_items").fetchone()[0]
+        day = "2026-12-02"
+        total_cards = db.execute("SELECT count(*) FROM knowledge_items WHERE source_tier='public_core' "
+                                 "AND (pack_as_of IS NULL OR pack_as_of <= ?)", (day,)).fetchone()[0]
         db.execute("INSERT INTO workspaces(id,name) VALUES('holdout','独立检索复测')")
         rows = []
         for sample in samples:
-            message = assemble_context(db, sample["query"], workspace_id="holdout", assessment_date="2026-12-02")
+            message = assemble_context(db, sample["query"], workspace_id="holdout", assessment_date=day)
             body = json.loads(message.split("本地只读资料\n", 1)[1])
             actual = {"public": [r["id"] for r in body["public_sources"]],
                       "notices": [r["id"] for r in body["pending_or_consultation_notices"]]}
