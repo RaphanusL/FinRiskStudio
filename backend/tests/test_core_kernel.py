@@ -19,7 +19,7 @@ TABLE_NAMES = set("""
     workspaces entities licenses accounts corridors flows ui_layout_prefs
     evidences facts fact_evidences fact_proposals controls control_links sessions messages
     assessments assessment_issues actions decisions knowledge_items knowledge_fts
-    egress_audit_log schema_migrations
+    egress_audit_log schema_migrations chat_turns chat_risk_decisions
 """.split())
 
 

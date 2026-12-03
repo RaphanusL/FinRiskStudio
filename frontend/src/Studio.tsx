@@ -1,0 +1,583 @@
+import { useEffect, useRef, useState } from "react"
+import { Workflow, SquarePen, Activity, ArrowUp } from "lucide-react"
+import { Button } from "./components/ui/button"
+import { Modal } from "./components/ui/dialog"
+import { Archive, Library } from "./WorkspaceData"
+import { ModelDialog } from "./ModelDialog"
+import {
+  api,
+  words,
+  type Session,
+  type Status,
+  type Snapshot,
+  type Row,
+  type Turn,
+  type Cards,
+} from "./studio-api"
+
+export function App() {
+  const [page, view] = useState("工作台"),
+    [sessions, list] = useState<Session[]>([]),
+    [spaces, setSpaces] = useState<Row[]>([]),
+    [wid, workspace] = useState(""),
+    [records, archive] = useState<Record<string, Row[]>>({})
+  const [status, configure] = useState<Status | null>(null),
+    [settings, open] = useState(false),
+    [data, snapshot] = useState<Snapshot | null>(null),
+    [turns, write] = useState<Turn[]>([])
+  const [question, input] = useState(""),
+    [disclose, consent] = useState(false),
+    [date, day] = useState(""),
+    [busy, working] = useState(false),
+    [error, fail] = useState(""),
+    [selected, selectTurn] = useState("")
+  const [decision, chooseDecision] = useState<{ id: string; i: number } | null>(
+      null,
+    ),
+    [reason, reasonText] = useState("")
+  const active = useRef(""),
+    run = useRef<AbortController | null>(null),
+    sequence = useRef(0),
+    bottom = useRef<HTMLDivElement>(null)
+  async function lists() {
+    const [s, w] = await Promise.all([
+      api<Session[]>("sessions"),
+      api<Row[]>("workspaces"),
+    ])
+    list(s)
+    setSpaces(w)
+    return s
+  }
+  async function refresh(sid: string) {
+    const stamp = sequence.current
+    const d = await api<Snapshot>("sessions/" + sid)
+    if (active.current !== sid || sequence.current !== stamp) return
+    snapshot(d)
+    write(d.turns)
+    workspace(d.session.workspace_id || "")
+    await lists()
+  }
+  function stop() {
+    sequence.current++
+    run.current?.abort()
+    run.current = null
+    working(false)
+    write((ts) =>
+      ts.map((t) =>
+        ["streaming", "reviewing"].includes(t.state)
+          ? { ...t, state: "cancelled" }
+          : t,
+      ),
+    )
+  }
+  function switchTo(id: string) {
+    stop()
+    active.current = id
+    selectTurn("")
+    consent(false)
+    day("")
+    snapshot(null)
+    write([])
+    input("")
+    fail("")
+    view("工作台")
+    if (id) void refresh(id).catch((e) => fail(String(e)))
+  }
+  useEffect(() => {
+    void api<Status>("settings/model")
+      .then((s) => {
+        configure(s)
+        open(!s.configured)
+      })
+      .catch((e) => fail(String(e)))
+    void lists()
+      .then((s) => {
+        if (s[0]) switchTo(s[0].id)
+      })
+      .catch((e) => fail(String(e)))
+    return () => run.current?.abort()
+  }, [])
+  useEffect(() => {
+    let valid = true
+    archive({})
+    if (wid)
+      void api<Record<string, Row[]>>("workspaces/" + wid + "/records")
+        .then((r) => {
+          if (valid) archive(r)
+        })
+        .catch((e) => fail(String(e)))
+    return () => {
+      valid = false
+    }
+  }, [wid, data])
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "nearest" })
+  }, [turns.at(-1)?.answer, turns.length])
+  async function send() {
+    const text = question.trim()
+    if (!text) return
+    if (!status?.configured) {
+      open(true)
+      return
+    }
+    stop()
+    const controller = new AbortController()
+    run.current = controller
+    working(true)
+    fail("")
+    input("")
+    consent(false)
+    selectTurn("")
+    const current = () =>
+      run.current === controller && !controller.signal.aborted
+    try {
+      let sid = active.current
+      if (!sid) {
+        const s = await api<Session>("sessions", "POST", {
+          title: text.slice(0, 32),
+          workspace_id: wid || null,
+        })
+        if (!current()) return
+        active.current = sid = s.id
+        await lists()
+      }
+      if (!current()) return
+      const response = await fetch("/api/sessions/" + sid + "/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          provenance: disclose ? "manually_redacted" : "local_only",
+          event_date: date || null,
+        }),
+        signal: controller.signal,
+      })
+      if (!response.ok) throw Error((await response.json()).detail)
+      const reader = response
+        .body!.pipeThrough(new TextDecoderStream())
+        .getReader()
+      let buffer = ""
+      while (current()) {
+        const part = await reader.read()
+        if (part.done) break
+        buffer += part.value
+        let at
+        while ((at = buffer.indexOf("\n\n")) >= 0) {
+          const frame = buffer.slice(0, at)
+          buffer = buffer.slice(at + 2)
+          const [name, payload] = frame.split("\n")
+          const v = JSON.parse(payload.slice(6))
+          if (!current() || v.session_id !== sid) continue
+          if (name === "event: turn_started")
+            write((ts) => [
+              ...ts,
+              {
+                id: v.turn_id,
+                question: text,
+                answer: "",
+                state: "streaming",
+                review_json: null,
+              },
+            ])
+          if (name === "event: stage1_delta")
+            write((ts) =>
+              ts.map((t) =>
+                t.id === v.turn_id ? { ...t, answer: t.answer + v.text } : t,
+              ),
+            )
+          if (name === "event: stage1_done")
+            write((ts) =>
+              ts.map((t) =>
+                t.id === v.turn_id ? { ...t, state: "reviewing" } : t,
+              ),
+            )
+          if (name === "event: cards_ready" || name === "event: stage2_done")
+            write((ts) =>
+              ts.map((t) =>
+                t.id === v.turn_id
+                  ? {
+                      ...t,
+                      state:
+                        name === "event: stage2_done" ? "complete" : "reviewing",
+                      review_json: JSON.stringify(v),
+                    }
+                  : t,
+              ),
+            )
+          if (name === "event: failed") fail(v.reason)
+        }
+      }
+      if (current()) await refresh(sid)
+    } catch (e) {
+      if (current()) fail(String(e))
+    } finally {
+      if (current()) {
+        working(false)
+        run.current = null
+      }
+    }
+  }
+  const chosen = turns.find((t) => t.id === selected) || turns.at(-1)
+  const cards: Cards | null = chosen?.review_json
+    ? JSON.parse(chosen.review_json)
+    : null
+  async function action(path: string, body?: unknown) {
+    try {
+      await api(path, "POST", body)
+      await refresh(active.current)
+    } catch (e) {
+      fail(String(e))
+    }
+  }
+  const proposals =
+    data?.proposals.filter(
+      (p) => p.status === "pending" && p.source_message_id === chosen?.id,
+    ) || []
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-icon">
+            <Workflow size={20} />
+          </span>
+          <strong>
+            FinRisk <span>Studio</span>
+          </strong>
+        </div>
+        <nav>
+          {["工作台", "档案", "法规库"].map((p) => (
+            <button
+              key={p}
+              aria-current={page === p ? "page" : undefined}
+              onClick={() => { if (page !== p && busy) stop(); view(p) }}
+            >
+              {p}
+            </button>
+          ))}
+        </nav>
+        <button
+          className={
+            "endpoint studio-endpoint" +
+            (status?.mode === "external" ? " endpoint-external" : "")
+          }
+          onClick={() => open(true)}
+        >
+          <i />
+          {status?.configured
+            ? (status.mode === "ollama" ? "本机 · " : "外部 API · ") +
+              status.model
+            : "配置模型"}
+        </button>
+      </header>
+      <div className="body">
+        <aside className="sidebar">
+          <button className="quick" onClick={() => switchTo("")}>
+            <SquarePen size={16} />
+            新建快问
+          </button>
+          <label className="nav-label">
+            机构档案
+            <select
+              aria-label="选择机构档案"
+              value={wid}
+              onChange={(e) => {
+                switchTo("")
+                workspace(e.target.value)
+                view("档案")
+              }}
+            >
+              <option value="">未挂载档案</option>
+              {spaces.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="nav-label">历史会话</div>
+          {sessions.map((s) => (
+            <button
+              key={s.id}
+              className={
+                "corridor " + (s.id === active.current ? "selected" : "")
+              }
+              onClick={() => switchTo(s.id)}
+            >
+              {s.title}
+            </button>
+          ))}
+        </aside>
+        {page === "工作台" ? (
+          <main className="workspace">
+            <section className="conversation">
+              <div className="thread-head">
+                <div className="crumb">机构风控工作台</div>
+                <h1>
+                  {sessions.find((s) => s.id === active.current)?.title ||
+                    "一句话快问"}
+                </h1>
+              </div>
+              <div className="transcript">
+                {!turns.length && (
+                  <div className="quick-empty">
+                    <SquarePen />
+                    <h2>从一个业务问题开始</h2>
+                  </div>
+                )}
+                {turns.map((t) => {
+                  const c: Cards | null = t.review_json
+                    ? JSON.parse(t.review_json)
+                    : null
+                  return (
+                    <div key={t.id} className="turn">
+                      <div className="question">
+                        <span className="user-label">我</span>
+                        <p>{t.question}</p>
+                      </div>
+                      <div className="reply">
+                        <div className="reply-id">
+                          <Activity size={14} />
+                          研判助手
+                        </div>
+                        <p className="prose-answer">{t.answer}</p>
+                        <button
+                          className="review-note"
+                          onClick={() => selectTurn(t.id)}
+                        >
+                          {t.state !== "complete"
+                            ? words[t.state]
+                            : c?.deep_verified
+                              ? "深度核验通过"
+                              : c
+                                ? "深度复核修正 / 补充"
+                                : words[t.state]}
+                        </button>
+                        {c?.review_notes.map((n) => (
+                          <p className="correction" key={n}>
+                            {n}
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+                <div ref={bottom} />
+              </div>
+              <form
+                className="composer"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void send()
+                }}
+              >
+                <textarea
+                  aria-label="输入问题"
+                  placeholder="描述资金路径，或补充一条事实…"
+                  value={question}
+                  onChange={(e) => input(e.target.value)}
+                />
+                <div>
+                  <label>
+                    <input
+                      type="date"
+                      aria-label="业务发生日"
+                      value={date}
+                      onChange={(e) => day(e.target.value)}
+                    />
+                  </label>
+                  {status?.mode === "external" && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={disclose}
+                        onChange={(e) => consent(e.target.checked)}
+                      />{" "}
+                      {wid
+                        ? "本轮材料及所选档案已脱敏，可外发"
+                        : "本轮材料已脱敏，可外发"}
+                    </label>
+                  )}
+                  {busy && (
+                    <button type="button" onClick={stop}>
+                      停止
+                    </button>
+                  )}
+                  <Button
+                    aria-label="发送问题"
+                    disabled={
+                      !question.trim() ||
+                      (status?.mode === "external" && !disclose)
+                    }
+                  >
+                    <ArrowUp size={16} />
+                  </Button>
+                </div>
+              </form>
+            </section>
+            <aside className="rail studio-rail">
+              <h2>评审栏</h2>
+              {turns.length > 1 && (
+                <select
+                  aria-label="评审轮次"
+                  value={chosen?.id}
+                  onChange={(e) => selectTurn(e.target.value)}
+                >
+                  {turns.map((t, i) => (
+                    <option key={t.id} value={t.id}>
+                      第 {i + 1} 轮 · {t.question.slice(0, 14)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <section>
+                <h3>我方风险与责任议题</h3>
+                {!cards?.assessment_issues.length && (
+                  <p className="subtle">
+                    {chosen?.state === "reviewing"
+                      ? "正在核验法域、方向与门控…"
+                      : "暂无议题"}
+                  </p>
+                )}
+                {cards?.assessment_issues.map((i, n) => {
+                  const d = data?.decisions.find(
+                    (d) => d.turn_id === chosen!.id && d.issue_index === n,
+                  )
+                  return (
+                    <article key={n}>
+                      <div className="badges">
+                        {[
+                          i.gate_effect,
+                          i.risk_domain,
+                          i.liability_bearer,
+                          i.owner_role,
+                        ].map((v) => (
+                          <span className={v} key={v}>
+                            {words[v]}
+                          </span>
+                        ))}
+                      </div>
+                      <p>{i.summary}</p>
+                      {d ? (
+                        <small>已记录 · {d.rationale}</small>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={i.gate_effect !== "commercial_mitigation"}
+                          onClick={() => {
+                            reasonText("")
+                            chooseDecision({ id: chosen!.id, i: n })
+                          }}
+                        >
+                          {i.gate_effect === "hard_block"
+                            ? "禁止内部豁免"
+                            : i.gate_effect === "verify_before_launch"
+                              ? "须补证"
+                              : "记录商业风险决定"}
+                        </Button>
+                      )}
+                    </article>
+                  )
+                })}
+              </section>
+              <details>
+                <summary>
+                  对客方案提示（商户自担） ·{" "}
+                  {cards?.client_advisories.length || 0}
+                </summary>
+                {cards?.client_advisories.map((a, i) => (
+                  <article key={i}>
+                    <b>{a.summary}</b>
+                    <p>{a.merchant_impact}</p>
+                    <p>{a.suggested_client_adjustment}</p>
+                  </article>
+                ))}
+              </details>
+              <section>
+                <h3>待审档案与牌照 · {proposals.length}</h3>
+                {proposals.map((p) => (
+                  <article key={p.id}>
+                    {JSON.parse(p.package_json).objects.map(
+                      (o: { ref: string; kind: string; fields: Row }) => (
+                        <p key={o.ref}>
+                          {o.fields.name ||
+                            o.fields.license_kind ||
+                            o.fields.field_name ||
+                            o.fields.description ||
+                            o.fields.flow_kind}{" "}
+                          {o.fields.value !== undefined
+                            ? JSON.stringify(o.fields.value)
+                            : ""}
+                        </p>
+                      ),
+                    )}
+                    <Button
+                      size="sm"
+                      onClick={() => action("proposals/" + p.id + "/confirm")}
+                    >
+                      确认入账
+                    </Button>{" "}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => action("proposals/" + p.id + "/ignore")}
+                    >
+                      忽略
+                    </Button>
+                  </article>
+                ))}
+              </section>
+            </aside>
+          </main>
+        ) : (
+          <main className="pages">
+            {page === "档案" ? (
+              <Archive wid={wid} records={records} />
+            ) : (
+              <Library />
+            )}
+          </main>
+        )}
+      </div>
+      {error && (
+        <div role="alert" className="studio-error">
+          {error} <button onClick={() => fail("")}>关闭</button>
+        </div>
+      )}
+      {settings && status && (
+        <ModelDialog
+          status={status}
+          close={() => open(false)}
+          saved={(s) => {
+            configure(s)
+            open(false)
+            consent(false)
+          }}
+        />
+      )}
+      {decision && (
+        <Modal title="记录商业风险决定" close={() => chooseDecision(null)}>
+          <label className="studio-form">
+            接受残余风险的依据
+            <textarea
+              value={reason}
+              onChange={(e) => reasonText(e.target.value)}
+            />
+          </label>
+          <Button
+            disabled={!reason.trim()}
+            onClick={() => {
+              void action(
+                "turns/" + decision.id + "/issues/" + decision.i + "/decision",
+                { rationale: reason },
+              )
+              chooseDecision(null)
+            }}
+          >
+            保存决定
+          </Button>
+        </Modal>
+      )}
+    </div>
+  )
+}

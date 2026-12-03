@@ -23,6 +23,7 @@ import {
   layers,
   type GraphDetail,
   type Link,
+  type Party,
 } from "./graph-data"
 import {
   baseline,
@@ -86,7 +87,8 @@ function readPrefs(id: string): Points {
   }
 }
 export function Graph(props: {
-  id: CaseId
+  fixture?: {nodes: Party[], links: Link[]}
+  id: string
   expanded: boolean
   toggle: () => void
   detail: (d: GraphDetail) => void
@@ -99,19 +101,21 @@ export function Graph(props: {
 }
 function Canvas({
   id,
+  fixture: live,
   expanded,
   toggle,
   detail,
 }: {
-  id: CaseId
+  fixture?: {nodes: Party[], links: Link[]}
+  id: string
   expanded: boolean
   toggle: () => void
   detail: (d: GraphDetail) => void
 }) {
-  const fixture = graphData[id],
+  const fixture = live ?? graphData[id as CaseId],
     layout = useMemo(() => positions(fixture.nodes, fixture.links), [fixture])
   const prefs = useRef(readPrefs(id))
-  const [active, setActive] = useState<Layer[]>(() => defaultLayers(id))
+  const [active, setActive] = useState<Layer[]>(() => live ? layers : defaultLayers(id))
   const scenarioNodes = useMemo(
     () =>
       fixture.nodes.map((n) => ({

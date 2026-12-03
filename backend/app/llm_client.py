@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 import json
 from typing import Literal, Self
+import re
 from uuid import uuid4
 from urllib.parse import urlsplit, urlunsplit
 
@@ -49,6 +50,19 @@ class Proposals(Closed):
     fact_proposals: list[Package]
 
 
+    @model_validator(mode="after")
+    def merchant_only(self) -> Self:
+        required = re.compile(r"KYCC|工厂(?:名|清)单|完整(?:的)?(?:汇款|支付)报文", re.I)
+        seen = {i.summary.strip() for i in self.assessment_issues}
+        kept = []
+        for item in self.client_advisories:
+            if item.summary not in seen and not required.search(" ".join(item.model_dump().values())):
+                kept.append(item)
+                seen.add(item.summary)
+        self.client_advisories = kept
+        return self
+
+
 class ToolAnswer(Proposals):
     answer: str = Field(min_length=1)
 
@@ -68,9 +82,9 @@ MARKER = "<<<PROPOSALS>>>"
 SCHEMA = Proposals.model_json_schema()
 DESCRIPTION = ("完整输出三个列表，无内容用 []。每个我方议题按主要风险域、责任承担方、门控效力和内部拍板角色分类；"
                "仅 hard_block 对应 statutory_block=true，另外两类必须为 false。"
-               "纯商户自担事项只进 client_advisories。商户风险传导至我方须说明传导路径。"
+               "我方准入必收的 KYCC、工厂名单、完整汇款报文必须进入我方补证议题；对客栏只写商户自担且不影响我方门控的独立动作。商户风险传导至我方须说明传导路径。"
                "fact_proposals 只提议新信息。牌照类型、范围和主体须有材料根据，未知的有效期或范围留空。"
-               "每包用 @ref 串起新对象，可在未知主体时先留草稿。"
+               "只收用户或材料明确陈述的增量；禁止 unknown 或待核空壳，缺口只追问或列 verify_before_launch。每包用 @ref 串起新对象。"
                "存在 @ref 依赖的对象必须放在同一个 fact_proposals[i].objects 数组中，禁止跨包引用 @ref。"
                "fact fields 用 field_name,value,state_layer,epistemic_status 及主体外键；"
                "用户陈述用 claimed。不得把推断写成 verified 或自动批准。"

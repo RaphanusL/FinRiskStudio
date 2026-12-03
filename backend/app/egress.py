@@ -48,7 +48,8 @@ class EgressGate:
             if any(unicodedata.normalize("NFKC", word).casefold() in text for word in blacklist if word):
                 codes.append("sensitive_entity")
         # Only static schema field names can appear in audit metadata.
-        fields = sorted(set(payload) & {"model", "messages", "temperature", "tools", "tool_choice"})
+        fields = sorted(set(payload) & {"model", "messages", "temperature", "tools", "tool_choice",
+                                        "stream", "thinking", "response_format", "max_tokens"})
         with self.audit_lock, atomic(self.db):
             self.db.execute("""INSERT INTO egress_audit_log
                 (workspace_id,endpoint_type,field_names,decision,reason_codes,payload_sha256) VALUES(?,?,?,?,?,?)""",

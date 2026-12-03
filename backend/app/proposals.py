@@ -90,6 +90,14 @@ class FlowFields(Closed):
     via_account_id: Text | None = None
 
 
+def substantive(value):
+    if isinstance(value, (list, dict)):
+        return any(substantive(v) for v in (value.values() if isinstance(value, dict) else value))
+    if isinstance(value, str):
+        return value.strip().casefold() not in {"", "unknown", "n/a", "tbd", "待核", "未知", "待确认", "未提供"}
+    return value is not None
+
+
 class FactFields(Closed):
     field_name: Text
     value: JsonValue
@@ -109,6 +117,8 @@ class FactFields(Closed):
     @model_validator(mode="after")
     def check_claim(self) -> Self:
         _json(self.value)
+        if self.epistemic_status == "unknown" or not substantive(self.value):
+            raise ValueError("待核缺口不可提议入账")
         if self.epistemic_status == "conflicted" and not self.conflict_group_id:
             raise ValueError("Conflicted facts need a group")
         if self.valid_from and self.valid_to and self.valid_from > self.valid_to:
@@ -200,6 +210,10 @@ class Package(Closed):
 
     @model_validator(mode="after")
     def check_local_references(self) -> Self:
+        for obj in self.objects:
+            label = getattr(obj.fields, "name", getattr(obj.fields, "license_kind", None))
+            if label is not None and not substantive(label):
+                raise ValueError("待核对象不可提议入账")
         kinds = {obj.ref: obj.kind for obj in self.objects}
         if len(kinds) != len(self.objects):
             raise ValueError("Duplicate package-local ref")
