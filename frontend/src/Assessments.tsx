@@ -263,9 +263,9 @@ export function Assessments({
         : words[String(v)] || names[String(v)] || String(v)
   const draft = record?.status === "draft"
   return (
-    <div className="document governance">
+    <>
       <div className="gov-heading">
-        <h1>定稿与待办</h1>
+        <h2>工作区评估</h2>
         <Button
           variant="outline"
           onClick={() =>
@@ -280,7 +280,6 @@ export function Assessments({
       </div>
       {notice && <p role="status">{notice}</p>}
       <label className="gov-select">
-        工作区评估
         <select
           aria-label="工作区评估"
           value={id}
@@ -552,6 +551,6 @@ export function Assessments({
           </div>
         </Modal>
       )}
-    </div>
+    </>
   )
 }

@@ -1,0 +1,37 @@
+{
+  "fixture": "synthetic",
+  "viewport": [
+    1440,
+    900
+  ],
+  "completed": [
+    {
+      "zoom": 1,
+      "reviewed": 4,
+      "closedActions": 2,
+      "finalizedDecisions": 1,
+      "dismissed": 1,
+      "linkedKnowledge": 1
+    },
+    {
+      "zoom": 0.8,
+      "reviewed": 4,
+      "closedActions": 2,
+      "finalizedDecisions": 1,
+      "dismissed": 1,
+      "linkedKnowledge": 1
+    }
+  ],
+  "screenshots": [
+    "overdue-100.png",
+    "scan-100.png",
+    "closed-100.png",
+    "knowledge-100.png",
+    "overdue-80.png",
+    "scan-80.png",
+    "closed-80.png",
+    "knowledge-80.png"
+  ],
+  "externalRequests": [],
+  "errors": []
+}

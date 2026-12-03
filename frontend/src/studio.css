@@ -288,3 +288,49 @@
 .registry .gov-table {
   overflow: auto;
 }
+.event-facts {
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.event-facts small {
+  display: block;
+  margin: 4px 0;
+  color: var(--muted-ink);
+}
+.event-facts summary, .policy-table summary {
+  color: var(--pine);
+  cursor: pointer;
+}
+.source-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block: 8px;
+}
+.policy-table td:nth-child(4) {
+  white-space: nowrap;
+}
+.policy-table .policy-badge, .impact-entry .policy-badge {
+  display: table;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: var(--stone);
+}
+.policy-badge.overdue {
+  color: var(--brick);
+  background: #f9e9e3;
+}
+.impact-table td {
+  width: 33.333%;
+  min-width: 185px;
+}
+.impact-entry p {
+  margin: 5px 0;
+}
+.impact-entry + .impact-entry {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.impact-entry .gov-actions {
+  margin-top: 8px;
+}

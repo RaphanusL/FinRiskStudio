@@ -12,6 +12,7 @@ export type Field = {
   options?: Option[]
   required?: boolean
   value?: string
+  selectDefaults?: (selected: string) => Row
 }
 export type Editor = {
   title: string
@@ -87,6 +88,7 @@ export function EditDialog({
                   onChange={(e) =>
                     set({
                       ...values,
+                      ...f.selectDefaults?.(e.target.value),
                       [f.key]:
                         f.type === "multiple"
                           ? Array.from(

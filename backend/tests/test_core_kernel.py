@@ -20,6 +20,7 @@ TABLE_NAMES = set("""
     evidences facts fact_evidences fact_proposals controls control_links sessions messages
     assessments assessment_issues actions decisions knowledge_items knowledge_fts
     egress_audit_log schema_migrations chat_turns chat_risk_decisions control_tests
+    change_events impact_links private_knowledge private_knowledge_fts
 """.split())
 
 

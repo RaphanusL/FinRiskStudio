@@ -52,12 +52,13 @@ def _clean_note(text: str) -> str:
 
 
 class Transport:
-    def __init__(self, db, settings, scope, adapter=None, unsupported=None):
+    def __init__(self, db, settings, scope, adapter=None, unsupported=None, *, prepare=None):
         self.gate = EgressGate(db)
         self.config = settings
         self.scope = scope
         self.adapter = adapter
         self.unsupported = unsupported if unsupported is not None else set()
+        self.prepare = prepare
 
     def _can_disable_thinking(self):
         cfg = self.config
@@ -69,11 +70,15 @@ class Transport:
         )
 
     @asynccontextmanager
-    async def request(self, messages, **options):
+    async def request(self, messages, *, derived=False, **options):
         cfg = self.config
+        if self.prepare:
+            messages, scope = self.prepare(messages, derived=derived)
+        else:
+            scope = self.scope() if callable(self.scope) else self.scope
         payload = dict(model=cfg.model, messages=messages, **options)
         reasons = self.gate.inspect(
-            cfg.endpoint, payload, blacklist=cfg.blacklist, **(self.scope() if callable(self.scope) else self.scope)
+            cfg.endpoint, payload, blacklist=cfg.blacklist, **scope
         )
         if reasons:
             raise PermissionError("出站已拦截：" + "、".join(reasons))
@@ -184,7 +189,7 @@ class Transport:
         for switch in [True, False] if self._can_disable_thinking() else [False]:
             extra = {"thinking": {"type": "disabled"}} if switch else {}
             async with self.request(
-                turns, response_format={"type": "json_object"}, **extra
+                turns, derived=True, response_format={"type": "json_object"}, **extra
             ) as response:
                 if switch and response.status_code in (400, 422):
                     error = (await response.aread()).lower()

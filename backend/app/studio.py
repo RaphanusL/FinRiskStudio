@@ -24,6 +24,8 @@ from .db import atomic, open_db
 from .egress import EgressGate
 from .knowledge import load_pack, retrieve, NOTICE_STATUSES
 from .model_settings import ModelInput, ModelStore
+from .private_knowledge import private_metadata, register_private_knowledge
+from .regwatch import register_regwatch
 from .progressive import Transport, instruct
 from .proposals import confirm_package, ignore_package, stage_package
 
@@ -41,6 +43,32 @@ class Question(BaseModel):
 
 class Decision(BaseModel):
     rationale: str = Field(min_length=1, max_length=2048)
+
+
+def _merge_scope(scope, earlier):
+    for field in ("facts", "controls", "evidence_ids", "private_knowledge_ids", "related_private_knowledge_ids"):
+        scope[field] = sorted(set(scope[field]) | set(earlier.get(field, [])))
+    scope["private_knowledge_versions"].update(earlier.get("private_knowledge_versions", {}))
+    scope["restricted"] |= earlier["restricted"]
+
+
+def _collect_private_refs(target, frame):
+    for field in ("workspace_private_knowledge", "stale_private_knowledge_alerts"):
+        inherited = (frame.get("prior_private_references") or {}).get(field, [])
+        for ref in inherited + frame.get(field, []):
+            target.setdefault(field, {})[ref["id"]] = ref
+
+
+def _remove_private_advice(cards, frames):
+    refs = {}
+    for frame in frames:
+        _collect_private_refs(refs, frame)
+    phrases = {value.strip().casefold() for group in refs.values() for ref in group.values()
+               for field in ("title", "body", "applicability_conditions") if (value := ref.get(field))}
+    cards["client_advisories"] = [
+        advice for advice in cards["client_advisories"]
+        if not any(phrase in " ".join(advice.values()).casefold() for phrase in phrases)
+    ]
 
 
 def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
@@ -219,7 +247,6 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             previous.cancel()
         tid, aid = uuid4().hex, uuid4().hex
         wid = current["workspace_id"]
-        today = date.today().isoformat()
         # Only include prior turns whose disclosure permits this destination.
         history = rows(
             db(),
@@ -232,68 +259,77 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         include_profile = bool(wid) and (
             not external or form.provenance in {"manually_redacted", "synthetic"}
         )
-        disclosure = {}
-        messages = [
-            {
-                "role": "system",
-                "content": assemble_context(
-                    db(),
-                    form.text,
-                    workspace_id=wid if include_profile else None,
-                    fact_ids=[
-                        r[0]
-                        for r in db().execute(
-                            "SELECT id FROM facts WHERE workspace_id=?", (wid,)
-                        )
-                    ]
-                    if include_profile
-                    else (),
-                    control_ids=[
-                        r[0]
-                        for r in db().execute(
-                            "SELECT id FROM controls WHERE workspace_id=?", (wid,)
-                        )
-                    ]
-                    if include_profile
-                    else (),
-                    assessment_date=form.event_date.isoformat()
-                    if form.event_date
-                    else today,
-                    reference_date=today,
-                    event_date_known=bool(form.event_date), external=external, disclosure=disclosure,
-                ),
-            }
-        ]
-        context_at_start = messages[0]["content"].split("\n本地只读资料\n", 1)[-1]
-        def evidence_now(scope):
+        # Build the system message again immediately before each network send,
+        # including capability retries. Earlier model output cannot be redacted reliably.
+        messages = [dict(role="system", content=""), dict(role="user", content=form.text)]
+        context_at_send = {}
+        generated_inputs = []
+        attached = {
+            table: [r[0] for r in db().execute(f"SELECT id FROM {table} WHERE workspace_id=?", (wid,))]
+            if include_profile else []
+            for table in ("facts", "controls")
+        }
+
+        def evidence_now(scope, assessment_day):
             linked = linked_evidence(db(), wid, scope["facts"], scope["controls"])
             original = rows(db(), "SELECT id,provenance,sensitivity FROM evidences WHERE workspace_id=? "
                             "AND id IN (SELECT value FROM json_each(?))", (wid, json.dumps(scope["evidence_ids"])))
             if len(original) != len(set(scope["evidence_ids"])):
                 original.append({"provenance": "local_only", "sensitivity": "internal"})
-            return linked + original
+            return linked + original + private_metadata(db(), wid, scope, assessment_day)
 
-        for h in reversed(history):
-            if h["state"] != "complete" or not h["review_json"]:
-                continue
-            review = json.loads(h["review_json"])
-            prior_scope = review.get("disclosure_scope")
-            if external and (h["disclosure"] == "local_only" or not prior_scope):
-                continue
-            if prior_scope:
-                metadata = evidence_now(prior_scope)
-                if external and any(e["sensitivity"] == "restricted_str" for e in metadata):
-                    disclosure["restricted"] = True
-                if external and any(not externally_allowed(e) for e in metadata):
+        def prepare(stage_messages, *, derived):
+            day = date.today().isoformat()
+            assessment_day = form.event_date.isoformat() if form.event_date else day
+            scope = {}
+            prompt = assemble_context(
+                db(), form.text, workspace_id=wid if include_profile else None, corridor_id=current["corridor_id"],
+                fact_ids=attached["facts"], control_ids=attached["controls"],
+                assessment_date=assessment_day,
+                reference_date=day, event_date_known=bool(form.event_date), external=external, disclosure=scope,
+            )
+            frame = json.loads(prompt.split("\n本地只读资料\n", 1)[1])
+            history_messages = []
+            earlier_refs = {}
+            for h in reversed(history):
+                if h["state"] != "complete" or not h["review_json"]:
                     continue
-                for field in ("facts", "controls", "evidence_ids"):
-                    disclosure[field] = sorted(set(disclosure[field]) | set(prior_scope[field]))
-                disclosure["restricted"] |= prior_scope["restricted"]
-            messages.append(dict(role="user", content=h["question"]))
-            notes = review["review_notes"]
-            prior = h["answer"] + ("\n深度复核修正：" + " ".join(notes) if notes else "")
-            messages.append(dict(role="assistant", content=prior))
-        messages.append(dict(role="user", content=form.text))
+                review = json.loads(h["review_json"])
+                prior = review.get("disclosure_scope")
+                meta = evidence_now(prior, assessment_day) if prior else []
+                scope["restricted"] |= any(e["sensitivity"] == "restricted_str" for e in meta)
+                if external and (h["disclosure"] == "local_only" or not prior or
+                                 any(not externally_allowed(e) for e in meta)):
+                    continue
+                if any(e.get("stale_reference") for e in meta):
+                    continue
+                if prior:
+                    _merge_scope(scope, prior)
+                    _collect_private_refs(earlier_refs, review.get("turn_context") or {})
+                notes = review["review_notes"]
+                answer = h["answer"] + ("\n深度复核修正：" + " ".join(notes) if notes else "")
+                history_messages.extend([dict(role="user", content=h["question"]), dict(role="assistant", content=answer)])
+            meta = evidence_now(scope, assessment_day)
+            if derived:
+                for previous, previous_frame in generated_inputs:
+                    meta.extend(evidence_now(previous, assessment_day))
+                    _merge_scope(scope, previous)
+                    _collect_private_refs(earlier_refs, previous_frame)
+                if not external and any(e.get("stale_reference") for e in meta):
+                    raise PermissionError("口径版本或复核状态已改变，请重新提问")
+            if earlier_refs:
+                for field, refs in earlier_refs.items():
+                    for ref in frame.get(field, []):
+                        refs.pop(ref["id"], None)
+                frame["prior_private_references"] = {k: list(v.values()) for k, v in earlier_refs.items()}
+            if not derived:
+                generated_inputs.append((scope, frame))
+            context_at_send.update(frame=frame, scope=scope)
+            output = [dict(role="system", content=prompt + stage_messages[0]["content"]),
+                      *history_messages, *stage_messages[1:]]
+            return output, dict(provenance=form.provenance, workspace_id=wid, evidence=meta,
+                                sensitivity="restricted_str" if scope["restricted"] else "internal")
+
         with atomic(db()):
             db().executemany(
                 "INSERT INTO messages(id,session_id,role,body) VALUES(?,?,?,?)",
@@ -303,14 +339,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 "INSERT INTO chat_turns VALUES(?,?,?,'streaming',NULL,?)",
                 (tid, sid, aid, form.provenance if external else "local_only"),
             )
-        wire = Transport(
-            db(),
-            cfg,
-            lambda: dict(provenance=form.provenance, workspace_id=wid, evidence=evidence_now(disclosure),
-                         sensitivity="restricted_str" if disclosure["restricted"] else "internal"),
-            adapter,
-            unsupported,
-        )
+        wire = Transport(db(), cfg, {}, adapter, unsupported, prepare=prepare)
         queue = asyncio.Queue()
 
         def event(name, **fields):
@@ -343,10 +372,11 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     )
                 event("stage1_done")
                 cards = await cards_task
+                _remove_private_advice(cards, [frame for _, frame in generated_inputs])
                 event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
                 notes = await wire.compare(messages, answer, cards)
-                cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=disclosure,
-                             turn_context=json.loads(context_at_start))
+                cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=context_at_send["scope"],
+                             turn_context=context_at_send["frame"])
                 with atomic(db()):
                     for package in cards["fact_proposals"]:
                         stage_package(db(), sid, package, tid)
@@ -418,6 +448,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         )
 
     app.include_router(register_assessments(db, db_path, store))
+    app.include_router(register_private_knowledge(db))
+    app.include_router(register_regwatch(db))
     app.include_router(register_governance(db))
     dist = ROOT / "frontend" / "dist"
     if dist.exists():

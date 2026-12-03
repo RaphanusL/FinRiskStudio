@@ -5,6 +5,8 @@ import { Modal } from "./components/ui/dialog"
 import { EditDialog, items, type Editor } from "./Governance"
 import { Assessments } from "./Assessments"
 import { Archive, Library } from "./WorkspaceData"
+import { PrivateKnowledge } from "./PrivateKnowledge"
+import { RegWatch } from "./RegWatch"
 import { ModelDialog } from "./ModelDialog"
 import {
   api,
@@ -664,22 +666,20 @@ export function App() {
                   archive(await api("workspaces/" + wid + "/records"))
                 }
               />
-            ) : page === "定稿与待办" ? (
-              wid ? (
+            ) : (
+              <SectionViews key={page + wid + aid} title={page}
+                labels={page === "定稿与待办" ? ["评估定稿与待办", "变更冲击排查"] : ["公开法规与标准", "机构私有口径"]}>
+                {page === "法规库" ? <Library /> : wid ? (
                 <Assessments
-                  key={wid + aid}
                   wid={wid}
                   initial={aid}
                   records={records}
                 />
-              ) : (
-                <div className="document">
-                  <h1>定稿与待办</h1>
-                  <p>请先选择工作区。</p>
-                </div>
-              )
-            ) : (
-              <Library />
+                ) : <p className="empty">请先选择工作区。</p>}
+                {!wid ? <p className="empty">请先选择工作区。</p> : page === "法规库"
+                  ? <PrivateKnowledge wid={wid} records={records} />
+                  : <RegWatch wid={wid} records={records} />}
+              </SectionViews>
             )}
           </main>
         )}
@@ -724,6 +724,25 @@ export function App() {
           </Button>
         </Modal>
       )}
+    </div>
+  )
+}
+
+function SectionViews({ title, labels, children }: {
+  title: string
+  labels: [string, string]
+  children: [React.ReactNode, React.ReactNode]
+}) {
+  const [tab, select] = useState(0)
+  return (
+    <div className="document governance">
+      <h1>{title}</h1>
+      <div className="gov-tabs" role="group" aria-label={title + "视图"}>
+        {labels.map((label, i) => (
+          <button key={label} aria-pressed={i === tab} onClick={() => select(i)}>{label}</button>
+        ))}
+      </div>
+      {children[tab]}
     </div>
   )
 }

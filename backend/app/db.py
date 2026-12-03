@@ -73,11 +73,38 @@ def _private_path(path):
     return resolved
 
 
+class StudioConnection(sqlite3.Connection):
+    _authorizer = None
+
+    def set_authorizer(self, callback):
+        super().set_authorizer(callback)
+        self._authorizer = callback
+
+    @contextmanager
+    def merchant_projection(self):
+        previous = self._authorizer
+
+        def authorize(operation, table, column, schema, trigger):
+            # SQLite reads the workspace key when inserting the disclosure audit record.
+            if operation == sqlite3.SQLITE_READ and table not in {"assessments", "workspaces"}:
+                return sqlite3.SQLITE_DENY
+            if previous is not None:
+                return previous(operation, table, column, schema, trigger)
+            return sqlite3.SQLITE_OK
+
+        # Installing the callback also invalidates previously prepared statements.
+        self.set_authorizer(authorize)
+        try:
+            yield
+        finally:
+            self.set_authorizer(previous)
+
+
 def open_db(path=":memory:", *, check_same_thread=True):
     if str(path) != ":memory:":
         path = _private_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path, check_same_thread=check_same_thread)
+    db = sqlite3.connect(path, check_same_thread=check_same_thread, factory=StudioConnection)
     db.row_factory = sqlite3.Row
     try:
         db.execute("PRAGMA foreign_keys=ON")

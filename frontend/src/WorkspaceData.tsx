@@ -135,8 +135,7 @@ export function Library() {
     void search()
   }, [])
   return (
-    <div className="document">
-      <h1>法规库</h1>
+    <>
       <form
         className="studio-search"
         onSubmit={(e) => {
@@ -157,7 +156,7 @@ export function Library() {
         />
         <Button>检索</Button>
       </form>
-      {error}
+      {error && <p role="alert" className="gov-alert">{error}</p>}
       {(["current", "notices"] as const).map((k) => (
         <section className="sheet" key={k}>
           <h2>{k === "current" ? "现行依据" : "待生效与咨询文件"}</h2>
@@ -198,6 +197,6 @@ export function Library() {
           )}
         </aside>
       )}
-    </div>
+    </>
   )
 }

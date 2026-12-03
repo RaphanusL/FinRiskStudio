@@ -10,6 +10,7 @@ from .progressive import ENUM_LABELS
 from .db import snapshot_data
 from .egress import EgressGate
 from .governance import one, rows
+from .private_knowledge import private_metadata
 from .proposals import Closed, Text
 
 
@@ -19,6 +20,13 @@ class Export(Closed):
 
 
 def export_text(db, aid, form, blacklist=()):
+    if form.audience == "merchant_brief":
+        with db.merchant_projection():
+            return _render_text(db, aid, form, blacklist)
+    return _render_text(db, aid, form, blacklist)
+
+
+def _render_text(db, aid, form, blacklist):
     gate = EgressGate(db)
     if form.audience == "merchant_brief":
         row = one(
@@ -85,6 +93,7 @@ def export_text(db, aid, form, blacklist=()):
             (wid, json.dumps(sorted(refs))),
         )
         metadata.extend(linked_evidence(db, wid, scope.get("facts", []), scope.get("controls", [])))
+        metadata.extend(private_metadata(db, wid, scope))
         if not scope:
             # Older turns do not record which workspace materials they used.
             metadata.extend(
@@ -148,6 +157,17 @@ def export_text(db, aid, form, blacklist=()):
             snap.get("answer", ""),
             *snap.get("review_notes", []),
         ]
+        context = snap.get("turn_context") or {}
+        prior = context.get("prior_private_references") or {}
+        for key, heading in (("workspace_private_knowledge", "评估引用的机构私有口径"),
+                             ("stale_private_knowledge_alerts", "评估时超期需复核（仅提醒）")):
+            references = {r["id"]: r for r in prior.get(key, []) + context.get(key, [])}
+            if references:
+                lines.extend(["", heading])
+            for ref in references.values():
+                lines.append(f"{ref['title']}（版本 {ref['id']}，复核日 {ref['review_due_date']}）")
+                if key == "workspace_private_knowledge":
+                    lines.extend(["适用前提：" + ref["applicability_conditions"], ref["body"]])
         for title, records, fields in (
             (
                 "风险议题",
