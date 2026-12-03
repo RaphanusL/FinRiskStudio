@@ -147,6 +147,11 @@ def restore_backup(backup_path, isolated_destination):
         db.close()
 
 
+def snapshot_data(raw):
+    value = json.loads(raw)
+    return value if isinstance(value, dict) else {"legacy_snapshot": value}
+
+
 def _snapshot_digest(db, row):
     archive = dict(row)
     for field in ("status", "snapshot_sha256"):
@@ -154,6 +159,8 @@ def _snapshot_digest(db, row):
     archive["issues"] = []
     for issue in db.execute("SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY id", (row["id"],)):
         fields = dict(issue)
+        if fields.get("summary") is None:
+            fields.pop("summary", None)
         classification = ("risk_domain", "liability_bearer", "gate_effect", "owner_role")
         if all(fields.get(name) is None for name in classification):
             # Keep the original signed representation of a pre-classification issue.
@@ -169,6 +176,14 @@ def finalize_assessment(db, assessment_id):
         row = db.execute("SELECT * FROM assessments WHERE id=?", (assessment_id,)).fetchone()
         if row is None or row["status"] != "draft" or row["degraded_mode"]:
             raise ValueError("A healthy draft assessment is required")
+        if db.execute("SELECT 1 FROM schema_migrations WHERE version=5").fetchone():
+            snapshot = snapshot_data(row["snapshot_json"])
+            snapshot["formal_decisions"] = [dict(d) for d in db.execute("""
+                SELECT d.* FROM decisions d JOIN assessment_issues i ON d.issue_id=i.id
+                WHERE i.assessment_id=? ORDER BY d.rowid""", (assessment_id,))]
+            db.execute("UPDATE assessments SET snapshot_json=? WHERE id=?",
+                       (json.dumps(snapshot, ensure_ascii=False), assessment_id))
+            row = db.execute("SELECT * FROM assessments WHERE id=?", (assessment_id,)).fetchone()
         digest = _snapshot_digest(db, row)
         db.execute("UPDATE assessments SET status='finalized', snapshot_sha256=? WHERE id=?",
                    (digest, assessment_id))
@@ -192,13 +207,25 @@ def revise_assessment(db, previous_id):
             SELECT ?, workspace_id, session_id, id, assessment_date, snapshot_json
             FROM assessments WHERE id=?
         """, (revision_id, previous_id))
-        db.execute("""
-            INSERT INTO assessment_issues(id, workspace_id, assessment_id, entity_id, flow_id,
-                control_id, issue_category, statutory_block, severity, evidence_sufficiency, action_priority,
-                risk_domain, liability_bearer, gate_effect, owner_role)
-            SELECT lower(hex(randomblob(16))), workspace_id, ?, entity_id, flow_id, control_id,
-                   issue_category, statutory_block, severity, evidence_sufficiency, action_priority,
-                   risk_domain, liability_bearer, gate_effect, owner_role
-            FROM assessment_issues WHERE assessment_id=?
-        """, (revision_id, previous_id))
+        before = db.execute("SELECT snapshot_json FROM assessments WHERE id=?", (previous_id,)).fetchone()
+        snapshot = snapshot_data(before[0])
+        origins = snapshot.get("issue_origins", {})
+        candidates = snapshot.get("candidate_decisions", {})
+        snapshot.update(issue_origins={}, candidate_decisions={})
+        for issue in db.execute("SELECT * FROM assessment_issues WHERE assessment_id=?", (previous_id,)):
+            fields = dict(issue)
+            original_id = fields["id"]
+            new_id = uuid4().hex
+            fields.update(id=new_id, assessment_id=revision_id)
+            db.execute("INSERT INTO assessment_issues (" + ",".join(fields) + ") VALUES (" +
+                       ",".join("?" for _ in fields) + ")", tuple(fields.values()))
+            snapshot["issue_origins"][new_id] = origins.get(original_id, original_id)
+            if original_id in candidates:
+                snapshot["candidate_decisions"][new_id] = candidates[original_id]
+            db.execute("""INSERT INTO decisions(id,workspace_id,issue_id,decision_kind,rationale,recorded_at)
+                SELECT lower(hex(randomblob(16))),workspace_id,?,decision_kind,rationale,recorded_at
+                FROM decisions WHERE issue_id=?""", (new_id, original_id))
+        snapshot.pop("formal_decisions", None)
+        db.execute("UPDATE assessments SET snapshot_json=? WHERE id=?",
+                   (json.dumps(snapshot, ensure_ascii=False), revision_id))
     return revision_id

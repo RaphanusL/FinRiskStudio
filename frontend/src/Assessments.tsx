@@ -1,0 +1,557 @@
+import { useEffect, useState } from "react"
+import { Button } from "./components/ui/button"
+import { Modal } from "./components/ui/dialog"
+import { api, errText, words, type Row } from "./studio-api"
+import {
+  choices,
+  EditDialog,
+  items,
+  lines,
+  type Editor,
+  type Records,
+} from "./Governance"
+
+type Assessment = {
+  id: string
+  status: string
+  title?: string
+  assessment_date: string
+  verified: boolean
+  prev_assessment_id: string | null
+}
+type Detail = Assessment & {
+  issues: Row[]
+  actions: Row[]
+  decisions: Row[]
+  candidate_decisions: Record<string, string>
+  merchant_doc_requests: string[]
+}
+type Difference = {
+  key: string
+  before: Row | string[] | null
+  after: Row | string[] | null
+}
+const decisions = choices(
+  "correct_ai_error",
+  "reassess_with_new_facts",
+  "accept_lawful_residual_risk",
+  "approve_internal_policy_exception",
+  "defer_or_reject_business",
+)
+const gates = choices(
+  "commercial_mitigation",
+  "verify_before_launch",
+  "hard_block",
+)
+const roles = choices(
+  "mlro_compliance",
+  "rail_treasury",
+  "credit_risk",
+  "ops_audit",
+  "tax_dpo_legal",
+  "business_owner",
+)
+const fieldNames: Row = {
+  summary: "摘要",
+  gate_effect: "门控",
+  statutory_block: "法定硬阻塞",
+  entity_id: "承受主体",
+  decisions: "决策",
+  merchant_doc_requests: "索证清单",
+}
+
+export function Assessments({
+  wid,
+  initial,
+  records,
+}: {
+  wid: string
+  initial: string
+  records: Records
+}) {
+  const [list, setList] = useState<Assessment[]>([]),
+    [id, select] = useState(initial),
+    [record, show] = useState<Detail | null>(null)
+  const [editor, edit] = useState<Editor | null>(null),
+    [diff, compare] = useState<Difference[] | null>(null)
+  const [notice, report] = useState(""),
+    [version, bump] = useState(0)
+  const refresh = () => bump((v) => v + 1)
+  useEffect(() => {
+    let current = true
+    api<Assessment[]>("workspaces/" + wid + "/assessments")
+      .then((rs) => {
+        if (current) {
+          setList(rs)
+          select((prev) =>
+            rs.some((r) => r.id === prev) ? prev : rs[0]?.id || "",
+          )
+        }
+      })
+      .catch((e) => {
+        if (current) report(errText(e))
+      })
+    return () => {
+      current = false
+    }
+  }, [wid, version])
+  useEffect(() => {
+    let current = true
+    show(null)
+    if (id)
+      api<Detail>("assessments/" + id)
+        .then((r) => {
+          if (current) show(r)
+        })
+        .catch((e) => {
+          if (current) report(errText(e))
+        })
+    return () => {
+      current = false
+    }
+  }, [id, version])
+  const path = "assessments/" + id
+  function confirm(title: string, action: () => Promise<void>) {
+    edit({ title, fields: [], submit: title, save: action })
+  }
+  function documents(mode: "draft" | "merchant_brief" | "internal_memo") {
+    const draft = mode === "draft",
+      internal = mode === "internal_memo"
+    edit({
+      title: draft
+        ? "编辑草稿索证清单"
+        : internal
+          ? "导出内部备忘录"
+          : "导出对客简报",
+      submit: draft ? "保存" : "下载文本",
+      fields: internal
+        ? []
+        : [
+            {
+              key: "docs",
+              label: "需商户配合提交单证清单（每行一项）",
+              type: "textarea",
+              value: record?.merchant_doc_requests.join("\n"),
+            },
+          ],
+      save: async (v) => {
+        if (draft) {
+          await api(path, "PATCH", { merchant_doc_requests: lines(v.docs) })
+          refresh()
+          return
+        }
+        const result = await api<{ text: string }>(path + "/export", "POST", {
+          audience: mode,
+          ...(internal ? {} : { merchant_doc_requests: lines(v.docs) }),
+        })
+        const a = document.createElement("a"),
+          url = URL.createObjectURL(
+            new Blob([result.text], { type: "text/plain;charset=utf-8" }),
+          )
+        a.href = url
+        a.download =
+          (internal ? "内部备忘录" : "对客简报") + "-" + id.slice(0, 8) + ".txt"
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        report("文本已生成")
+      },
+    })
+  }
+  function decide(i: Row) {
+    const candidate = record?.candidate_decisions[i.id]
+    edit({
+      title: "录入正式决策",
+      fields: [
+        {
+          key: "decision_kind",
+          label: "决策类型",
+          options:
+            i.gate_effect === "hard_block"
+              ? decisions.filter(
+                  ([k]) =>
+                    ![
+                      "accept_lawful_residual_risk",
+                      "approve_internal_policy_exception",
+                    ].includes(k),
+                )
+              : decisions,
+          required: true,
+          value:
+            candidate && i.gate_effect === "commercial_mitigation"
+              ? "accept_lawful_residual_risk"
+              : "",
+        },
+        {
+          key: "rationale",
+          label: "决策依据",
+          type: "textarea",
+          value: candidate,
+          required: true,
+        },
+      ],
+      save: async (v) => {
+        await api("issues/" + i.id + "/decisions", "POST", v)
+        refresh()
+      },
+    })
+  }
+  function task(i: Row) {
+    edit({
+      title: "新建整改待办",
+      fields: [
+        { key: "description", label: "整改事项", required: true },
+        {
+          key: "owner_role",
+          label: "负责角色",
+          options: roles,
+          value: i.owner_role,
+          required: true,
+        },
+        { key: "due_date", label: "截止日期", type: "date" },
+      ],
+      save: async (v) => {
+        await api("issues/" + i.id + "/actions", "POST", {
+          ...v,
+          due_date: v.due_date || null,
+        })
+        refresh()
+      },
+    })
+  }
+  function transition(a: Row, status: string) {
+    edit({
+      title: status === "cancelled" ? "取消待办" : words[status],
+      fields:
+        status === "in_progress"
+          ? []
+          : [
+              ...(status === "closed"
+                ? [
+                    {
+                      key: "closing_evidence_id",
+                      label: "已核验证据",
+                      required: true,
+                      options: items(
+                        records.evidences?.filter(
+                          (x) => x.status === "verified",
+                        ),
+                      ),
+                    },
+                  ]
+                : []),
+              {
+                key: "resolution_note",
+                label: status === "closed" ? "结项说明" : "取消原因",
+                required: true,
+                type: "textarea",
+              },
+            ],
+      save: async (v) => {
+        await api("actions/" + a.id, "PATCH", { ...v, status })
+        refresh()
+      },
+    })
+  }
+  const names = Object.fromEntries(items(records.entities))
+  const format = (v: unknown): string =>
+    Array.isArray(v)
+      ? v.length
+        ? v.map(format).join(" · ")
+        : "（无）"
+      : v == null || v === ""
+        ? "（无）"
+        : words[String(v)] || names[String(v)] || String(v)
+  const draft = record?.status === "draft"
+  return (
+    <div className="document governance">
+      <div className="gov-heading">
+        <h1>定稿与待办</h1>
+        <Button
+          variant="outline"
+          onClick={() =>
+            confirm("校验并热备份", async () => {
+              const r = await api<{ filename: string }>("backups", "POST")
+              report("备份已校验 · " + r.filename)
+            })
+          }
+        >
+          数据库热备份
+        </Button>
+      </div>
+      {notice && <p role="status">{notice}</p>}
+      <label className="gov-select">
+        工作区评估
+        <select
+          aria-label="工作区评估"
+          value={id}
+          onChange={(e) => select(e.target.value)}
+        >
+          {!list.length && <option>暂无评估</option>}
+          {list.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.assessment_date} · {r.prev_assessment_id ? "修订版" : "初版"} ·{" "}
+              {r.title || r.id.slice(0, 8)} · {words[r.status]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {record && (
+        <>
+          <div className="gov-heading">
+            <h2>
+              {draft
+                ? "研判草稿"
+                : record.verified
+                  ? "已定稿 · 快照校验通过"
+                  : "快照校验失败"}
+            </h2>
+            <div className="gov-actions">
+              {draft ? (
+                <>
+                  <Button variant="outline" onClick={() => documents("draft")}>
+                    编辑索证清单
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      confirm("确认定稿并锁定", async () => {
+                        await api(path + "/finalize", "POST")
+                        refresh()
+                      })
+                    }
+                  >
+                    定稿
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    onClick={() =>
+                      confirm("派生修订版", async () => {
+                        const r = await api<{ id: string }>(
+                          path + "/revise",
+                          "POST",
+                        )
+                        select(r.id)
+                        refresh()
+                      })
+                    }
+                  >
+                    派生修订版
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => documents("internal_memo")}
+                  >
+                    内部备忘录
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => documents("merchant_brief")}
+                  >
+                    对客简报
+                  </Button>
+                </>
+              )}
+              {record.prev_assessment_id && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    void api<{ changes: Difference[] }>(path + "/diff")
+                      .then((r) => compare(r.changes))
+                      .catch((e) => report(errText(e)))
+                  }
+                >
+                  对比上一版
+                </Button>
+              )}
+            </div>
+          </div>
+          <section className="gov-table">
+            <table>
+              <thead>
+                <tr>
+                  {["风险议题", "责任与主体", "门控与决策", "操作"].map((n) => (
+                    <th key={n}>{n}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {record.issues.map((i) => (
+                  <tr key={i.id}>
+                    <td>
+                      {i.summary || i.issue_category}
+                      <small>{words[i.risk_domain]}</small>
+                    </td>
+                    <td>
+                      {names[i.entity_id]}
+                      <small>
+                        {words[i.liability_bearer]} · {words[i.owner_role]}
+                      </small>
+                    </td>
+                    <td>
+                      {words[i.gate_effect]}
+                      {record.decisions
+                        .filter((d) => d.issue_id === i.id)
+                        .map((d) => (
+                          <small key={d.id}>
+                            {words[d.decision_kind]} · {d.rationale}{" "}
+                            {draft && (
+                              <button
+                                onClick={() =>
+                                  confirm("撤回草稿决策", async () => {
+                                    await api("decisions/" + d.id, "DELETE")
+                                    refresh()
+                                  })
+                                }
+                              >
+                                撤回
+                              </button>
+                            )}
+                          </small>
+                        ))}
+                      {draft &&
+                        record.candidate_decisions[i.id] &&
+                        !record.decisions.some((d) => d.issue_id === i.id) && (
+                          <small>
+                            聊天候选 · {record.candidate_decisions[i.id]}
+                          </small>
+                        )}
+                    </td>
+                    <td>
+                      <div className="gov-actions">
+                        {draft && (
+                          <>
+                            <button onClick={() => decide(i)}>录入决策</button>
+                            <button
+                              onClick={() =>
+                                edit({
+                                  title: "编辑议题",
+                                  fields: [
+                                    {
+                                      key: "summary",
+                                      label: "议题摘要",
+                                      value: i.summary,
+                                      required: true,
+                                    },
+                                    {
+                                      key: "gate_effect",
+                                      label: "门控",
+                                      value: i.gate_effect,
+                                      options: gates,
+                                      required: true,
+                                    },
+                                    {
+                                      key: "entity_id",
+                                      label: "承受主体",
+                                      options: items(records.entities),
+                                      value: i.entity_id,
+                                      required: true,
+                                    },
+                                  ],
+                                  save: async (v) => {
+                                    await api("issues/" + i.id, "PATCH", v)
+                                    refresh()
+                                  },
+                                })
+                              }
+                            >
+                              编辑议题
+                            </button>
+                          </>
+                        )}
+                        <button onClick={() => task(i)}>建待办</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <h2>整改待办</h2>
+          {!record.actions.length ? (
+            <p className="empty">暂无整改待办</p>
+          ) : (
+            <div className="gov-table">
+              <table>
+                <thead>
+                  <tr>
+                    {["事项", "负责角色", "截止日", "状态", "处理"].map((n) => (
+                      <th key={n}>{n}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {record.actions.map((a) => (
+                    <tr key={a.id}>
+                      <td>{a.description}</td>
+                      <td>{words[a.owner_role] || a.owner_role || a.owner}</td>
+                      <td>{a.due_date || "—"}</td>
+                      <td>
+                        {a.status === "cancelled" ? "已取消" : words[a.status]}
+                      </td>
+                      <td>
+                        {["closed", "cancelled"].includes(a.status) ? (
+                          a.resolution_note
+                        ) : (
+                          <div className="gov-actions">
+                            {(a.status === "open"
+                              ? ["in_progress", "closed", "cancelled"]
+                              : ["closed", "cancelled"]
+                            ).map((s) => (
+                              <button key={s} onClick={() => transition(a, s)}>
+                                {s === "cancelled" ? "取消待办" : words[s]}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+      {editor && <EditDialog editor={editor} close={() => edit(null)} />}
+      {diff && (
+        <Modal title="与上一版对比" close={() => compare(null)}>
+          <div className="gov-diff">
+            {!diff.length
+              ? "两版内容一致"
+              : diff.map((d) => (
+                  <section key={d.key}>
+                    <h3>
+                      {d.key === "merchant_doc_requests"
+                        ? "索证清单"
+                        : (d.after as Row)?.summary ||
+                          (d.before as Row)?.summary ||
+                          "议题"}
+                    </h3>
+                    {Array.isArray(d.after) || Array.isArray(d.before) ? (
+                      <p>
+                        {format(d.before)} → {format(d.after)}
+                      </p>
+                    ) : (
+                      Object.keys({ ...d.before, ...d.after })
+                        .filter(
+                          (k) =>
+                            JSON.stringify((d.before as Row)?.[k]) !==
+                            JSON.stringify((d.after as Row)?.[k]),
+                        )
+                        .map((k) => (
+                          <p key={k}>
+                            {fieldNames[k] || k} ·{" "}
+                            {format((d.before as Row)?.[k])} →{" "}
+                            {format((d.after as Row)?.[k])}
+                          </p>
+                        ))
+                    )}
+                  </section>
+                ))}
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}

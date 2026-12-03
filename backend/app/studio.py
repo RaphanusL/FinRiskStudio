@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import date
 import json
 import sqlite3
+from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
@@ -15,14 +16,16 @@ from fastapi.staticfiles import StaticFiles
 import httpx
 from pydantic import BaseModel, Field
 
+from .assessments import register_assessments
+from .governance import register_governance, rows
 from .config import DEFAULT_DATA, ROOT, endpoint_type
-from .context_assembler import assemble_context
+from .context_assembler import assemble_context, externally_allowed, linked_evidence
 from .db import atomic, open_db
 from .egress import EgressGate
 from .knowledge import load_pack, retrieve, NOTICE_STATUSES
 from .model_settings import ModelInput, ModelStore
 from .progressive import Transport, instruct
-from .proposals import TABLES, confirm_package, ignore_package, stage_package
+from .proposals import confirm_package, ignore_package, stage_package
 
 
 class SessionInput(BaseModel):
@@ -40,12 +43,8 @@ class Decision(BaseModel):
     rationale: str = Field(min_length=1, max_length=2048)
 
 
-def rows(db, sql, params=()):
-    return [dict(r) for r in db.execute(sql, params)]
-
-
 def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
-    store = store or ModelStore()
+    store = store or ModelStore(Path(db_path).parent)
     active = {}
     unsupported = set()
     settings_lock = asyncio.Lock()
@@ -89,7 +88,12 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
     @app.exception_handler(ValueError)
     @app.exception_handler(sqlite3.IntegrityError)
     async def conflict(req, exc):
-        return JSONResponse({"detail": "数据不完整或操作与当前状态冲突"}, 409)
+        reasons = {"existing waiver conflicts with statutory block":"此议题已有豁免决策。请先撤回草稿中的豁免，再改为法定硬阻塞。",
+                   "statutory block forbids waiver":"法定硬阻塞禁止接受残余风险或批准内部政策例外。",
+                   "resolution note required":"请填写结项或取消原因。",
+                   "closing requires dated verified evidence":"关闭待办须选择本工作区已核验的证据。",
+                   "effective test requires verified evidence":"有效结论须有已核验证据。"}
+        return JSONResponse({"detail": reasons.get(str(exc),"数据不完整或操作与当前状态冲突")}, 409)
 
     def db():
         return app.state.db
@@ -158,13 +162,6 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 (sid, form.title, form.workspace_id),
             )
         return {"id": sid}
-
-    @app.get("/api/workspaces/{wid}/records")
-    async def records(wid: str):
-        return {
-            table: rows(db(), f"SELECT * FROM {table} WHERE workspace_id=?", (wid,))
-            for table in TABLES.values()
-        }
 
     @app.get("/api/knowledge")
     async def knowledge(q: str = "跨境支付", as_of: date | None = None):
@@ -235,6 +232,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         include_profile = bool(wid) and (
             not external or form.provenance in {"manually_redacted", "synthetic"}
         )
+        disclosure = {}
         messages = [
             {
                 "role": "system",
@@ -262,18 +260,39 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     if form.event_date
                     else today,
                     reference_date=today,
-                    event_date_known=bool(form.event_date),
+                    event_date_known=bool(form.event_date), external=external, disclosure=disclosure,
                 ),
             }
         ]
+        context_at_start = messages[0]["content"].split("\n本地只读资料\n", 1)[-1]
+        def evidence_now(scope):
+            linked = linked_evidence(db(), wid, scope["facts"], scope["controls"])
+            original = rows(db(), "SELECT id,provenance,sensitivity FROM evidences WHERE workspace_id=? "
+                            "AND id IN (SELECT value FROM json_each(?))", (wid, json.dumps(scope["evidence_ids"])))
+            if len(original) != len(set(scope["evidence_ids"])):
+                original.append({"provenance": "local_only", "sensitivity": "internal"})
+            return linked + original
+
         for h in reversed(history):
-            if h["disclosure"] == "local_only" and external:
+            if h["state"] != "complete" or not h["review_json"]:
                 continue
+            review = json.loads(h["review_json"])
+            prior_scope = review.get("disclosure_scope")
+            if external and (h["disclosure"] == "local_only" or not prior_scope):
+                continue
+            if prior_scope:
+                metadata = evidence_now(prior_scope)
+                if external and any(e["sensitivity"] == "restricted_str" for e in metadata):
+                    disclosure["restricted"] = True
+                if external and any(not externally_allowed(e) for e in metadata):
+                    continue
+                for field in ("facts", "controls", "evidence_ids"):
+                    disclosure[field] = sorted(set(disclosure[field]) | set(prior_scope[field]))
+                disclosure["restricted"] |= prior_scope["restricted"]
             messages.append(dict(role="user", content=h["question"]))
-            if h["answer"]:
-                notes = json.loads(h["review_json"])["review_notes"] if h["review_json"] else []
-                prior = h["answer"] + ("\n深度复核修正：" + " ".join(notes) if notes else "")
-                messages.append(dict(role="assistant", content=prior))
+            notes = review["review_notes"]
+            prior = h["answer"] + ("\n深度复核修正：" + " ".join(notes) if notes else "")
+            messages.append(dict(role="assistant", content=prior))
         messages.append(dict(role="user", content=form.text))
         with atomic(db()):
             db().executemany(
@@ -287,7 +306,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         wire = Transport(
             db(),
             cfg,
-            dict(provenance=form.provenance, workspace_id=wid),
+            lambda: dict(provenance=form.provenance, workspace_id=wid, evidence=evidence_now(disclosure),
+                         sensitivity="restricted_str" if disclosure["restricted"] else "internal"),
             adapter,
             unsupported,
         )
@@ -325,7 +345,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 cards = await cards_task
                 event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
                 notes = await wire.compare(messages, answer, cards)
-                cards.update(review_notes=notes, deep_verified=not notes)
+                cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=disclosure,
+                             turn_context=json.loads(context_at_start))
                 with atomic(db()):
                     for package in cards["fact_proposals"]:
                         stage_package(db(), sid, package, tid)
@@ -396,6 +417,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             headers={"X-Accel-Buffering": "no"},
         )
 
+    app.include_router(register_assessments(db, db_path, store))
+    app.include_router(register_governance(db))
     dist = ROOT / "frontend" / "dist"
     if dist.exists():
         app.mount("/", StaticFiles(directory=dist, html=True), name="studio")

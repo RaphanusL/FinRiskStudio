@@ -73,7 +73,7 @@ class Transport:
         cfg = self.config
         payload = dict(model=cfg.model, messages=messages, **options)
         reasons = self.gate.inspect(
-            cfg.endpoint, payload, blacklist=cfg.blacklist, **self.scope
+            cfg.endpoint, payload, blacklist=cfg.blacklist, **(self.scope() if callable(self.scope) else self.scope)
         )
         if reasons:
             raise PermissionError("出站已拦截：" + "、".join(reasons))

@@ -3,12 +3,15 @@ import { Graph } from "./Graph"
 import type { GraphDetail, Party, Link } from "./graph-data"
 import { Modal } from "./components/ui/dialog"
 import { Button } from "./components/ui/button"
-import { api, type Row, words } from "./studio-api"
+import { api, errText, words, type Row } from "./studio-api"
+import { Register } from "./Governance"
 export function Archive({
   records,
   wid,
+  refresh,
 }: {
   records: Record<string, Row[]>
+  refresh: () => Promise<void>
   wid: string
 }) {
   const [detail, show] = useState<GraphDetail | null>(null),
@@ -19,7 +22,10 @@ export function Archive({
   const nodes: Party[] = [...entities, ...accounts].map((r) => ({
     id: r.id,
     name: r.name,
-    code: r.entity_kind || r.account_kind || "主体",
+    code:
+      (r.entity_kind || r.account_kind) === "unknown"
+        ? "类型待核"
+        : r.entity_kind || r.account_kind || "主体",
     detail: {
       title: r.name,
       records: [
@@ -57,6 +63,11 @@ export function Archive({
   return (
     <div className="document">
       <h1>机构档案</h1>
+      {wid ? (
+        <Register wid={wid} records={records} refresh={refresh} />
+      ) : (
+        <p>请先新建或选择工作区。</p>
+      )}
       {nodes.length > 0 && (
         <div className={wide ? "studio-graph wide" : "studio-graph"}>
           <Graph
@@ -72,27 +83,6 @@ export function Archive({
             detail={show}
           />
         </div>
-      )}
-      {Object.entries(records).map(
-        ([table, rs]) =>
-          rs.length > 0 && (
-            <section className="sheet" key={table}>
-              <h2>{words[table]}</h2>
-              {rs.map((r) => (
-                <p key={r.id}>
-                  {r.name ||
-                    r.field_name ||
-                    r.license_kind ||
-                    r.description ||
-                    r.flow_kind}{" "}
-                  {r.value_json || r.scope_desc || r.jurisdiction}
-                </p>
-              ))}
-            </section>
-          ),
-      )}
-      {!Object.values(records).some((rs) => rs.length) && (
-        <p className="empty">确认提案后，主体、牌照和路径将在这里显示。</p>
       )}
       {detail && (
         <Modal title={detail.title} close={() => show(null)}>
@@ -138,7 +128,7 @@ export function Library() {
       )
       fail("")
     } catch (e) {
-      fail(String(e))
+      fail(errText(e))
     }
   }
   useEffect(() => {
@@ -175,7 +165,7 @@ export function Library() {
             <button className="article" key={a.id} onClick={() => select(a)}>
               {a.title}
               <small>
-                {a.jurisdiction} · {a.legal_status}
+                {a.jurisdiction} · {words[a.legal_status] || a.legal_status}
               </small>
             </button>
           ))}
@@ -189,7 +179,8 @@ export function Library() {
           </Button>
           <h2>{open.title}</h2>
           <p>
-            {open.jurisdiction} · {open.legal_status}
+            {open.jurisdiction} ·{" "}
+            {words[open.legal_status] || open.legal_status}
           </p>
           <p>
             生效 {open.effective_from || "待核"} · 来源核验{" "}

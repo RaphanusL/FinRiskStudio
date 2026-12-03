@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react"
 import { Workflow, SquarePen, Activity, ArrowUp } from "lucide-react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
+import { EditDialog, items, type Editor } from "./Governance"
+import { Assessments } from "./Assessments"
 import { Archive, Library } from "./WorkspaceData"
 import { ModelDialog } from "./ModelDialog"
 import {
   api,
+  errText,
   words,
   type Session,
   type Status,
@@ -35,6 +38,8 @@ export function App() {
       null,
     ),
     [reason, reasonText] = useState("")
+  const [editor, edit] = useState<Editor | null>(null),
+    [aid, assessment] = useState("")
   const active = useRef(""),
     run = useRef<AbortController | null>(null),
     sequence = useRef(0),
@@ -81,7 +86,7 @@ export function App() {
     input("")
     fail("")
     view("工作台")
-    if (id) void refresh(id).catch((e) => fail(String(e)))
+    if (id) void refresh(id).catch((e) => fail(errText(e)))
   }
   useEffect(() => {
     void api<Status>("settings/model")
@@ -89,12 +94,12 @@ export function App() {
         configure(s)
         open(!s.configured)
       })
-      .catch((e) => fail(String(e)))
+      .catch((e) => fail(errText(e)))
     void lists()
       .then((s) => {
         if (s[0]) switchTo(s[0].id)
       })
-      .catch((e) => fail(String(e)))
+      .catch((e) => fail(errText(e)))
     return () => run.current?.abort()
   }, [])
   useEffect(() => {
@@ -105,7 +110,7 @@ export function App() {
         .then((r) => {
           if (valid) archive(r)
         })
-        .catch((e) => fail(String(e)))
+        .catch((e) => fail(errText(e)))
     return () => {
       valid = false
     }
@@ -198,7 +203,9 @@ export function App() {
                   ? {
                       ...t,
                       state:
-                        name === "event: stage2_done" ? "complete" : "reviewing",
+                        name === "event: stage2_done"
+                          ? "complete"
+                          : "reviewing",
                       review_json: JSON.stringify(v),
                     }
                   : t,
@@ -209,7 +216,7 @@ export function App() {
       }
       if (current()) await refresh(sid)
     } catch (e) {
-      if (current()) fail(String(e))
+      if (current()) fail(errText(e))
     } finally {
       if (current()) {
         working(false)
@@ -226,7 +233,7 @@ export function App() {
       await api(path, "POST", body)
       await refresh(active.current)
     } catch (e) {
-      fail(String(e))
+      fail(errText(e))
     }
   }
   const proposals =
@@ -245,11 +252,14 @@ export function App() {
           </strong>
         </div>
         <nav>
-          {["工作台", "档案", "法规库"].map((p) => (
+          {["工作台", "档案", "定稿与待办", "法规库"].map((p) => (
             <button
               key={p}
               aria-current={page === p ? "page" : undefined}
-              onClick={() => { if (page !== p && busy) stop(); view(p) }}
+              onClick={() => {
+                if (page !== p && busy) stop()
+                view(p)
+              }}
             >
               {p}
             </button>
@@ -294,6 +304,79 @@ export function App() {
               ))}
             </select>
           </label>
+          <div className="space-actions">
+            <button
+              onClick={() =>
+                edit({
+                  title: "新建工作区",
+                  fields: [
+                    { key: "name", label: "工作区名称", required: true },
+                  ],
+                  save: async (v) => {
+                    const r = await api<{ id: string }>("workspaces", "POST", v)
+                    await lists()
+                    if (!active.current || data?.session.workspace_id) {
+                      switchTo("")
+                      workspace(r.id)
+                      view("档案")
+                    }
+                  },
+                })
+              }
+            >
+              新建工作区
+            </button>
+            {wid && (
+              <button
+                onClick={() =>
+                  edit({
+                    title: "重命名工作区",
+                    fields: [
+                      {
+                        key: "name",
+                        label: "工作区名称",
+                        value: spaces.find((s) => s.id === wid)?.name,
+                        required: true,
+                      },
+                    ],
+                    save: async (v) => {
+                      await api("workspaces/" + wid, "PATCH", v)
+                      await lists()
+                    },
+                  })
+                }
+              >
+                重命名
+              </button>
+            )}
+            {data && !data.session.workspace_id && (
+              <button
+                onClick={() =>
+                  edit({
+                    title: "绑定当前会话",
+                    fields: [
+                      {
+                        key: "workspace_id",
+                        label: "工作区",
+                        options: items(spaces),
+                        required: true,
+                      },
+                    ],
+                    save: async (v) => {
+                      await api(
+                        "sessions/" + data.session.id + "/bind",
+                        "POST",
+                        v,
+                      )
+                      await refresh(data.session.id)
+                    },
+                  })
+                }
+              >
+                绑定当前会话
+              </button>
+            )}
+          </div>
           <div className="nav-label">历史会话</div>
           {sessions.map((s) => (
             <button
@@ -480,6 +563,47 @@ export function App() {
                   )
                 })}
               </section>
+              {chosen?.state === "complete" && cards && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (!data?.session.workspace_id) {
+                      fail("请先在左栏绑定当前会话")
+                      return
+                    }
+                    const entities = items(records.entities)
+                    if (cards.assessment_issues.length && !entities.length) {
+                      fail("请先在档案页新增风险承受主体")
+                      return
+                    }
+                    edit({
+                      title: "转入研判草稿",
+                      fields: cards.assessment_issues.map((i, n) => ({
+                        key: String(n),
+                        label: i.summary + " · 承受主体",
+                        required: true,
+                        options: entities,
+                        value: entities.length === 1 ? entities[0][0] : "",
+                      })),
+                      save: async (v) => {
+                        const r = await api<{ id: string }>(
+                          "turns/" + chosen.id + "/promote",
+                          "POST",
+                          {
+                            entity_ids: cards.assessment_issues.map(
+                              (_, n) => v[String(n)],
+                            ),
+                          },
+                        )
+                        assessment(r.id)
+                        view("定稿与待办")
+                      },
+                    })
+                  }}
+                >
+                  转入研判草稿
+                </Button>
+              )}
               <details>
                 <summary>
                   对客方案提示（商户自担） ·{" "}
@@ -532,7 +656,28 @@ export function App() {
         ) : (
           <main className="pages">
             {page === "档案" ? (
-              <Archive wid={wid} records={records} />
+              <Archive
+                key={wid}
+                wid={wid}
+                records={records}
+                refresh={async () =>
+                  archive(await api("workspaces/" + wid + "/records"))
+                }
+              />
+            ) : page === "定稿与待办" ? (
+              wid ? (
+                <Assessments
+                  key={wid + aid}
+                  wid={wid}
+                  initial={aid}
+                  records={records}
+                />
+              ) : (
+                <div className="document">
+                  <h1>定稿与待办</h1>
+                  <p>请先选择工作区。</p>
+                </div>
+              )
             ) : (
               <Library />
             )}
@@ -555,6 +700,7 @@ export function App() {
           }}
         />
       )}
+      {editor && <EditDialog editor={editor} close={() => edit(null)} />}
       {decision && (
         <Modal title="记录商业风险决定" close={() => chooseDecision(null)}>
           <label className="studio-form">

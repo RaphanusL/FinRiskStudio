@@ -8,6 +8,12 @@ from .config import endpoint_type
 from .db import atomic
 
 
+MERCHANT_BLOCK = re.compile(
+    r"(?<![a-z])(?:str|sar)(?![a-z])|可疑交易|制裁命中|冻结义务|ofac\s*冻结|名单命中|"
+    r"tipping|通风报信|我方无牌|超牌照|借牌|无牌经营|牌照缺口|内部控制缺陷|代理行黑名单",
+    re.IGNORECASE)
+
+
 def wire_bytes(payload):
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
@@ -18,11 +24,18 @@ class EgressGate:
         self.audit_lock = Lock()
 
     def inspect(self, endpoint, payload, *, provenance=None, sensitivity="public", evidence=(),
-                workspace_zone="standard", blacklist=(), workspace_id=None):
+                workspace_zone="standard", blacklist=(), workspace_id=None, merchant=False):
         kind = endpoint_type(endpoint)
         wire = wire_bytes(payload)
         text = unicodedata.normalize("NFKC", wire.decode()).casefold()
+        for message in payload.get("messages", ()):
+            if isinstance(message, dict) and isinstance(message.get("content"), str):
+                text += "\n" + unicodedata.normalize("NFKC", message["content"]).casefold()
+        if merchant:
+            text = unicodedata.normalize("NFKC", payload["text"]).casefold()
         codes = []
+        if merchant and MERCHANT_BLOCK.search(text):
+            codes.append("merchant_restricted_terms")
         restricted_tag = re.search(r"(?<![a-z0-9_])restricted_str(?![a-z0-9_])", text)
         confidential_tag = re.search(
             r"\[\s*confidential\s*\]|(?:密级|classification|sensitivity)[\"']?\s*[:=]\s*"
@@ -38,7 +51,7 @@ class EgressGate:
             allowed = {"synthetic", "manually_redacted"}
             if provenance not in allowed or any(e.get("provenance") not in allowed for e in evidence):
                 codes.append("unapproved_provenance")
-            if confidential_tag or sensitivity not in {"public", "internal", "restricted_str"} or any(
+            if confidential_tag or (merchant and re.search(r"(?<![a-z])confidential(?![a-z])", text)) or sensitivity not in {"public", "internal", "restricted_str"} or any(
                     e.get("sensitivity") not in {"public", "internal", "restricted_str"} for e in evidence):
                 codes.append("confidential")
             if re.search(r"(?<!\d)\d{17}[\dx](?!\d)", text):

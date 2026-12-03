@@ -168,3 +168,123 @@
     animation: studio-dialog-enter 160ms var(--ease-out);
   }
 }
+
+.gov-heading,
+.gov-actions,
+.space-actions,
+.gov-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gov-heading {
+  justify-content: space-between;
+  margin: 20px 0 12px;
+}
+.gov-heading h1,
+.gov-heading h2 {
+  margin: 0;
+}
+.gov-actions button:not([data-slot]),
+.space-actions button,
+.gov-tabs button,
+.gov-table small button {
+  color: var(--pine);
+  padding: 4px 8px;
+}
+.gov-tabs {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.gov-tabs button[aria-pressed="true"] {
+  background: var(--pine);
+  color: white;
+  border-radius: 4px;
+}
+.gov-table {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 6px;
+}
+.gov-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.gov-table th,
+.gov-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  min-width: 80px;
+  overflow-wrap: anywhere;
+}
+.gov-table th {
+  background: var(--stone);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gov-table td small {
+  display: block;
+  margin-top: 4px;
+}
+.gov-select {
+  display: grid;
+  gap: 6px;
+  max-width: 100%;
+}
+.gov-select select {
+  padding: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.gov-form,
+.gov-diff {
+  max-height: 72vh;
+  overflow: auto;
+}
+.gov-diff {
+  padding: 16px;
+}
+.gov-form textarea {
+  resize: vertical;
+}
+.gov-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--brick);
+  background: #f9e9e3;
+  color: var(--brick);
+  font-size: 13px;
+}
+.space-actions {
+  padding: 0 12px 12px;
+  font-size: 13px;
+}
+
+.document:has(.registry) > h1,
+.governance h1 {
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.25;
+}
+.gov-heading h2,
+.governance > h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.governance > h2 {
+  margin: 24px 0 10px;
+}
+.document:has(.registry) > .studio-graph {
+  margin-top: 24px;
+}
+.registry .gov-table {
+  overflow: auto;
+}

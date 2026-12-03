@@ -19,7 +19,7 @@ TABLE_NAMES = set("""
     workspaces entities licenses accounts corridors flows ui_layout_prefs
     evidences facts fact_evidences fact_proposals controls control_links sessions messages
     assessments assessment_issues actions decisions knowledge_items knowledge_fts
-    egress_audit_log schema_migrations chat_turns chat_risk_decisions
+    egress_audit_log schema_migrations chat_turns chat_risk_decisions control_tests
 """.split())
 
 
@@ -270,7 +270,7 @@ def test_shared_correspondent_direct_indirect_and_unknown(db):
 
 def test_expired_control_reaches_only_linked_business(db):
     impact_fixture(db)
-    db.execute("INSERT INTO evidences VALUES ('proof','ws','虚构抽查','verified')")
+    db.execute("INSERT INTO evidences(id,workspace_id,description,status) VALUES ('proof','ws','虚构抽查','verified')")
     db.executemany("""
         INSERT INTO controls(id,workspace_id,name,scope_desc,implementation_status,verification_conclusion,
                              evidence_id,last_verified_at,review_due_date)

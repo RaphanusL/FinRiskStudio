@@ -1,0 +1,33 @@
+{
+  "fixture": "synthetic",
+  "viewport": [
+    1440,
+    900
+  ],
+  "screenshots": [
+    "workbench-100.png",
+    "workbench-80.png",
+    "registry-100.png",
+    "registry-80.png",
+    "assessment-100.png",
+    "assessment-80.png",
+    "merchant-block-100.png",
+    "merchant-block-80.png",
+    "library-100.png",
+    "library-80.png"
+  ],
+  "errors": [],
+  "completed": [
+    "工作区绑定",
+    "主体建档",
+    "证据核验",
+    "控制抽样",
+    "草稿晋升",
+    "正式决策",
+    "定稿",
+    "证据结项",
+    "双受众下载与文本核对",
+    "修订对比",
+    "热备份"
+  ]
+}
