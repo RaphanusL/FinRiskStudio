@@ -23,6 +23,8 @@ export type Status = {
   endpoint: string
   model: string
   masked_key: string
+  revision?: string
+  disclosure_scope?: string
 }
 export type Issue = {
   summary: string

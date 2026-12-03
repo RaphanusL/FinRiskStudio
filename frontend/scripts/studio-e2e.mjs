@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
 import { existsSync } from "node:fs"
 import { mkdir, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import { createServer } from "node:net"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { setTimeout as delay } from "node:timers/promises"
@@ -11,8 +12,11 @@ const root = fileURLToPath(new URL("../../", import.meta.url))
 const output = resolve(root, "../data/packet1b-live-e2e")
 const run = resolve(output, "browser-" + Date.now())
 await mkdir(run, { recursive: true })
-const port = 18863,
-  origin = "http://127.0.0.1:" + port
+const probe = createServer()
+await new Promise((done) => probe.listen(0, "127.0.0.1", done))
+const port = probe.address().port
+await new Promise((done) => probe.close(done))
+const origin = "http://127.0.0.1:" + port
 const proc = spawn(
   resolve(root, ".venv/Scripts/python.exe"),
   ["-m", "backend.tests.studio_fixture", run, String(port)],
@@ -71,7 +75,7 @@ try {
   await visible(page.getByText("先拒绝虚假证明。", { exact: true }))
   await visible(button("深度复核中"))
   await send("松港公司持有MSO牌照，仍要求虚假全额证明。")
-  await visible(button("深度核验通过"))
+  await visible(button("复核完成"))
   const fetchJson = async (path) =>
     (await fetch(origin + "/api/" + path)).json()
   const ss = await fetchJson("sessions"),
@@ -96,6 +100,8 @@ try {
   await button("记录商业风险决定").click()
   await page.getByLabel("接受残余风险的依据").fill("经核对限额")
   await button("保存决定").click()
+  await visible(page.getByText("已记录 · 经核对限额"))
+  await page.reload()
   await visible(page.getByText("已记录 · 经核对限额"))
   await page.getByText(/对客方案提示（商户自担）/).click()
   await visible(page.getByText("保留差额举证"))
@@ -143,6 +149,38 @@ try {
   assert.equal(afterSwitch.turns.at(-1).state,"cancelled")
   assert.equal(afterSwitch.proposals.length,1)
   checks.push("离开工作台后服务端中断，不产生迟到提案")
+  await button("工作台").click()
+  await button("新建快问").click()
+  await button("本机 · local-fixture").click()
+  await button("外部 API 模型").click()
+  await page.getByLabel("服务地址").fill("https://fixture.invalid/v1")
+  await page.getByLabel("模型名称").fill("external-fixture")
+  await page.getByLabel("API Key").fill("synthetic-fixture")
+  await button("测试并保存").click()
+  const consent = page.getByRole("checkbox", { name: /本会话后续材料/ })
+  await consent.check()
+  for (let round = 1; round <= 3; round++) {
+    await send("合成连续补充事实 " + round)
+    await page.getByRole("button", { name: "复核完成", exact: true }).nth(round - 1).waitFor()
+    assert.ok(await consent.isChecked())
+  }
+  await page.screenshot({ path: resolve(run, "同会话三轮仅勾一次.png") })
+  await consent.uncheck()
+  await page.getByLabel("输入问题").fill("尚未确认的新材料")
+  assert.ok(await button("发送问题").isDisabled())
+  await consent.check()
+  await button("外部 API · external-fixture").click()
+  await page.getByLabel("模型名称").fill("other-fixture")
+  await button("测试并保存").click()
+  await visible(button("外部 API · other-fixture"))
+  assert.equal(await consent.isChecked(), false)
+  await consent.check()
+  await button("新建快问").click()
+  assert.equal(await consent.isChecked(), false)
+  await page.reload()
+  await visible(consent)
+  assert.equal(await consent.isChecked(), false)
+  checks.push("外部模式首发建会话，三轮一次勾选；撤销、配置切换、新会话和刷新重置")
   assert.deepEqual(errors, [])
   await writeFile(
     resolve(run, "checks.json"),
@@ -151,5 +189,9 @@ try {
   console.log("PASS", run, checks)
 } finally {
   await context?.close()
-  proc.kill()
+  if (proc.exitCode === null && proc.pid) {
+    try {
+      execFileSync("taskkill.exe", ["/PID", String(proc.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" })
+    } catch { proc.kill() }
+  }
 }

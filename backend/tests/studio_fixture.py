@@ -33,11 +33,15 @@ async def provider(request):
             return httpx.Response(422, json={"error": "unsupported parameter thinking"})
         return httpx.Response(200, stream=Chunks())
     messages = payload["messages"]
+    if payload.get("response_format") == {"type": "json_object"}:
+        assert "json" in messages[0]["content"].rsplit("本轮输出要求：", 1)[-1].lower()
     if "独立深度核验" in messages[0]["content"]:
         await asyncio.sleep(2.2)
         entity = "松港公司" if "松港" in messages[-1]["content"] else "岚舟支付"
         issue = dict(
             summary="拒绝与实收不符的全额证明",
+            basis="disclosed_activity",
+            prohibition_basis="act",
             issue_category="虚假证明",
             risk_domain="licensing_and_statutory",
             liability_bearer="our_licensed_entity",
@@ -56,7 +60,7 @@ async def provider(request):
         )
         answer = json.dumps(
             dict(
-                assessment_issues=[issue, commercial],
+                assessment_issues=[commercial, issue],
                 client_advisories=[
                     dict(
                         summary="保留差额举证",

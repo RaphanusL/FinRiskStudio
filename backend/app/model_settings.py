@@ -82,7 +82,11 @@ class ModelStore:
             model=config.model,
             endpoint_type=kind,
             masked_key="••••••••" if config.api_key else "",
+            revision=self.revision(),
         )
+
+    def revision(self):
+        return str(self.path.stat().st_mtime_ns)
 
     def save(self, config):
         updates = dict(

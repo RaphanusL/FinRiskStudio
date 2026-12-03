@@ -31,7 +31,7 @@ export function App() {
     [data, snapshot] = useState<Snapshot | null>(null),
     [turns, write] = useState<Turn[]>([])
   const [question, input] = useState(""),
-    [disclose, consent] = useState(false),
+    [disclose, consent] = useState<string | null>(""),
     [date, day] = useState(""),
     [busy, working] = useState(false),
     [error, fail] = useState(""),
@@ -45,6 +45,7 @@ export function App() {
   const active = useRef(""),
     run = useRef<AbortController | null>(null),
     sequence = useRef(0),
+    consentRequest = useRef(0),
     bottom = useRef<HTMLDivElement>(null)
   async function lists() {
     const [s, w] = await Promise.all([
@@ -66,6 +67,7 @@ export function App() {
   }
   function stop() {
     sequence.current++
+    consent((value) => value ?? "")
     run.current?.abort()
     run.current = null
     working(false)
@@ -81,7 +83,7 @@ export function App() {
     stop()
     active.current = id
     selectTurn("")
-    consent(false)
+    consent("")
     day("")
     snapshot(null)
     write([])
@@ -105,6 +107,10 @@ export function App() {
     return () => run.current?.abort()
   }, [])
   useEffect(() => {
+    consentRequest.current++
+    consent("")
+  }, [wid])
+  useEffect(() => {
     let valid = true
     archive({})
     if (wid)
@@ -120,9 +126,34 @@ export function App() {
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" })
   }, [turns.at(-1)?.answer, turns.length])
+  async function confirmDisclosure(checked: boolean) {
+    const request = ++consentRequest.current
+    consent(checked ? null : "")
+    if (!checked) return
+    const stamp = sequence.current
+    try {
+      const query = new URLSearchParams({ for_disclosure: "true" })
+      if (wid) query.set("workspace_id", wid)
+      const latest = await api<Status>("settings/model?" + query)
+      if (stamp !== sequence.current || request !== consentRequest.current) return
+      if (latest.revision !== status?.revision || latest.endpoint !== status?.endpoint ||
+          latest.model !== status?.model || !latest.disclosure_scope) {
+        consent("")
+        configure(latest)
+        fail("模型配置已变更，请重新确认外发范围")
+        return
+      }
+      consent(latest.disclosure_scope)
+    } catch (e) {
+      if (stamp === sequence.current && request === consentRequest.current) {
+        consent("")
+        fail(errText(e))
+      }
+    }
+  }
   async function send() {
     const text = question.trim()
-    if (!text) return
+    if (!text || (status?.mode === "external" && !disclose)) return
     if (!status?.configured) {
       open(true)
       return
@@ -133,7 +164,6 @@ export function App() {
     working(true)
     fail("")
     input("")
-    consent(false)
     selectTurn("")
     const current = () =>
       run.current === controller && !controller.signal.aborted
@@ -155,10 +185,17 @@ export function App() {
         body: JSON.stringify({
           text,
           provenance: disclose ? "manually_redacted" : "local_only",
+          disclosure_scope: disclose || undefined,
           event_date: date || null,
         }),
         signal: controller.signal,
       })
+      if (response.status === 412 && current()) {
+        consent("")
+        input((draft) => draft || text)
+        const latest = await api<Status>("settings/model")
+        if (current()) configure(latest)
+      }
       if (!response.ok) throw Error((await response.json()).detail)
       const reader = response
         .body!.pipeThrough(new TextDecoderStream())
@@ -213,7 +250,10 @@ export function App() {
                   : t,
               ),
             )
-          if (name === "event: failed") fail(v.reason)
+          if (name === "event: failed") {
+            if (v.disclosure_invalid) consent("")
+            fail(v.reason)
+          }
         }
       }
       if (current()) await refresh(sid)
@@ -432,9 +472,9 @@ export function App() {
                           {t.state !== "complete"
                             ? words[t.state]
                             : c?.deep_verified
-                              ? "深度核验通过"
+                              ? "复核完成"
                               : c
-                                ? "深度复核修正 / 补充"
+                              ? "深度复核修正"
                                 : words[t.state]}
                         </button>
                         {c?.review_notes.map((n) => (
@@ -474,12 +514,12 @@ export function App() {
                     <label>
                       <input
                         type="checkbox"
-                        checked={disclose}
-                        onChange={(e) => consent(e.target.checked)}
+                        checked={disclose !== ""}
+                        onChange={(e) => void confirmDisclosure(e.target.checked)}
                       />{" "}
                       {wid
-                        ? "本轮材料及所选档案已脱敏，可外发"
-                        : "本轮材料已脱敏，可外发"}
+                        ? "本会话后续材料及所选档案已脱敏，可发往当前模型"
+                        : "本会话后续材料已脱敏，可发往当前模型"}
                     </label>
                   )}
                   {busy && (
@@ -696,7 +736,8 @@ export function App() {
           saved={(s) => {
             configure(s)
             open(false)
-            consent(false)
+            stop()
+            consent("")
           }}
         />
       )}

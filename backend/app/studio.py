@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 from datetime import date
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -19,7 +20,7 @@ from pydantic import BaseModel, Field
 from .assessments import register_assessments
 from .governance import register_governance, rows
 from .config import DEFAULT_DATA, ROOT, endpoint_type
-from .context_assembler import assemble_context, externally_allowed, linked_evidence
+from .context_assembler import STUDIO_CONTRACT, assemble_context, externally_allowed, linked_evidence, merchandise_guidance
 from .db import atomic, open_db
 from .egress import EgressGate
 from .knowledge import load_pack, retrieve, NOTICE_STATUSES
@@ -39,6 +40,7 @@ class Question(BaseModel):
     text: str = Field(min_length=1, max_length=20000)
     provenance: Literal["local_only", "manually_redacted", "synthetic"] = "local_only"
     event_date: date | None = None
+    disclosure_scope: str | None = Field(default=None, min_length=64, max_length=64)
 
 
 class Decision(BaseModel):
@@ -132,9 +134,27 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             raise HTTPException(404, "会话不存在")
         return found
 
+    def disclosure_scope(wid, endpoint, model, revision):
+        digest = hashlib.sha256(json.dumps([wid, endpoint, model, revision]).encode())
+        if wid:
+            # Only changes to the mounted material or destination invalidate a chat consent.
+            for table in ("facts", "controls", "control_links", "control_tests", "fact_evidences",
+                          "evidences", "private_knowledge"):
+                for row in db().execute(f"SELECT * FROM {table} WHERE workspace_id=? ORDER BY rowid", (wid,)):
+                    digest.update(json.dumps([table, tuple(row)], ensure_ascii=False).encode())
+            name = db().execute("SELECT name FROM workspaces WHERE id=?", (wid,)).fetchone()
+            if name:
+                digest.update(name[0].encode())
+        return digest.hexdigest()
+
     @app.get("/api/settings/model")
-    async def settings():
-        return store.status()
+    async def settings(for_disclosure: bool = False, workspace_id: str | None = None):
+        status = store.status()
+        if for_disclosure and status["mode"] == "external":
+            status["disclosure_scope"] = disclosure_scope(
+                workspace_id, status["endpoint"], status["model"], status["revision"]
+            )
+        return status
 
     @app.get("/api/settings/ollama/models")
     async def ollama():
@@ -242,6 +262,14 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
     async def ask(sid: str, form: Question):
         current = session(sid)
         cfg = store.settings()
+
+        def scope_matches():
+            return form.disclosure_scope == disclosure_scope(
+                session(sid)["workspace_id"], cfg.endpoint, cfg.model, store.revision()
+            )
+
+        if form.disclosure_scope and not scope_matches():
+            raise HTTPException(412, "模型配置或挂载档案已变更，请重新确认外发范围")
         previous = active.get(sid)
         if previous:
             previous.cancel()
@@ -279,6 +307,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             return linked + original + private_metadata(db(), wid, scope, assessment_day)
 
         def prepare(stage_messages, *, derived):
+            if form.disclosure_scope and not scope_matches():
+                raise PermissionError("模型配置或挂载档案已变更，请重新确认外发范围")
             day = date.today().isoformat()
             assessment_day = form.event_date.isoformat() if form.event_date else day
             scope = {}
@@ -287,6 +317,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 fact_ids=attached["facts"], control_ids=attached["controls"],
                 assessment_date=assessment_day,
                 reference_date=day, event_date_known=bool(form.event_date), external=external, disclosure=scope,
+                contract=STUDIO_CONTRACT,
             )
             frame = json.loads(prompt.split("\n本地只读资料\n", 1)[1])
             history_messages = []
@@ -325,7 +356,17 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             if not derived:
                 generated_inputs.append((scope, frame))
             context_at_send.update(frame=frame, scope=scope)
-            output = [dict(role="system", content=prompt + stage_messages[0]["content"]),
+            material = "\n".join([*(m["content"] for m in history_messages if m["role"] == "user"), form.text])
+            focus = merchandise_guidance(material)
+            if history_messages:
+                focus += "\n本轮答清的只用作前提，仍会改变动作的缺口继续保留。不要索取识别客户的名称或账户来回答路径问题。"
+                if "香港" in material and any(place in material for place in ("大陆", "内地", "境内")):
+                    focus += (
+                        "支付协议由香港公司签署不代表在香港招揽；如未披露招揽地，先核我方在哪里拓客，不得先指示签约或放行。"
+                        "买家所在地、电汇、原币留港本身不证明美元清算或名单风险，勿因此新增制裁卡。"
+                        "原币留港不表示储值或垫资；要求结汇入境不证明已有对敲。"
+                    )
+            output = [dict(role="system", content=prompt + focus + stage_messages[0]["content"]),
                       *history_messages, *stage_messages[1:]]
             return output, dict(provenance=form.provenance, workspace_id=wid, evidence=meta,
                                 sensitivity="restricted_str" if scope["restricted"] else "internal")
@@ -355,7 +396,16 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 # Schedule the quick connection first, then run the independent deep assessment.
                 async def fast():
                     nonlocal answer
-                    rule = "只给自然中文快答：先结论，四层按题取舍，最后1–3个关键追问。合计约120–180字，不输出 JSON。"
+                    rule = (
+                        "只给业务负责人简短自然中文快答。信息稀疏时，先给可评估的条件路径和会改变路径的分水岭，"
+                        "不要预设可以开通或整单不能做。最多三个选路追问，每问围绕一个业务决定，能从前文取得的直接用。"
+                        "对出口代收，若以下信息未知，三个问题分别覆盖：我方在哪里向商户拓客及与商户哪个法人签支付协议；"
+                        "买家是企业电汇还是独立站消费者刷卡、收款后原币留港还是结汇回境内；实际货品与材质。"
+                        "条件、假设与已知事实分清；未明确拓客地与商户签约法人前，勿仅凭香港签约或原币留港排除境内展业许可。"
+                        "事实充分就给明确动作，确有禁止须点明禁止哪个动作，无需凑问题。"
+                        "只写一段条件判断（两三句）和必要的短问。目标整段约160至260字；不加小标题、不逐层写审查报告。"
+                        "遇已知事实直接承接，只问余下缺口；不输出 JSON 或复述检索案例。"
+                    )
                     async for delta in wire.fast(instruct(messages, rule)):
                         answer += delta
                         event("stage1_delta", text=delta)
@@ -396,7 +446,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     if isinstance(exc, PermissionError)
                     else "模型回复未完成，请检查连接或重试"
                 )
-                event("failed", reason=reason)
+                event("failed", reason=reason, disclosure_invalid=isinstance(exc, PermissionError))
             finally:
                 if cards_task:
                     cards_task.cancel()

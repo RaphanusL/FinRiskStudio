@@ -4,7 +4,7 @@ import httpx
 import pytest
 from backend.app.launcher import ensure_private_workspace, pick_loopback_port
 from backend.app.model_settings import ModelStore
-from backend.app.progressive import _clean_note
+from backend.app.progressive import Comparison, ReviewedIssue, _clean_note
 from backend.app.proposals import confirm_package, stage_package, validate_package
 from backend.app.llm_client import Proposals
 from backend.app.studio import create_app
@@ -174,3 +174,43 @@ def test_review_note_enum_sanitization_and_launcher_workspace(tmp_path):
     assert (ws / ".env.local").exists()
     port, running = pick_loopback_port(0)
     assert port > 0 and running is False
+
+
+def test_review_requires_changed_action_and_grounded_excerpt():
+    answer = "银行拒收这条通道，所以全业务违法。"
+    agree = {"change": "none", "excerpt": "", "correction": "正确，维持原决定。"}
+    material = {"change": "release", "excerpt": "全业务违法", "correction": "暂停该银行通道，另核备线。"}
+    assert Comparison(review_notes=[agree]).corrections(answer) == []
+    assert Comparison(review_notes=[agree, material]).corrections(answer) == [material["correction"]]
+    with pytest.raises(ValueError, match="未定位"):
+        Comparison(review_notes=[dict(material, excerpt="不存在的原话")]).corrections(answer)
+
+
+@pytest.mark.parametrize(("source", "quote", "hard"), [
+    ("我是香港 MSO，准备直接结汇。", "我是香港 MSO", False),
+    ("我们没有境内支付许可。", "没有境内支付许可", True),
+    ("如果我们没有境内支付许可，就不能做吗？", "没有境内支付许可", False),
+    ("团队已在内地招揽。", "没有境内支付许可", False),
+])
+def test_permission_gate_requires_disclosed_absence(source, quote, hard):
+    issue = ReviewedIssue(summary="境内展业", issue_category="许可范围", basis="disclosed_activity",
+                          risk_domain="licensing_and_statutory", owner_role="mlro_compliance",
+                          liability_bearer="our_licensed_entity", evidence_refs=[], statutory_block=True,
+                          gate_effect="hard_block", prohibition_basis="permission", permission_quote=quote)
+    issue.check_prohibition([source])
+    assert issue.statutory_block is hard
+    assert issue.gate_effect == ("hard_block" if hard else "verify_before_launch")
+
+
+@pytest.mark.parametrize(("finding", "expected"), [
+    ("制裁名单条目同名，身份尚未核实，暂停付款直至排除。", "verify_before_launch"),
+    ("经逐项核对已确认同一受封锁主体，适用禁令且无许可。", "hard_block"),
+])
+def test_unresolved_match_preserves_hold_until_confirmed(finding, expected):
+    issue = ReviewedIssue(summary=finding, issue_category="制裁筛查", basis="disclosed_activity",
+                          risk_domain="aml_sanctions_tbml", owner_role="mlro_compliance",
+                          liability_bearer="our_licensed_entity", statutory_block=True, evidence_refs=[],
+                          gate_effect="hard_block", prohibition_basis="sanctions")
+    issue.check_prohibition([finding])
+    assert issue.gate_effect == expected
+    assert issue.statutory_block == (expected == "hard_block")

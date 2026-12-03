@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from backend.app.db import MIGRATIONS, atomic, finalize_assessment, open_db, verify_snapshot
 from backend.app.export import Export, export_text
 from backend.app.model_settings import ModelStore
+from backend.app.progressive import Transport
 from backend.app.studio import create_app
 from backend.tests.studio_fixture import provider
 
@@ -39,6 +40,58 @@ def studio(tmp_path):
             return response.json()
 
         yield request, app.state.db, traffic, client
+
+
+def test_gate_order_survives_stream_storage_and_decision(studio, monkeypatch):
+    req, _, _, client = studio
+    completion = Transport.completion
+
+    async def interleaved(wire, *args, **kwargs):
+        cards = json.loads(await completion(wire, *args, **kwargs))
+        commercial, hard = cards["assessment_issues"]
+        first = dict(hard, summary="先核境内招揽", statutory_block=False, gate_effect="verify_before_launch")
+        second = dict(first, summary="再核通道承做")
+        routine = dict(first, summary="请再次核实我方注册地址", basis="routine_identity_check")
+        cards["assessment_issues"] = [commercial, routine, first, hard, second]
+        return json.dumps(cards, ensure_ascii=False)
+
+    monkeypatch.setattr(Transport, "completion", interleaved)
+    sid = req("POST", "sessions", {"title": "测试门控顺序"})["id"]
+    result = client.post(f"/api/sessions/{sid}/ask", json={"text": "合成", "provenance": "synthetic"})
+    events = {name: json.loads(body) for name, body in
+              (entry.split("\ndata: ", 1) for entry in result.text.strip().split("\n\n"))}
+    ready = events["event: cards_ready"]
+    final = events["event: stage2_done"]
+    expected = ["拒绝与实收不符的全额证明", "先核境内招揽", "再核通道承做", "约定差额的商业承担方"]
+    tid = ready["turn_id"]
+    req("POST", f"turns/{tid}/issues/3/decision", {"rationale": "仅接受末项商业风险"})
+    req("POST", f"turns/{tid}/issues/0/decision", {"rationale": "尝试豁免"}, 409)
+    saved = req("GET", f"sessions/{sid}")
+    for frame in (ready, final, json.loads(saved["turns"][0]["review_json"])):
+        assert [card["summary"] for card in frame["assessment_issues"]] == expected
+    assert saved["decisions"][0]["issue_index"] == 3
+
+
+def test_remembered_consent_rejects_stale_destination_and_profile(studio):
+    req, _, traffic, client = studio
+    wid = req("POST", "workspaces", {"name": "合成档案"})["id"]
+    sid = req("POST", "sessions", {"title": "范围", "workspace_id": wid})["id"]
+    path = f"sessions/{sid}/ask"
+    def scope():
+        return req("GET", f"settings/model?for_disclosure=true&workspace_id={wid}")["disclosure_scope"]
+    form = {"text": "合成材料", "provenance": "manually_redacted", "disclosure_scope": scope()}
+    req("POST", f"workspaces/{wid}/evidences", {"description": "新增的合成证据"})
+    req("POST", path, form, 412)
+    assert not traffic
+    form["disclosure_scope"] = scope()
+    req("PUT", "settings/model", {"model": "other", "endpoint": "https://model.invalid/v1"})
+    before = len(traffic)
+    req("POST", path, form, 412)
+    assert len(traffic) == before
+    form.update(disclosure_scope=scope(), text="[confidential] 合成材料")
+    blocked = client.post("/api/" + path, json=form)
+    assert "event: failed" in blocked.text and "event: cards_ready" not in blocked.text
+    assert len(traffic) == before
 
 
 def test_registry_sampling_assessment_revision_remediation_and_backup(studio, tmp_path):
