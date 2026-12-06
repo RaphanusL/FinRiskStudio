@@ -40,6 +40,7 @@ class Card(BaseModel):
     title: Text
     business_triggers: Annotated[list[Text], Field(min_length=1)]
     requires_any_trigger: Annotated[list[Text], Field(min_length=1)] | None = None
+    applies_when: Text | None = None
     core_rule_and_thresholds: Text
     distinguishing_boundaries: Annotated[list[Text], Field(min_length=1)]
     screening_baseline: date | None = None

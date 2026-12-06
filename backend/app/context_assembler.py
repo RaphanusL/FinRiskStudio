@@ -131,6 +131,10 @@ def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(),
         doc = {k: row.get(k) for k in ("id", "title", "jurisdiction", "normative_force", "coverage_level",
                                         "source_titles", "legal_status", "effective_from",
                                         "original_verified_date", "transition_notes", "exceptions", "content")}
+        if row.get("applies_when"):
+            doc["applies_when"] = row["applies_when"]
+        if row.get("evidence_basis"):
+            doc["evidence_basis"] = row["evidence_basis"]
         # The resolvable card ID is enough for the model; avoid confusing long numeric
         # public source document IDs with personal numbers at the downstream egress gate.
         safe = re.sub(r"https?://[A-Za-z0-9%._~/#?&=:+-]+", "[公开链接见原卡]",

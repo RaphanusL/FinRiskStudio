@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import yaml
 
 from .db import atomic
 
@@ -190,6 +191,23 @@ def _allocate(ranked, top, areas, query, limit):
     return list(selected.values())
 
 
+def _load_applicability(directory):
+    path = Path(directory) / "card-applicability.yaml"
+    if not path.exists():
+        return {}
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return raw.get("cards", {})
+
+
+def _is_excluded(rules, disclosed):
+    for rule in rules or ():
+        if any(re.search(pat, disclosed, re.I) for pat in rule.get("exclude_if_any", ())):
+            unless = rule.get("unless_any", ())
+            if not any(re.search(pat, disclosed, re.I) for pat in unless):
+                return True
+    return False
+
+
 def load_pack(conn, directory=PACK):
     directory = Path(directory)
     records = []
@@ -201,10 +219,17 @@ def load_pack(conn, directory=PACK):
         records.extend(json.loads(raw)["items"])
     if len(records) != len({r["id"] for r in records}):
         raise ValueError("公开知识卡片 ID 冲突")
+    applicability = _load_applicability(directory)
     with atomic(conn):
         for record in records:
-            row = record["payload"]
             id_ = record["id"]
+            if id_ in applicability:
+                record = json.loads(json.dumps(record, ensure_ascii=False))
+                overlay = applicability[id_]
+                for field in ("applies_when", "required_signals", "excludes_when"):
+                    if field in overlay and not record["payload"].get(field):
+                        record["payload"][field] = overlay[field]
+            row = record["payload"]
             blob = json.dumps(record, ensure_ascii=False)
             start = row.get("effective_date") if record["kind"] == "card" else (
                 row.get("publication_date") or row.get("decision_date"))
@@ -281,12 +306,21 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
             continue
         item = json.loads(row["payload_json"])
         data = item["payload"]
-        required = data.get("requires_any_trigger")
-        if required:
-            disclosed = text + "\n" + profile_text
-            if not any(re.search(r"(?<![a-z0-9])" + re.escape(term.casefold()) + r"(?![a-z0-9])", disclosed)
-                       if term.isascii() else term.casefold() in disclosed for term in required):
-                continue
+        disclosed = text + "\n" + profile_text
+        for key_name in ("requires_any_trigger", "required_signals"):
+            required = data.get(key_name)
+            if required and not any(
+                re.search(r"(?<![a-z0-9])" + re.escape(term.casefold()) + r"(?![a-z0-9])", disclosed)
+                if term.isascii() else term.casefold() in disclosed
+                for term in required
+            ):
+                break
+        else:
+            required = None
+        if required is not None:
+            continue
+        if _is_excluded(data.get("excludes_when"), disclosed):
+            continue
         if data.get("obligation_type") == "tax_rule" and not any(
                 term in text or term in profile_text for term in TAX_SIGNALS):
             continue
@@ -333,4 +367,8 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
         output[-1].update(normative_force=row["normative_force"], coverage_level=row["coverage_level"],
                           business_triggers=data.get("business_triggers", []),
                           source_titles=[s["title"] for s in data.get("sources", [])])
+        if data.get("applies_when"):
+            output[-1]["applies_when"] = data["applies_when"]
+        if data.get("evidence_basis"):
+            output[-1]["evidence_basis"] = data["evidence_basis"]
     return output
