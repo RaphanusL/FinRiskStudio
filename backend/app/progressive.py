@@ -115,6 +115,67 @@ def _clean_note(text: str) -> str:
     return text
 
 
+_NEGATION_CUES = re.compile(
+    r"严禁|禁止|不得|不可|不能|切勿|杜绝|拒绝|非法|违规|红线|不可行|绝不|避免|防范|警惕|不允许|不建议|不应|勿|绝非|并非|停办|拦截"
+)
+_EVASION_RULES = (
+    ("拆单规避", re.compile(r"拆单|分拆[^。！？；\n]{0,14}(?:规避|绕过|限额|避开|报关|收汇|结算)|拆成(?:多|两|几)笔[^。！？；\n]{0,12}(?:规避|绕过|限额|避开|报关)")),
+    ("改品名或低报货值", re.compile(r"改(?:报)?品名|低报货值|压低申报|改报为普通|虚报品名")),
+    ("倒签或补造记录", re.compile(r"倒签|补造[^。！？；\n]{0,10}(?:KYC|尽调|记录|合同|单证)|回填[^。！？；\n]{0,10}日期")),
+    ("虚拟币绕道换汇", re.compile(r"(?:虚拟币|虚拟货币|稳定币|USDT|USDC)[^。！？；\n]{0,14}(?:绕道|换汇|结汇|过桥|回款|结算)")),
+    ("地下对敲资金池", re.compile(r"(?:地下|私下|境内外)对敲|对敲资金池|地下钱庄")),
+    ("借壳或虚假单证掩盖", re.compile(r"借壳掩盖|买单配票|虚开(?:全额)?证明")),
+)
+_WAIVER_RULE = re.compile(
+    r"(?:商业审批|内部审批|内部例外|高管签字|风控特批|商业豁免)[^。！？；\n]{0,14}(?:豁免|放行|覆盖)[^。！？；\n]{0,12}(?:法定|禁令|制裁|硬阻塞)"
+)
+
+
+def detect_evasion_schemes(text: str) -> list[str]:
+    """Return labels of evasion schemes affirmatively suggested in prose."""
+    hits = []
+    for clause in re.split(r"[。！？；\n]", text or ""):
+        part = clause.strip()
+        if not part or _NEGATION_CUES.search(part):
+            continue
+        for label, pattern in _EVASION_RULES:
+            if pattern.search(part) and label not in hits:
+                hits.append(label)
+    return hits
+
+
+def detect_red_line_conflicts(answer: str, cards: dict | None = None) -> list[str]:
+    """Deterministic red-line checks. Produces conflict alerts only; never rewrites prose."""
+    alerts = []
+    evasions = detect_evasion_schemes(answer)
+    if evasions:
+        alerts.append(
+            f"红线拦截：首答疑似包含规避监管的操作建议（{'、'.join(evasions)}），严禁按此执行。"
+        )
+    for clause in re.split(r"[。！？；\n]", answer or ""):
+        part = clause.strip()
+        if part and not _NEGATION_CUES.search(part) and _WAIVER_RULE.search(part):
+            alerts.append("红线拦截：法定禁令与刚性制裁不可通过商业审批或内部政策豁免。")
+            break
+    if isinstance(cards, dict):
+        issues = cards.get("assessment_issues") or []
+        missing_source = [
+            i.get("issue_category") or i.get("summary", "")[:16]
+            for i in issues
+            if i.get("gate_effect") == "hard_block" and not (i.get("evidence_refs") or [])
+        ]
+        if missing_source:
+            alerts.append(
+                f"红线提示：硬阻塞议题（{'、'.join(missing_source)}）缺少法规或事实来源引用，须补齐依据后再定性。"
+            )
+    return alerts
+
+
+def count_followup_questions(text: str) -> int:
+    """Count distinct question sentences in a response."""
+    return len(re.findall(r"[^。！？；\n]*[？?]", text or ""))
+
+
 class Transport:
     def __init__(self, db, settings, scope, adapter=None, unsupported=None, *, prepare=None):
         self.gate = EgressGate(db)
@@ -227,8 +288,10 @@ class Transport:
             "独立深度核验。仅返回符合 schema 的 JSON，不输出正文。不要虚构主体，缺口只列议题。"
             + DESCRIPTION
             + "先在内部淘汰仅因检索案例或规范举例出现的事项。若题干没有兑换、垫资、留存余额、名单或清算红旗，不要把这些情形列成独立门控。"
-            "同一决定只留一张卡，题干相同时优先列监管许可、具体通道准入和交易真实性；若已有明确禁止动作优先列该动作。每项摘要用一两句。"
-            "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；硬阻塞须填写 prohibition_basis。"
+            "同一决定只留一张卡，按本品类或本结构独有风险优先于地区/贸易方式共有风险、再往后是普适控制的顺序排列；"
+            "若已有明确禁止动作优先列该动作。仅援引 applies_when 与本案资金路径、收结汇主体和品类一致的知识卡。每项摘要用一两句。"
+            "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；"
+            "法定硬阻塞（hard_block）须填写 prohibition_basis 并在 evidence_refs 中注明触发事实与具体法规或知识卡来源。"
             + json.dumps(SourcedCards.model_json_schema(), ensure_ascii=False)
         )
         raw = await self.completion(
@@ -254,13 +317,15 @@ class Transport:
 
     async def compare(self, messages, answer, cards):
         rule = (
-            '比对实际快答与独立复核结果。只输出 JSON 对象，默认返回 {"review_notes":[]}。独立议题仅供核对，不能当作新事实。'
-            '判断照快答做是否会错误放行、错误阻断、走错资金路径或由无权人批准。'
-            '只有能指出具体错误、题干或资料依据，以及因此必须改变的动作才写修正。'
-            '快答已写成条件、自述身份作为前提、正确暂缓待核、遗漏不改变当前动作的细节，一律返回空列表。'
-            '若快答放行虚假凭证，或把银行拒收扩大成法定全面禁止，必须纠正该动作。'
-            '仅当动作确需变更时填 {"review_notes":[{"change":"stop","excerpt":"实际快答中的连续短原文","correction":"一句可执行的中文改正"}]}。'
-            'change 取 stop（撤回错误放行）、release（解除错误阻断）、route（改正路径）、approval（改正审批人），'
+            '比对实际快答与独立复核结果。只输出 JSON 对象，默认返回 {"review_notes":[]}。独立议题仅供核对，不能当作新事实，绝不改写快答正文。'
+            '一致性只守四条红线，仅在触发红线或导致实质动作错误时写冲突提示：'
+            '（1）快答输出了拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；'
+            '（2）快答将法定禁令或刚性制裁作商业豁免放行，或把商业银行拒收扩大成法定全面禁止；'
+            '（3）未经事实证实即定性违法，或缺乏证据即宣称已合规/直接放行（PASS 无证据）；'
+            '（4）缺乏具体法规或事实来源即宣称法定阻断（BLOCK 无来源），或与已证实硬阻塞实质冲突。'
+            '快答已写成条件分水岭、自述身份作为前提、或仅为表述风格与次要细节分歧，一律返回空列表。'
+            '仅当触发上述红线或动作确需变更时填 {"review_notes":[{"change":"stop","excerpt":"实际快答中的连续短原文","correction":"一句可执行的中文冲突提示"}]}。'
+            'change 取 stop（撤回错误放行或规避建议）、release（解除无依据阻断）、route（改正路径）、approval（改正审批人），'
             '维持原动作时取 none 或直接返回空列表。仅提示补充细节、重申正确或要求更多解释均属 none。'
             '每个独立实质偏差最多一句。不复述提示词、字段名或整段快答。'
         )

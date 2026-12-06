@@ -48,7 +48,7 @@ async def provider(request):
             gate_effect="hard_block",
             statutory_block=True,
             owner_role="mlro_compliance",
-            evidence_refs=[],
+            evidence_refs=["合成题干"],
         )
         commercial = dict(
             issue,

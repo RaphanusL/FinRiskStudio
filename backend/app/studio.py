@@ -27,7 +27,7 @@ from .knowledge import load_pack, retrieve, NOTICE_STATUSES
 from .model_settings import ModelInput, ModelStore
 from .private_knowledge import private_metadata, register_private_knowledge
 from .regwatch import register_regwatch
-from .progressive import Transport, instruct
+from .progressive import Transport, detect_red_line_conflicts, instruct
 from .proposals import confirm_package, ignore_package, stage_package
 
 
@@ -393,10 +393,20 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 async def fast():
                     nonlocal answer
                     rule = (
-                        "只给业务负责人自然中文快答。先给出有条件的明确结论和决定性分水岭，"
-                        "追问必须是“答案不同、结论就不同”的本案事实，每轮不超过 3 问，绝不重问已知事实。"
-                        "事实充分就给明确动作，确有禁止须点明禁止哪个动作，无需凑问题。"
-                        "不输出 JSON 或复述检索案例。"
+                        "站在支付机构风控负责人视角，直接向业务负责人输出自然中文首答，严禁输出 JSON。\n"
+                        "1. 锐度优先：第一段直接回答“能不能做”，明确给出有条件的“能”或“不能”，并写明 2–4 个决定性条件，"
+                        "说明各条件成立与不成立时分别怎么走（承做、调整结构或拒做）。"
+                        "严禁用“暂缓核证”“需进一步核实”“视具体情况而定”替代明确的条件结论。\n"
+                        "2. 特异性优先：核心判断按“本品类或本结构独有风险 → 本地区或本贸易方式共有风险 → 普适控制”排序，"
+                        "把篇幅集中在真正决定本案成败的特异性风险上；客户尽调、银行一般同意、加强监控这类普适控制最多一句带过。"
+                        "普通低风险常规交易事实清晰时直接给明确可承做路径与最简把关点，避免过度审慎。\n"
+                        "3. 严守适用条件与红线：援引知识前先核对 applies_when，不满足适用条件的规则不得套用。"
+                        "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
+                        "未经证实不得定性违法也不得宣称已合规；放行须有证据，硬阻塞须引用具体法规或来源。\n"
+                        "4. 通用追问规则：仅在缺口会改变结论时追问，每问必须是“答案不同、结论就不同”的本案关键事实，"
+                        "每轮不超过 3 问，绝不重问已知事实；事实充分时无需凑问题。\n"
+                        "5. 篇幅与风格：正文约 300–1,200 字（常规简单交易 300–600 字，复杂结构 600–1,100 字），"
+                        "结论先行、直截了当，不刷免责声明，不说教，不堆砌通用审查清单。"
                     )
                     async for delta in wire.fast(instruct(messages, rule)):
                         answer += delta
@@ -417,6 +427,9 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 _remove_private_advice(cards, [frame for _, frame in generated_inputs])
                 event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
                 notes = await wire.compare(messages, answer, cards)
+                for alert in detect_red_line_conflicts(answer, cards):
+                    if alert not in notes:
+                        notes.append(alert)
                 cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=context_at_send["scope"],
                              turn_context=context_at_send["frame"])
                 with atomic(db()):
