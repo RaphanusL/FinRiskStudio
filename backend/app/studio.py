@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from .assessments import register_assessments
 from .governance import register_governance, rows
 from .config import DEFAULT_DATA, ROOT, endpoint_type
-from .context_assembler import STUDIO_CONTRACT, assemble_context, externally_allowed, linked_evidence, merchandise_guidance
+from .context_assembler import STUDIO_CONTRACT, assemble_context, externally_allowed, linked_evidence
 from .db import atomic, open_db
 from .egress import EgressGate
 from .knowledge import load_pack, retrieve, NOTICE_STATUSES
@@ -356,16 +356,12 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             if not derived:
                 generated_inputs.append((scope, frame))
             context_at_send.update(frame=frame, scope=scope)
-            material = "\n".join([*(m["content"] for m in history_messages if m["role"] == "user"), form.text])
-            focus = merchandise_guidance(material)
-            if history_messages:
-                focus += "\n本轮答清的只用作前提，仍会改变动作的缺口继续保留。不要索取识别客户的名称或账户来回答路径问题。"
-                if "香港" in material and any(place in material for place in ("大陆", "内地", "境内")):
-                    focus += (
-                        "支付协议由香港公司签署不代表在香港招揽；如未披露招揽地，先核我方在哪里拓客，不得先指示签约或放行。"
-                        "买家所在地、电汇、原币留港本身不证明美元清算或名单风险，勿因此新增制裁卡。"
-                        "原币留港不表示储值或垫资；要求结汇入境不证明已有对敲。"
-                    )
+            focus = (
+                "\n本轮已答清的事实直接用作前提，绝不重问已知事实；仅保留仍会改变结论或动作的关键缺口。"
+                "不要索取可识别客户的名称或账户来回答路径问题。"
+                if history_messages
+                else ""
+            )
             output = [dict(role="system", content=prompt + focus + stage_messages[0]["content"]),
                       *history_messages, *stage_messages[1:]]
             return output, dict(provenance=form.provenance, workspace_id=wid, evidence=meta,
@@ -397,14 +393,10 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 async def fast():
                     nonlocal answer
                     rule = (
-                        "只给业务负责人简短自然中文快答。信息稀疏时，先给可评估的条件路径和会改变路径的分水岭，"
-                        "不要预设可以开通或整单不能做。最多三个选路追问，每问围绕一个业务决定，能从前文取得的直接用。"
-                        "对出口代收，若以下信息未知，三个问题分别覆盖：我方在哪里向商户拓客及与商户哪个法人签支付协议；"
-                        "买家是企业电汇还是独立站消费者刷卡、收款后原币留港还是结汇回境内；实际货品与材质。"
-                        "条件、假设与已知事实分清；未明确拓客地与商户签约法人前，勿仅凭香港签约或原币留港排除境内展业许可。"
+                        "只给业务负责人自然中文快答。先给出有条件的明确结论和决定性分水岭，"
+                        "追问必须是“答案不同、结论就不同”的本案事实，每轮不超过 3 问，绝不重问已知事实。"
                         "事实充分就给明确动作，确有禁止须点明禁止哪个动作，无需凑问题。"
-                        "只写一段条件判断（两三句）和必要的短问。目标整段约160至260字；不加小标题、不逐层写审查报告。"
-                        "遇已知事实直接承接，只问余下缺口；不输出 JSON 或复述检索案例。"
+                        "不输出 JSON 或复述检索案例。"
                     )
                     async for delta in wire.fast(instruct(messages, rule)):
                         answer += delta

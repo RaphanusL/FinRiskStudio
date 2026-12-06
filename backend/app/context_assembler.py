@@ -40,19 +40,6 @@ STUDIO_CONTRACT = """你是支付机构的风控负责人。用户明示的持�
 工作区私有口径先核适用条件，过期版本不能放行。任何内部口径、识别线索和内控材料不得进入商户提示。商户提示只写有事实触发且商户能自行处理的事项。不得把模型推断入账。不要引入资料举例中的主体、活动、商品或违法事件。"""
 
 
-def merchandise_guidance(user_material):
-    if not re.search(r"奢侈|奢品|名牌|中古|二手(?:箱包|包|表)|腕表|金表|珠宝|贵金属|宝石", user_material):
-        return ""
-    return (
-        "\n仅当本轮仍讨论相关商品时适用：跨境代收优先判断实际招揽与签约地、回款入境及支付服务许可。"
-        "这是支付服务协议，问我方在哪里向商户拓客、与哪个商户法人签服务协议。"
-        "普通汇款身份归入该项已知前提，不能挤占另一张卡。另两个独立决定是银行或卡通道是否书面准入该品类（侵权假货可能引发冻户，收卡另涉拒付），"
-        "以及非标定价和高货值如何用真伪、货值、运输、发票及实付交叉核验。"
-        "首问若品类笼统，问清二手箱包皮具还是腕表珠宝及材质。只在有在港经营交易的具体线索时核交易商的"
-        "贵金属及宝石注册（第615章第5C部）；单纯收款不使 MSO 成为交易商。"
-    )
-
-
 def linked_evidence(conn, workspace_id, fact_ids, control_ids):
     return [dict(row) for row in conn.execute("""
         SELECT DISTINCT e.id,e.provenance,e.sensitivity,link.kind,link.record_id

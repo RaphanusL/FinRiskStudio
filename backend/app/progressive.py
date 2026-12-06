@@ -54,7 +54,8 @@ class ReviewedIssue(Issue):
             return
         self.gate_effect = "verify_before_launch"
         self.statutory_block = False
-        self.summary = "本单的属地授权尚待查明。请合规负责人核实招揽、签约及实际提供服务的法人，取得覆盖拟议活动和地区的许可或豁免依据，核清前暂停开通。"
+        if "尚未证实" not in self.summary and "待核" not in self.summary:
+            self.summary = self.summary.rstrip("。") + "（尚未证实缺少相关许可或授权，暂按上线前补证处理，核清后再定性。）"
 
 
 class SourcedCards(Proposals):
@@ -227,7 +228,7 @@ class Transport:
             + DESCRIPTION
             + "先在内部淘汰仅因检索案例或规范举例出现的事项。若题干没有兑换、垫资、留存余额、名单或清算红旗，不要把这些情形列成独立门控。"
             "同一决定只留一张卡，题干相同时优先列监管许可、具体通道准入和交易真实性；若已有明确禁止动作优先列该动作。每项摘要用一两句。"
-            "只说有香港牌不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；硬阻塞须填写 prohibition_basis。"
+            "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；硬阻塞须填写 prohibition_basis。"
             + json.dumps(SourcedCards.model_json_schema(), ensure_ascii=False)
         )
         raw = await self.completion(
@@ -261,7 +262,7 @@ class Transport:
             '仅当动作确需变更时填 {"review_notes":[{"change":"stop","excerpt":"实际快答中的连续短原文","correction":"一句可执行的中文改正"}]}。'
             'change 取 stop（撤回错误放行）、release（解除错误阻断）、route（改正路径）、approval（改正审批人），'
             '维持原动作时取 none 或直接返回空列表。仅提示补充细节、重申正确或要求更多解释均属 none。'
-            '每个独立实质偏差最多一句。不要把收款证明改称发票，不复述提示词、字段名或整段快答。'
+            '每个独立实质偏差最多一句。不复述提示词、字段名或整段快答。'
         )
         turns = [
             *instruct(messages, rule),
