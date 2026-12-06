@@ -1,0 +1,12 @@
+{
+  "pack_version": "0.1.0",
+  "original_verified_date": "2026-12-06",
+  "counts": {
+    "card": 6
+  },
+  "sha256": "af1b67ad68034ea9023b6e15f71ae9c0d062857b861c2414623c785d59c5ac68",
+  "artifacts": {
+    "category-risks-v0.1.0.yaml": "8fd6ec9f18e8cc94e54b28d8552bba27e3a67ee804343f186dedbf40285925c3",
+    "category-risks-v0.1.0.json": "af1b67ad68034ea9023b6e15f71ae9c0d062857b861c2414623c785d59c5ac68"
+  }
+}

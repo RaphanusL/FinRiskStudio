@@ -36,10 +36,13 @@ TOPICS = (
     ("传感器", "两用", "转运中枢", "出口管制规避"),
     ("集团持股", "合计持股", "50 percent", "50%", "合计持有"),
     ("灰名单", "加强监控", "高风险国家", "风险为本"),
+    ("二手奢侈品", "二奢", "中古", "奢侈品", "奢品", "珍稀皮革", "cites"),
+    ("二手工程机械", "二手机械", "工程机械", "旧机电", "挖掘机", "整机编号", "融资租赁", "中登网"),
 )
 NOTICE_STATUSES = ("consultation", "upcoming", "pending", "pending_effective")
 PACK_FILES = (("cn-hk-v0.1.0.json", "manifest.json"),
-              ("psp-intl-v0.2.0.json", "psp-intl-v0.2.0.manifest.json"))
+              ("psp-intl-v0.2.0.json", "psp-intl-v0.2.0.manifest.json"),
+              ("category-risks-v0.1.0.json", "category-risks-v0.1.0.manifest.json"))
 
 # These are search routes, never assertions of domestic law. EU-EBA is a
 # comparative framework for GB, not the UK regulator.
@@ -74,7 +77,7 @@ def _region_aliases():
             continue
         code, chinese, english = line.split("\t")
         names[chinese] = names[english.casefold()] = code
-    names.update(dict.fromkeys(("境内", "内地", "大陆", "深圳", "cn-psp"), "CN"))
+    names.update(dict.fromkeys(("境内", "内地", "大陆", "国内", "深圳", "cn-psp", "1039", "市场采购"), "CN"))
     names.update(dict.fromkeys(("香港", "经港", "hong kong", "hk-mso"), "HK"))
     names.update({"沙特": "SA", "阿联酋": "AE", "印尼": "ID", "澳门": "MO", "台湾": "TW",
                   "sg-mpi": "SG", "uk": "GB", "uae": "AE", "欧盟": "EU"})

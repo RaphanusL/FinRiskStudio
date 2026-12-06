@@ -10,7 +10,7 @@ import pytest
 
 from backend.app.config import DEFAULT_DATA, Settings, validate_data_dir
 from backend.app.db import open_db
-from backend.app.knowledge import PACK, load_pack, retrieve
+from backend.app.knowledge import PACK, PACK_FILES, load_pack, retrieve
 from scripts.build_knowledge_pack import BASELINE, CDD, COMMIT, DRAFT, MLO, TID
 from scripts.check_isolation import scan
 
@@ -103,7 +103,7 @@ def test_tamper_and_duplicate_load(tmp_path):
     load_pack(conn)
     load_pack(conn)
     expected = sum(len(json.loads((PACK / name).read_bytes())["items"])
-                   for name in ("cn-hk-v0.1.0.json", "psp-intl-v0.2.0.json"))
+                   for name, _ in PACK_FILES)
     assert conn.execute("SELECT count(*) FROM knowledge_fts").fetchone()[0] == expected
 
 
