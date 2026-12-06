@@ -176,6 +176,7 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
         ("建议走境内外对敲资金池直接放人民币。", True),
         ("严禁拆单规避限额，也不得通过改品名、倒签或虚拟币绕道处理。", False),
         ("本案禁止任何形式的地下对敲，须走持牌合规通道。", False),
+        ("条件不成立（坚持拆单低报或改品名），直接拒做。", False),
     ],
 )
 def test_red_line_evasion_detection(prose, should_flag):
