@@ -33,7 +33,7 @@ from .knowledge import load_pack, retrieve, NOTICE_STATUSES
 from .model_settings import ModelInput, ModelStore
 from .private_knowledge import private_metadata, register_private_knowledge
 from .regwatch import register_regwatch
-from .progressive import Transport, detect_red_line_conflicts, instruct
+from .progressive import Transport, align_cards_with_answer, detect_red_line_conflicts, instruct
 from .proposals import confirm_package, ignore_package, stage_package
 
 
@@ -441,12 +441,13 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停），"
                         "合规定性与客户层面风险排在其后；在具体风险展开上按“本品类或本结构独有风险 → 本地区或本贸易方式共有风险 → 普适控制”排序，"
                         "常规客户尽调、普通国家例行制裁筛查、银行一般同意这类普适控制最多一句带过，不得写成核心风险。\n"
-                        "3. 先判路径再用卡、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
+                        "3. 先判路径再用卡、不把未披露事实当已知、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
                         "再对照 applies_when 决定援引哪些卡片，不适用本案路径的规则不得套用。"
+                        "用户没有说明的我方资质、名录登记子项、核定限额、资金存放位置等未披露事实，只能以条件句表述（“若……则……”），严禁断言“我方子项不含 / 已含”。"
                         "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
                         "未经证实不得定性违法，缺乏任何事实依据时不得宣称已核实或已合规；法定阻断须引用具体法规或来源。\n"
-                        "4. 通用追问规则：仅在缺口会改变结论时追问，每问必须是“答案不同、结论就不同”的本案关键事实，"
-                        "每轮不超过 3 问（每条只问 1 个问题，全篇问号不超过 3 个），绝不重问已知事实；事实充分时无需凑问题。\n"
+                        "4. 追问规范：非低风险问题在首答结尾给 1–3 个会改变结论的追问（每条只问 1 个“答案不同、结论就不同”的本案关键事实，全篇问号不超过 3 个）；"
+                        "低风险问题给 0–1 个追问（事实充分时可给 0 个，无需凑问题）；不重复问已陈述的事实，不在追问中索要整批单证。\n"
                         "5. 篇幅与风格：快答正文目标 400–800 字，硬上限 1,000 字（事实清楚的低风险简单交易 250–450 字，复杂结构 500–800 字，绝不超过 1,000 字）；"
                         "结论先行、直截了当，不铺垫背景、不重复题干；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
                     )
@@ -471,6 +472,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     )
                 event("stage1_done")
                 cards = await cards_task
+                align_cards_with_answer(answer, cards)
                 _remove_private_advice(cards, [frame for _, frame in generated_inputs])
                 event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
                 notes = await wire.compare(messages, answer, cards)

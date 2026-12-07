@@ -38,7 +38,7 @@ class FormalDecision(Closed):
 class EditIssue(Closed):
     summary: Text | None = None
     entity_id: Text | None = None
-    gate_effect: Literal["hard_block", "verify_before_launch", "commercial_mitigation"] | None = None
+    gate_effect: Literal["hard_block", "verify_before_launch", "commercial_mitigation", "routine_check"] | None = None
 
 
 class Action(Closed):

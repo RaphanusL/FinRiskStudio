@@ -39,6 +39,7 @@ const decisions = choices(
   "defer_or_reject_business",
 )
 const gates = choices(
+  "routine_check",
   "commercial_mitigation",
   "verify_before_launch",
   "hard_block",

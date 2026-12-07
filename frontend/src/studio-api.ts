@@ -71,6 +71,7 @@ export const words: Record<string, string> = {
   hard_block: "硬阻塞",
   verify_before_launch: "上线前补证",
   commercial_mitigation: "商业缓释",
+  routine_check: "办理核对",
   mlro_compliance: "合规负责人",
   rail_treasury: "通道资金",
   credit_risk: "信用风险",

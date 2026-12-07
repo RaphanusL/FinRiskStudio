@@ -78,6 +78,13 @@
   color: var(--brick);
   background: #f9e9e3;
 }
+.badges .routine_check {
+  color: var(--pine);
+  background: #e8f3ee;
+}
+.routine-note {
+  color: var(--muted-ink);
+}
 .prose-answer,
 .correction {
   white-space: pre-wrap;

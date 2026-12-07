@@ -67,10 +67,10 @@ def _render_text(db, aid, form, blacklist):
         workspace_name = one(db, "SELECT name FROM workspaces WHERE id=?", (wid,))["name"]
         snap = snapshot_data(row["snapshot_json"])
         scope = snap.get("disclosure_scope") or {}
-        gate_order = {"hard_block": 0, "verify_before_launch": 1, "commercial_mitigation": 2}
+        gate_order = {"hard_block": 0, "verify_before_launch": 1, "commercial_mitigation": 2, "routine_check": 3}
         issues = sorted(
             rows(db, "SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY rowid", (aid,)),
-            key=lambda item: gate_order.get(item.get("gate_effect"), 3),
+            key=lambda item: gate_order.get(item.get("gate_effect"), 4),
         )
         decisions = rows(
             db,

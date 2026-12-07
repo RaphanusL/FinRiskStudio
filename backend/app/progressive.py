@@ -104,12 +104,13 @@ class Comparison(BaseModel):
         return notes
 
 
-GATE_ORDER = {"hard_block": 0, "verify_before_launch": 1, "commercial_mitigation": 2}
+GATE_ORDER = {"hard_block": 0, "verify_before_launch": 1, "commercial_mitigation": 2, "routine_check": 3}
 
 ENUM_LABELS = {
     "hard_block": "硬阻塞",
     "verify_before_launch": "上线前补证",
     "commercial_mitigation": "商业缓释",
+    "routine_check": "办理核对",
     "licensing_and_statutory": "牌照与法定义务",
     "aml_sanctions_tbml": "反洗钱、制裁与贸易洗钱",
     "correspondent_and_rail": "代理行与支付通道",
@@ -230,6 +231,41 @@ def detect_red_line_conflicts(answer: str, cards: dict | None = None, *, user_te
 def count_followup_questions(text: str) -> int:
     """Count distinct question sentences in a response."""
     return len(re.findall(r"[^。！？；\n]*[？?]", text or ""))
+
+
+_PASS_OPENING_CUES = re.compile(
+    r"(?:^|[：:\s，,。/])(?:可以|能做|能办|可办|可承做|正常办理|正常受理|直接办理|直接承做|可直接办理|可直接承做|直接放行)"
+)
+_BLOCK_OR_CONDITIONAL_OPENING_CUES = re.compile(
+    r"不能|不可|不得|不予|不承做|不建议|无法|拒做|拒绝|暂停|暂缓|严禁|禁止|"
+    r"有条件|附条件|条件[是为如下]|前提[是为如下]|须先|需先|必须先|先过|取决于|除非|"
+    r"只能按|先核清|先取得|先落实|先补证|先确认|待核|硬阻塞|硬条件|高风险|风险较?高|但"
+)
+
+
+def is_unconditional_pass_answer(answer: str) -> bool:
+    """Return True when the fast answer opens with a non-conditional 'can proceed' verdict."""
+    cleaned = re.sub(r"[#*`>]+", "", (answer or "").strip())
+    if not cleaned:
+        return False
+    first_para = next((p.strip() for p in re.split(r"\n\s*\n|\n", cleaned) if p.strip()), "")
+    lead = first_para[:160]
+    return bool(_PASS_OPENING_CUES.search(lead)) and not bool(_BLOCK_OR_CONDITIONAL_OPENING_CUES.search(lead))
+
+
+def align_cards_with_answer(answer: str, cards: dict) -> dict:
+    """Downgrade pre-launch blocking cards to routine_check when fast answer is unconditional pass."""
+    if not isinstance(cards, dict) or not is_unconditional_pass_answer(answer):
+        return cards
+    issues = cards.get("assessment_issues")
+    if not isinstance(issues, list):
+        return cards
+    for issue in issues:
+        if isinstance(issue, dict) and issue.get("gate_effect") == "verify_before_launch":
+            issue["gate_effect"] = "routine_check"
+            issue["statutory_block"] = False
+    issues.sort(key=lambda item: GATE_ORDER.get(item.get("gate_effect"), 9))
+    return cards
 
 
 class Transport:
@@ -397,7 +433,7 @@ class Transport:
             "同时本品类或本结构独有风险优先于地区/贸易方式共有风险、再往后是普适控制；若已有明确禁止动作优先列该动作。"
             "生成卡片前先判断本案资金路径、收结汇发生在哪里（银行还是支付机构、境外还是境内），仅援引 applies_when 与本案路径和角色一致的知识卡。"
             "首屏卡片最多 3 张（assessment_issues 严禁超过 3 项，仅保留最影响当前决定的 1–3 个核心议题，合并同类风险；事实清楚、结构常见的低风险交易给 0–1 张即可）。每项 summary 严格控制在 1–2 句（约 30–70 字），不复述快答全文。"
-            "对事实清楚、结构常见的低风险交易，勿把常规复核硬拆成阻塞性补证卡，不得把“没有材料就拒做/先不入账”作默认阻断，不得把普通国家的例行制裁筛查列为核心风险。"
+            "对事实清楚、结构常见、结论为“可以 / 正常办理”的低风险交易，常规核对项必须用非阻塞的 routine_check（办理核对），严禁使用 verify_before_launch（上线前补证）等阻塞性状态；只有有条件承做或不能承做时，才允许使用 verify_before_launch 或 hard_block。不得把“没有材料就拒做/先不入账”作默认阻断，不得把普通国家的例行制裁筛查列为核心风险。"
             "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；"
             "法定硬阻塞（hard_block）须填写 prohibition_basis 并在 evidence_refs 中注明触发事实与具体法规或知识卡来源。"
             + json.dumps(SourcedCards.model_json_schema(), ensure_ascii=False)

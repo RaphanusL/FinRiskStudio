@@ -284,6 +284,8 @@ export function App() {
         <p>{i.summary}</p>
         {d ? (
           <small>已记录 · {d.rationale}</small>
+        ) : i.gate_effect === "routine_check" ? (
+          <small className="routine-note">常规办理核对（非阻塞）</small>
         ) : (
           <Button
             size="sm"

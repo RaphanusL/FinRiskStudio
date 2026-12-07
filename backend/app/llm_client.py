@@ -25,7 +25,7 @@ class Issue(Closed):
                          "credit_sla_and_loss", "control_ops_and_governance"]
     liability_bearer: Literal["our_licensed_entity", "our_non_licensed_entity",
                               "correspondent_or_partner_bank", "merchant_spillover_to_psp"]
-    gate_effect: Literal["hard_block", "verify_before_launch", "commercial_mitigation"]
+    gate_effect: Literal["hard_block", "verify_before_launch", "commercial_mitigation", "routine_check"]
     owner_role: Literal["mlro_compliance", "rail_treasury", "credit_risk", "ops_audit",
                         "tax_dpo_legal", "business_owner"]
     statutory_block: bool
@@ -83,7 +83,7 @@ SCHEMA = Proposals.model_json_schema()
 DESCRIPTION = ("完整输出三个列表，无内容用 []。每个我方议题按主要风险域、责任承担方、门控效力和内部拍板角色分类；"
                "只列有本单触发事实且影响动作的议题。同门控内按对当前承做决定影响递减排列。issue_category 用简短中文；摘要写清触发事实、下一步及解锁证据。"
                "境内展业、签约或入境结算的许可范围由 mlro_compliance 主责，银行品类准入由 rail_treasury 主责，贸易洗钱核验由 mlro_compliance 主责。"
-               "仅 hard_block 对应 statutory_block=true，另外两类必须为 false。"
+               "仅 hard_block 对应 statutory_block=true，其余门控必须为 false。可正常办理的常规核对项用 routine_check（非阻塞），不得用 verify_before_launch。"
                "本单确需的 KYCC、工厂名单或完整汇款报文归我方补证；对客栏只写商户自担且不影响我方门控的独立动作。商户风险传导至我方须说明传导路径。"
                "fact_proposals 只提议新信息。牌照类型、范围和主体须有材料根据，未知的有效期或范围留空。"
                "只收用户或材料明确陈述的增量；禁止 unknown 或待核空壳，缺口只追问或列 verify_before_launch。每包用 @ref 串起新对象。"
