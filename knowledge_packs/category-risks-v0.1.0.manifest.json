@@ -4,9 +4,9 @@
   "counts": {
     "card": 6
   },
-  "sha256": "af1b67ad68034ea9023b6e15f71ae9c0d062857b861c2414623c785d59c5ac68",
+  "sha256": "fe6744b79b1810d6f13441d8b9f7d8c2e433e5ef29b86fad687542f932533d3c",
   "artifacts": {
-    "category-risks-v0.1.0.yaml": "8fd6ec9f18e8cc94e54b28d8552bba27e3a67ee804343f186dedbf40285925c3",
-    "category-risks-v0.1.0.json": "af1b67ad68034ea9023b6e15f71ae9c0d062857b861c2414623c785d59c5ac68"
+    "category-risks-v0.1.0.yaml": "60a3e5fe7fa5b18b18c18b917fed986db409ffde00eeddf22f6ccee054f2b353",
+    "category-risks-v0.1.0.json": "fe6744b79b1810d6f13441d8b9f7d8c2e433e5ef29b86fad687542f932533d3c"
   }
 }

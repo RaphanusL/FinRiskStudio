@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 import yaml
 
 
@@ -47,6 +47,14 @@ class ExperienceNote(BaseModel):
     tier: Literal["historical_experience", "org_house_view"]
     statement: Text
     needs_owner_confirmation: bool = True
+    confirmed_by: Text | None = None
+    confirmed_date: date | None = None
+
+    @model_validator(mode="after")
+    def check_confirmation(self):
+        if not self.needs_owner_confirmation and (not self.confirmed_by or not self.confirmed_date):
+            raise ValueError("已确认的经验口径必须写明确认人与确认日期")
+        return self
 
 
 class CategoryCard(BaseModel):
@@ -89,8 +97,19 @@ def compile_pack(source_bytes):
         payload["source_url"] = card.sources[0].url
         notes = ""
         if card.experience_notes:
-            tiers = sorted({n.tier for n in card.experience_notes})
-            notes = f"包含经验性实务标注（{', '.join(tiers)}），须与成文法硬性规定区分表述并待产品负责人确认。"
+            confirmed = [n for n in card.experience_notes if not n.needs_owner_confirmation]
+            pending = [n for n in card.experience_notes if n.needs_owner_confirmation]
+            parts = []
+            if confirmed:
+                parts.append(
+                    "含已确认机构口径（org_house_view，"
+                    + "、".join(sorted({f"{n.confirmed_by} {n.confirmed_date} 确认" for n in confirmed}))
+                    + "）"
+                )
+            if pending:
+                tiers = sorted({n.tier for n in pending})
+                parts.append(f"含待确认经验标注（{', '.join(tiers)}）")
+            notes = "；".join(parts) + "，须与成文法硬性规定区分表述。"
         items.append(
             dict(
                 id=card.card_id,
