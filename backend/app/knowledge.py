@@ -38,11 +38,12 @@ TOPICS = (
     ("灰名单", "加强监控", "高风险国家", "风险为本"),
     ("二手奢侈品", "二奢", "中古", "奢侈品", "奢品", "珍稀皮革", "cites"),
     ("二手工程机械", "二手机械", "工程机械", "旧机电", "挖掘机", "整机编号", "融资租赁", "中登网"),
+    ("资金链", "货物链", "主体分离", "供货关系", "采购价", "销售主体", "主体不一致"),
 )
 NOTICE_STATUSES = ("consultation", "upcoming", "pending", "pending_effective")
 PACK_FILES = (("cn-hk-v0.1.0.json", "manifest.json"),
               ("psp-intl-v0.2.1.json", "psp-intl-v0.2.1.manifest.json"),
-              ("category-risks-v0.1.0.json", "category-risks-v0.1.0.manifest.json"))
+              ("category-risks-v0.1.1.json", "category-risks-v0.1.1.manifest.json"))
 
 # These are search routes, never assertions of domestic law. EU-EBA is a
 # comparative framework for GB, not the UK regulator.
@@ -257,7 +258,8 @@ def load_pack(conn, directory=PACK):
 
 
 def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", limit=8,
-             legal_status=None, expand=True, balanced=True):
+             legal_status=None, expand=True, balanced=True,
+             exclude_ids=None, ignore_excludes_for=None):
     day = date.fromisoformat(assessment_date).isoformat()
     if not query.strip() or limit < 1:
         return []
@@ -307,6 +309,8 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
         key = row["id"]
         if row["jurisdiction"] not in areas or key not in scores:
             continue
+        if exclude_ids and key in exclude_ids:
+            continue
         item = json.loads(row["payload_json"])
         data = item["payload"]
         disclosed = text + "\n" + profile_text
@@ -322,7 +326,7 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
             required = None
         if required is not None:
             continue
-        if _is_excluded(data.get("excludes_when"), disclosed):
+        if not (ignore_excludes_for and key in ignore_excludes_for) and _is_excluded(data.get("excludes_when"), disclosed):
             continue
         if data.get("obligation_type") == "tax_rule" and not any(
                 term in text or term in profile_text for term in TAX_SIGNALS):

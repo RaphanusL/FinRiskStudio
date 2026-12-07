@@ -11,7 +11,7 @@ import yaml
 
 
 PACK_DIR = Path(__file__).resolve().parents[1] / "knowledge_packs"
-NAME = "category-risks-v0.1.0"
+NAME = "category-risks-v0.1.1"
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Force = Literal[
     "domestic_hard_law",
@@ -59,8 +59,8 @@ class ExperienceNote(BaseModel):
 
 class CategoryCard(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    card_id: Annotated[str, Field(pattern=r"^CAT-[A-Z0-9]+(?:-[A-Z0-9]+)+$")]
-    category: Literal["secondhand_luxury", "secondhand_machinery"]
+    card_id: Annotated[str, Field(pattern=r"^(?:CAT|HOUSE)-[A-Z0-9]+(?:-[A-Z0-9]+)+$")]
+    category: Literal["secondhand_luxury", "secondhand_machinery", "fund_chain_structure"]
     jurisdiction: Literal["CN", "HK", "CN-HK", "INTL", "US-OFAC"]
     normative_force: Force
     coverage_level: Literal["overlay_only"] = "overlay_only"
@@ -77,7 +77,7 @@ class CategoryCard(BaseModel):
 
 class CategoryPackSource(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    pack_version: Literal["0.1.0"]
+    pack_version: Literal["0.1.0", "0.1.1"]
     original_verified_date: date
     cards: Annotated[list[CategoryCard], Field(min_length=1)]
 
