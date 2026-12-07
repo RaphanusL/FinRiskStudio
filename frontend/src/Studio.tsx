@@ -13,6 +13,7 @@ import {
   errText,
   words,
   type Session,
+  type RuntimeIdentity,
   type Status,
   type Snapshot,
   type Row,
@@ -27,6 +28,7 @@ export function App() {
     [wid, workspace] = useState(""),
     [records, archive] = useState<Record<string, Row[]>>({})
   const [status, configure] = useState<Status | null>(null),
+    [identity, setIdentity] = useState<RuntimeIdentity | null>(null),
     [settings, open] = useState(false),
     [data, snapshot] = useState<Snapshot | null>(null),
     [turns, write] = useState<Turn[]>([])
@@ -93,6 +95,9 @@ export function App() {
     if (id) void refresh(id).catch((e) => fail(errText(e)))
   }
   useEffect(() => {
+    void api<RuntimeIdentity>("runtime-identity")
+      .then(setIdentity)
+      .catch(() => {})
     void api<Status>("settings/model")
       .then((s) => {
         configure(s)
@@ -328,6 +333,7 @@ export function App() {
           <strong>
             FinRisk <span>Studio</span>
           </strong>
+          <small className="brand-ver">v{identity?.version || "0.3.0"}</small>
         </div>
         <nav>
           {["工作台", "档案", "定稿与待办", "法规库"].map((p) => (

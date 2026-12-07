@@ -17,6 +17,14 @@ export function errText(err: unknown): string {
     "",
   )
 }
+export type RuntimeIdentity = {
+  app: string
+  version: string
+  instance: "test" | "production"
+  data_dir: string
+  db_path: string
+  knowledge_packs: string[]
+}
 export type Status = {
   configured: boolean
   mode: string

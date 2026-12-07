@@ -1,0 +1,41 @@
+{
+  "origin": "http://127.0.0.1:3615",
+  "runtimeIdentity": {
+    "app": "FinRisk Studio",
+    "version": "0.3.0",
+    "instance": "test",
+    "data_dir": "D:\\AI\\FinRiskStudio\\data\\rc-tmp\\browser-1796629851503\\data",
+    "db_path": "D:\\AI\\FinRiskStudio\\data\\rc-tmp\\browser-1796629851503\\data\\finrisk.db",
+    "knowledge_packs": [
+      "cn-hk-v0.1.0.json",
+      "psp-intl-v0.2.1.json",
+      "category-risks-v0.1.1.json"
+    ]
+  },
+  "checks": [
+    "顶栏展示版本号 v0.3.0 且测试运行身份校验通过",
+    "Turn 1 低风险快答流式完成，卡片自动对齐为非阻塞「办理核对」",
+    "100% 缩放：提问、追问、首屏 3 卡 + 次要议题折叠/展开均正常",
+    "80% 缩放：提问、追问、首屏 3 卡 + 次要议题折叠/展开均正常，无横向溢出",
+    "错误态：100% 与 80% 缩放均清晰展示错误条（模型回复未完成，请检查连接或重试\n关闭），仅写入 1 条 failed 轮次，无自动重试写操作"
+  ],
+  "zoomMetrics": {
+    "80": {
+      "scrollWidth": 1800,
+      "innerWidth": 1800,
+      "scrollHeight": 1125,
+      "innerHeight": 1125,
+      "dpr": 0.800000011920929
+    },
+    "100": {
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "scrollHeight": 900,
+      "innerHeight": 900,
+      "dpr": 1
+    }
+  },
+  "issuesFound": [],
+  "errors": [],
+  "failUpstreamHits": 2
+}

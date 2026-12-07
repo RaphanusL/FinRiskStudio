@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "finrisk-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first cross-border payment institution risk & compliance studio"
 requires-python = ">=3.11"
 dependencies = [

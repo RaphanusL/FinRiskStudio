@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 import httpx
 from pydantic import BaseModel, Field
 
+from . import __version__
 from .assessments import register_assessments
 from .governance import register_governance, rows
 from .config import DEFAULT_DATA, ROOT, endpoint_type
@@ -29,7 +30,7 @@ from .context_assembler import (
 )
 from .db import atomic, open_db
 from .egress import EgressGate
-from .knowledge import load_pack, retrieve, NOTICE_STATUSES
+from .knowledge import PACK_FILES, load_pack, retrieve, NOTICE_STATUSES
 from .model_settings import ModelInput, ModelStore
 from .private_knowledge import private_metadata, register_private_knowledge
 from .regwatch import register_regwatch
@@ -102,7 +103,14 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             await asyncio.gather(*tasks, return_exceptions=True)
             db.close()
 
-    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(
+        title="FinRisk Studio",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
 
     @app.middleware("http")
     async def local_only(req: Request, call_next):
@@ -152,6 +160,19 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             if name:
                 digest.update(name[0].encode())
         return digest.hexdigest()
+
+    @app.get("/api/runtime-identity")
+    async def runtime_identity():
+        resolved_db = Path(db_path).resolve()
+        is_test = resolved_db.parent != DEFAULT_DATA.resolve()
+        return {
+            "app": "FinRisk Studio",
+            "version": __version__,
+            "instance": "test" if is_test else "production",
+            "data_dir": str(resolved_db.parent),
+            "db_path": str(resolved_db),
+            "knowledge_packs": [name for name, _ in PACK_FILES],
+        }
 
     @app.get("/api/settings/model")
     async def settings(for_disclosure: bool = False, workspace_id: str | None = None):
@@ -463,7 +484,6 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         raise ValueError("快答为空")
 
                 fast_task = asyncio.create_task(fast())
-                cards_task = asyncio.create_task(wire.cards(messages))
                 await fast_task
                 with atomic(db()):
                     db().execute("UPDATE messages SET body=? WHERE id=?", (answer, aid))
@@ -471,6 +491,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "UPDATE chat_turns SET state='reviewing' WHERE id=?", (tid,)
                     )
                 event("stage1_done")
+                cards_task = asyncio.create_task(wire.cards(messages))
                 cards = await cards_task
                 align_cards_with_answer(answer, cards)
                 _remove_private_advice(cards, [frame for _, frame in generated_inputs])

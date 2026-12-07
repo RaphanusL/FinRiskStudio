@@ -16,6 +16,7 @@ import webbrowser
 import httpx
 import uvicorn
 
+from . import __version__
 from .config import DEFAULT_DATA, ROOT, validate_data_dir
 
 DEFAULT_PORT = 18761
@@ -114,7 +115,10 @@ def main(argv: list[str] | None = None) -> int:
 
         threading.Thread(target=_open_when_ready, daemon=True).start()
 
-    print(f"FinRisk Studio 启动中：{url} （按 Ctrl+C 停止服务）", flush=True)
+    print(
+        f"FinRisk Studio v{__version__} 启动中：{url} （数据目录：{data_dir}，按 Ctrl+C 停止服务）",
+        flush=True,
+    )
     server.run()
     return 0
 

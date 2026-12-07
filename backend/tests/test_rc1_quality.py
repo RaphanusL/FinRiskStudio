@@ -129,3 +129,21 @@ def test_rc1_prompt_contracts_and_frontend_sync():
     assert 'routine_check: "办理核对"' in (ROOT / "frontend" / "src" / "studio-api.ts").read_text(encoding="utf-8")
     assert "routine_check" in (ROOT / "frontend" / "src" / "Studio.tsx").read_text(encoding="utf-8")
     assert "routine_check" in (ROOT / "frontend" / "src" / "Assessments.tsx").read_text(encoding="utf-8")
+
+
+def test_version_sync_and_runtime_identity(tmp_path):
+    from backend.app import __version__
+
+    assert __version__ == "0.3.0"
+    assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["version"] == __version__
+    store = ModelStore(tmp_path)
+    app = create_app(tmp_path / "identity.db", store)
+    assert app.version == __version__
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        info = client.get("/api/runtime-identity").json()
+        assert info["version"] == __version__
+        assert info["instance"] == "test"
+        assert "psp-intl-v0.2.1.json" in info["knowledge_packs"]
+        assert "category-risks-v0.1.1.json" in info["knowledge_packs"]
+
