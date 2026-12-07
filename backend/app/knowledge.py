@@ -41,7 +41,7 @@ TOPICS = (
 )
 NOTICE_STATUSES = ("consultation", "upcoming", "pending", "pending_effective")
 PACK_FILES = (("cn-hk-v0.1.0.json", "manifest.json"),
-              ("psp-intl-v0.2.0.json", "psp-intl-v0.2.0.manifest.json"),
+              ("psp-intl-v0.2.1.json", "psp-intl-v0.2.1.manifest.json"),
               ("category-risks-v0.1.0.json", "category-risks-v0.1.0.manifest.json"))
 
 # These are search routes, never assertions of domestic law. EU-EBA is a

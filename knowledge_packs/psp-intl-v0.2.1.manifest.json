@@ -1,0 +1,12 @@
+{
+  "pack_version": "0.2.1",
+  "original_verified_date": "2026-12-03",
+  "counts": {
+    "card": 25
+  },
+  "sha256": "ce6a06cbe2c9dece199b42d932ad670ea6cc876ffb576e4d072340f435b7aa71",
+  "artifacts": {
+    "psp-intl-v0.2.1.yaml": "dd0568c006381e31ab8f30ace9ab1ea6e9c33680665110e82a31ba6ebf61ebe4",
+    "psp-intl-v0.2.1.json": "ce6a06cbe2c9dece199b42d932ad670ea6cc876ffb576e4d072340f435b7aa71"
+  }
+}

@@ -11,7 +11,7 @@ import yaml
 
 
 PACK_DIR = Path(__file__).resolve().parents[1] / "knowledge_packs"
-NAME = "psp-intl-v0.2.0"
+NAME = "psp-intl-v0.2.1"
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Force = Literal["binding_un_sanctions", "extraterritorial_sanctions", "domestic_hard_law",
                 "intergovernmental_soft_law", "correspondent_banking_standard"]
@@ -60,7 +60,7 @@ class Card(BaseModel):
 
 class PackSource(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    pack_version: Literal["0.2.0"]
+    pack_version: Literal["0.2.0", "0.2.1"]
     original_verified_date: date
     cards: Annotated[list[Card], Field(min_length=1)]
 
