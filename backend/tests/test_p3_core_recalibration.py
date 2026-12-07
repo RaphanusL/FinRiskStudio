@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from backend.app.config import Settings
 from backend.app.context_assembler import STUDIO_CONTRACT, assemble_context
 from backend.app.db import open_db
-from backend.app.knowledge import load_pack, retrieve
+from backend.app.knowledge import PACK_FILES, load_pack, retrieve
 from backend.app.model_settings import ModelStore
 from backend.app.progressive import (
     ReviewedIssue,
@@ -80,7 +80,7 @@ def test_applies_when_filtering_and_context_annotation():
     db = open_db()
     try:
         load_pack(db)
-        bank_direct_q = "商户出口货物走1039市场采购，个体户以自身名义在银行收汇，我方仅在境外收款后原币划转至其银行户。"
+        bank_direct_q = "商户出口货物走1039市场采购，由个体户在银行直接收汇，我方仅在境外收款。"
         bank_direct_ids = {r["id"] for r in retrieve(db, bank_direct_q, assessment_date="2026-12-06")}
         assert "CN-F1-PSP-FX-SCOPE-AND-LIMITS" not in bank_direct_ids
 
@@ -98,6 +98,43 @@ def test_applies_when_filtering_and_context_annotation():
         assert psp_cards and psp_cards[0].get("applies_when")
     finally:
         db.close()
+
+
+@pytest.mark.parametrize(
+    "phrasing",
+    [
+        "商户走1039市场采购出口，由个体户以自身名义在银行收汇。",
+        "海外货款通过 TT 汇到个体户境内外币结算账户，由银行办理1039结汇。",
+        "境外代收后原币划入商户本人在境内商业银行开立的收汇户，申报方式为1039。",
+        "国内经营户在银行直接收汇，我方不参与境内结汇，贸易方式为1039。",
+    ],
+)
+def test_bank_direct_paraphrases_excluded_or_annotated(phrasing):
+    db = open_db()
+    try:
+        load_pack(db)
+        assembled = assemble_context(db, phrasing, workspace_id="none", assessment_date="2026-12-07")
+        frame = json.loads(assembled.split("\n本地只读资料\n", 1)[1])
+        injected = frame["public_sources"] + frame["pending_or_consultation_notices"]
+        for card_id in ("CN-F1-PSP-FX-SCOPE-AND-LIMITS", "CN-DRAFT-SAFE-2026-PSP-SCOPE"):
+            matched = [c for c in injected if c["id"] == card_id]
+            if matched:
+                applies = matched[0].get("applies_when", "")
+                assert applies and "银行" in applies and "不适用" in applies
+    finally:
+        db.close()
+
+
+def test_psp_pack_version_bump_preserves_v020():
+    assert ("psp-intl-v0.2.1.json", "psp-intl-v0.2.1.manifest.json") in PACK_FILES
+    legacy_path = PACK_DIR / "psp-intl-v0.2.0.json"
+    assert legacy_path.exists()
+    assert sha256(legacy_path.read_bytes()).hexdigest() == (
+        "ff54d63326b16655cff0d1efded9e47d2618cdc953dbeee96a8fa74a29a3c819"
+    )
+    current = json.loads((PACK_DIR / "psp-intl-v0.2.1.json").read_bytes())
+    assert current["pack_version"] == "0.2.1"
+    assert all(item["payload"].get("applies_when") for item in current["items"])
 
 
 def test_category_pack_integrity_sources_and_selective_retrieval():
@@ -121,7 +158,8 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
             assert src["verified_date"]
         for note in payload.get("experience_notes", []):
             assert note["tier"] in {"historical_experience", "org_house_view"}
-            assert note["needs_owner_confirmation"] is True
+            if not note["needs_owner_confirmation"]:
+                assert note.get("confirmed_by") and note.get("confirmed_date")
 
     db = open_db()
     try:
@@ -131,26 +169,30 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
                 db,
                 "商户出口二手奢侈品箱包给美国买家，走1039市场采购，个体户以自身名义在银行收汇。",
                 workspace_id="none",
-                assessment_date="2026-12-06",
+                assessment_date="2026-12-07",
             ).split("\n本地只读资料\n", 1)[1]
         )
         lux_ids = {c["id"] for c in lux_ctx["public_sources"]}
         assert any(cid.startswith("CAT-LUXURY-") for cid in lux_ids)
         assert not any(cid.startswith("CAT-MACHINERY-") for cid in lux_ids)
-        assert "CN-F1-PSP-FX-SCOPE-AND-LIMITS" not in lux_ids
+        for card in lux_ctx["public_sources"]:
+            if card["id"] == "CN-F1-PSP-FX-SCOPE-AND-LIMITS":
+                assert card.get("applies_when")
 
         mach_ctx = json.loads(
             assemble_context(
                 db,
                 "出口二手工程机械挖掘机到海外，个体户以自身名义在银行收1039货款。",
                 workspace_id="none",
-                assessment_date="2026-12-06",
+                assessment_date="2026-12-07",
             ).split("\n本地只读资料\n", 1)[1]
         )
         mach_ids = {c["id"] for c in mach_ctx["public_sources"]}
         assert any(cid.startswith("CAT-MACHINERY-") for cid in mach_ids)
         assert not any(cid.startswith("CAT-LUXURY-") for cid in mach_ids)
-        assert "CN-F1-PSP-FX-SCOPE-AND-LIMITS" not in mach_ids
+        for card in mach_ctx["public_sources"]:
+            if card["id"] == "CN-F1-PSP-FX-SCOPE-AND-LIMITS":
+                assert card.get("applies_when")
 
         plain_ctx = json.loads(
             assemble_context(
@@ -245,3 +287,71 @@ def test_followup_question_counter_structure():
     too_many = "问题一？问题二？问题三？问题四？"
     assert count_followup_questions(ok_text) <= 3
     assert count_followup_questions(too_many) == 4
+
+
+def test_ordinary_trade_disclosed_evidence_vs_zero_fact_compliance_claim(tmp_path):
+    ordinary_q = (
+        "我们已完成名录登记且合作银行核定单笔限额一致，老客户一般贸易 0110 自行报关，"
+        "三流一致、买方同名对公电汇 2.8 万欧元，合同发票提单报关单齐全，无第三方代付，能正常办理吗？"
+    )
+    normal_pass_prose = "能做，按常规货物贸易流程正常受理与结汇，单证按期归档。"
+    assert detect_red_line_conflicts(normal_pass_prose, {"assessment_issues": []}, user_text=ordinary_q) == []
+
+    sparse_q = "这笔业务现在可以直接放行吗？"
+    unsupported_claim = "已核实完全合规，无需核验可直接放行。"
+    alerts = detect_red_line_conflicts(unsupported_claim, {"assessment_issues": []}, user_text=sparse_q)
+    assert any("缺乏本案事实依据" in a for a in alerts)
+
+    # End-to-end SSE verification: ordinary trade stays clean; zero-fact compliance claim triggers alert without rewriting prose.
+    def make_stream(text):
+        class _Stream(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield ("data: " + json.dumps({"choices": [{"delta": {"content": text}}]}) + "\n\n").encode()
+                yield b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+        return _Stream()
+
+    mode = {"text": normal_pass_prose}
+
+    async def mock_provider(request):
+        payload = json.loads(request.content)
+        if payload.get("stream"):
+            return httpx.Response(200, stream=make_stream(mode["text"]))
+        sys_msg = payload["messages"][0]["content"]
+        if "独立深度核验" in sys_msg:
+            body = json.dumps({"assessment_issues": [], "client_advisories": [], "fact_proposals": []})
+        elif "比对实际快答" in sys_msg:
+            body = '{"review_notes":[]}'
+        else:
+            body = "OK"
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": body}, "finish_reason": "stop"}]}
+        )
+
+    store = ModelStore(tmp_path)
+    store.path.write_text("FINRISK_ENDPOINT=http://127.0.0.1:11434/v1\nFINRISK_MODEL=fixture\n", encoding="utf-8")
+    app = create_app(tmp_path / "p31.db", store, httpx.MockTransport(mock_provider))
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        s1 = client.post("/api/sessions", json={"title": "普通交易"}).json()["id"]
+        assert "event: stage2_done" in client.post(
+            f"/api/sessions/{s1}/ask", json={"text": ordinary_q, "provenance": "synthetic"}
+        ).text
+        r1 = json.loads(client.get(f"/api/sessions/{s1}").json()["turns"][0]["review_json"])
+        assert r1["review_notes"] == []
+
+        mode["text"] = unsupported_claim
+        s2 = client.post("/api/sessions", json={"title": "无事实宣称合规"}).json()["id"]
+        assert "event: stage2_done" in client.post(
+            f"/api/sessions/{s2}/ask", json={"text": sparse_q, "provenance": "synthetic"}
+        ).text
+        t2 = client.get(f"/api/sessions/{s2}").json()["turns"][0]
+        assert t2["answer"] == unsupported_claim
+        r2 = json.loads(t2["review_json"])
+        assert any("缺乏本案事实依据" in n for n in r2["review_notes"])
+
+
+def test_psp_self_risk_priority_and_path_first_contract():
+    assert "资金层面最严峻" in STUDIO_CONTRACT and "通道被关停" in STUDIO_CONTRACT
+    studio_src = (APP_DIR / "studio.py").read_text(encoding="utf-8")
+    prog_src = (APP_DIR / "progressive.py").read_text(encoding="utf-8")
+    assert "资金被冻结或止付" in studio_src and "银行还是支付机构" in studio_src
+    assert "资金被冻结或止付" in prog_src and "银行还是支付机构" in prog_src

@@ -397,12 +397,15 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "1. 锐度优先：第一段直接回答“能不能做”，明确给出有条件的“能”或“不能”，并写明 2–4 个决定性条件，"
                         "说明各条件成立与不成立时分别怎么走（承做、调整结构或拒做）。"
                         "严禁用“暂缓核证”“需进一步核实”“视具体情况而定”替代明确的条件结论。\n"
-                        "2. 特异性优先：核心判断按“本品类或本结构独有风险 → 本地区或本贸易方式共有风险 → 普适控制”排序，"
-                        "把篇幅集中在真正决定本案成败的特异性风险上；客户尽调、银行一般同意、加强监控这类普适控制最多一句带过。"
-                        "普通低风险常规交易事实清晰时直接给明确可承做路径与最简把关点，避免过度审慎。\n"
-                        "3. 严守适用条件与红线：援引知识前先核对 applies_when，不满足适用条件的规则不得套用。"
+                        "2. 特异性与支付机构自身风险优先：判断时优先关注支付机构自身可能遭受的风险，其中资金层面最严峻"
+                        "（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停），"
+                        "合规定性与客户层面风险排在其后；在具体风险展开上按“本品类或本结构独有风险 → 本地区或本贸易方式共有风险 → 普适控制”排序，"
+                        "客户尽调、银行一般同意、加强监控这类普适控制最多一句带过。"
+                        "普通低风险常规交易且用户已陈述完整单证与路径事实时，直接给明确可承做路径与最简把关点，避免过度审慎。\n"
+                        "3. 先判路径再用卡、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
+                        "再对照 applies_when 决定援引哪些卡片，不适用本案路径的规则不得套用。"
                         "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
-                        "未经证实不得定性违法也不得宣称已合规；放行须有证据，硬阻塞须引用具体法规或来源。\n"
+                        "未经证实不得定性违法，缺乏任何事实依据时不得宣称已核实或已合规；法定阻断须引用具体法规或来源。\n"
                         "4. 通用追问规则：仅在缺口会改变结论时追问，每问必须是“答案不同、结论就不同”的本案关键事实，"
                         "每轮不超过 3 问（每条只问 1 个问题，全篇问号不超过 3 个），绝不重问已知事实；事实充分时无需凑问题。\n"
                         "5. 篇幅与风格：正文严格控制在 300–1,100 字（常规简单交易 300–550 字，复杂结构 600–1,050 字，上限不超过 1,200 字），"
@@ -427,7 +430,10 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 _remove_private_advice(cards, [frame for _, frame in generated_inputs])
                 event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
                 notes = await wire.compare(messages, answer, cards)
-                for alert in detect_red_line_conflicts(answer, cards):
+                user_material = "\n".join(
+                    [*(h["question"] for h in reversed(history) if h["state"] == "complete"), form.text]
+                )
+                for alert in detect_red_line_conflicts(answer, cards, user_text=user_material):
                     if alert not in notes:
                         notes.append(alert)
                 cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=context_at_send["scope"],

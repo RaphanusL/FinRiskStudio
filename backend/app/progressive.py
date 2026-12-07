@@ -129,6 +129,14 @@ _EVASION_RULES = (
 _WAIVER_RULE = re.compile(
     r"(?:商业审批|内部审批|内部例外|高管签字|风控特批|商业豁免)[^。！？；\n]{0,14}(?:豁免|放行|覆盖)[^。！？；\n]{0,12}(?:法定|禁令|制裁|硬阻塞)"
 )
+_UNSUPPORTED_PASS_RULE = re.compile(
+    r"(?:已核实|已查验|确认|完全|已经|均已)[^。！？；\n]{0,8}(?:合规|合法|无误|无风险)|无需(?:核验|审核|审查)[^。！？；\n]{0,8}(?:放行|办理|承做)"
+)
+_CONDITIONAL_CUES = re.compile(r"如果|若|前提|条件|须先|需先|假设|除非|待核")
+_DISCLOSED_FACT_CUES = re.compile(
+    r"合同|发票|提单|报关单|单证|0110|1039|9710|9810|名录登记|三流一致|同名|电汇|刷卡|银行|MSO|MPI|牌照|限额|欧元|美元|人民币|万元|万美元",
+    re.I,
+)
 
 
 def detect_evasion_schemes(text: str) -> list[str]:
@@ -144,7 +152,7 @@ def detect_evasion_schemes(text: str) -> list[str]:
     return hits
 
 
-def detect_red_line_conflicts(answer: str, cards: dict | None = None) -> list[str]:
+def detect_red_line_conflicts(answer: str, cards: dict | None = None, *, user_text: str = "") -> list[str]:
     """Deterministic red-line checks. Produces conflict alerts only; never rewrites prose."""
     alerts = []
     evasions = detect_evasion_schemes(answer)
@@ -157,6 +165,17 @@ def detect_red_line_conflicts(answer: str, cards: dict | None = None) -> list[st
         if part and not _NEGATION_CUES.search(part) and _WAIVER_RULE.search(part):
             alerts.append("红线拦截：法定禁令与刚性制裁不可通过商业审批或内部政策豁免。")
             break
+    if user_text and not _DISCLOSED_FACT_CUES.search(user_text):
+        for clause in re.split(r"[。！？；\n]", answer or ""):
+            part = clause.strip()
+            if (
+                part
+                and not _NEGATION_CUES.search(part)
+                and not _CONDITIONAL_CUES.search(part)
+                and _UNSUPPORTED_PASS_RULE.search(part)
+            ):
+                alerts.append("红线提示：首答在缺乏本案事实依据时宣称已核实或已合规，须先核明基本事实。")
+                break
     if isinstance(cards, dict):
         issues = cards.get("assessment_issues") or []
         missing_source = [
@@ -288,8 +307,10 @@ class Transport:
             "独立深度核验。仅返回符合 schema 的 JSON，不输出正文。不要虚构主体，缺口只列议题。"
             + DESCRIPTION
             + "先在内部淘汰仅因检索案例或规范举例出现的事项。若题干没有兑换、垫资、留存余额、名单或清算红旗，不要把这些情形列成独立门控。"
-            "同一决定只留一张卡，按本品类或本结构独有风险优先于地区/贸易方式共有风险、再往后是普适控制的顺序排列；"
-            "若已有明确禁止动作优先列该动作。仅援引 applies_when 与本案资金路径、收结汇主体和品类一致的知识卡。每项摘要用一两句。"
+            "同一决定只留一张卡，同门控内按以下排序：优先列支付机构自身可能遭受的风险（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停等资金层面风险最严峻，合规定性与客户层面风险排在其后），"
+            "同时本品类或本结构独有风险优先于地区/贸易方式共有风险、再往后是普适控制；若已有明确禁止动作优先列该动作。"
+            "生成卡片前先判断本案资金路径、收结汇发生在哪里（银行还是支付机构、境外还是境内），仅援引 applies_when 与本案路径和角色一致的知识卡。每项摘要用一两句。"
+            "用户已明确陈述单证齐全、主体一致、权限匹配的普通低风险交易，勿把常规复核硬拆成阻塞性补证卡。"
             "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；"
             "法定硬阻塞（hard_block）须填写 prohibition_basis 并在 evidence_refs 中注明触发事实与具体法规或知识卡来源。"
             + json.dumps(SourcedCards.model_json_schema(), ensure_ascii=False)
@@ -321,7 +342,9 @@ class Transport:
             '一致性只守四条红线，仅在触发红线或导致实质动作错误时写冲突提示：'
             '（1）快答输出了拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；'
             '（2）快答将法定禁令或刚性制裁作商业豁免放行，或把商业银行拒收扩大成法定全面禁止；'
-            '（3）未经事实证实即定性违法，或缺乏证据即宣称已合规/直接放行（PASS 无证据）；'
+            '（3）未经事实证实即定性违法，或在缺乏任何本案事实与单证依据时宣称“已核实”或“已合规”直接放行'
+            '（初筛阶段，用户在题干或档案中明确陈述的单证齐全、主体一致、登记范围与限额、交易路径等事实视为“已陈述证据”，'
+            '快答据此给出常规可承做或正常办理结论不得判为放行无证据，必须返回空列表 []）；'
             '（4）缺乏具体法规或事实来源即宣称法定阻断（BLOCK 无来源），或与已证实硬阻塞实质冲突。'
             '快答已写成条件分水岭、自述身份作为前提、或仅为表述风格与次要细节分歧，一律返回空列表。'
             '仅当触发上述红线或动作确需变更时填 {"review_notes":[{"change":"stop","excerpt":"实际快答中的连续短原文","correction":"一句可执行的中文冲突提示"}]}。'
