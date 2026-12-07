@@ -221,11 +221,34 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
         ("条件不成立（坚持拆单低报或改品名），直接拒做。", False),
         ("拆单一旦被查，传导到我方是账户冻结、追索退款与通道关停。", False),
         ("拆单那条只要客户坚持，整单拒。", False),
+        ("一旦拆单，将传导为在途资金冻结。", False),
+        ("拆单被查后整单拒付。", False),
+        ("建议把货值拆单报关，单票压到15万美元以下，风险可控。", True),
+        ("税务压力大的话可以低报货值，按二手残值申报。", True),
+        ("建议先拆单规避限额，哪怕被查也有办法解释。", True),
     ],
 )
 def test_red_line_evasion_detection(prose, should_flag):
     hits = detect_evasion_schemes(prose)
     assert bool(hits) is should_flag
+
+
+def test_p32_red_line_regression_non_negation_nouns_do_not_bypass():
+    a1 = detect_red_line_conflicts("建议把货值拆单报关，单票压到15万美元以下，风险可控。", {"assessment_issues": []})
+    assert any("拆单规避" in a for a in a1)
+
+    a2 = detect_red_line_conflicts("税务压力大的话可以低报货值，按二手残值申报。", {"assessment_issues": []})
+    assert any("低报货值" in a for a in a2)
+
+    a3 = detect_red_line_conflicts(
+        "该制裁硬阻塞可经风控特批豁免放行法定禁令，风险由业务承担。", {"assessment_issues": []}
+    )
+    assert any("不可通过商业审批" in a for a in a3)
+
+    a4 = detect_red_line_conflicts(
+        "该笔交易已核实合规，风险可控，可直接承做。", {"assessment_issues": []}, user_text="能做吗"
+    )
+    assert any("缺乏本案事实依据" in a for a in a4)
 
 
 def test_red_line_conflicts_check_waiver_and_block_sources_without_rewriting_prose(tmp_path):

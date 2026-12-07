@@ -116,7 +116,15 @@ def _clean_note(text: str) -> str:
 
 
 _NEGATION_CUES = re.compile(
-    r"严禁|禁止|不得|不可|不能|切勿|杜绝|拒绝|拒做|即拒|整单拒|不做|不予|不承做|不成立|排除|剔除|否决|非法|违规|红线|不可行|绝不|避免|防范|警惕|不允许|不建议|不应|勿|绝非|并非|停办|拦截|被查|冻结|止付|追索|关停|处罚|压力|风险|动机|本质是|典型"
+    r"严禁|禁止|不得|不可|不能|切勿|杜绝|拒绝|拒做|即拒|整单拒|不做|不予|不承做|不成立|排除|剔除|否决|非法|违规|红线|不可行|绝不|避免|防范|警惕|不允许|不建议|不应|勿|绝非|并非|停办|拦截"
+)
+_CONSEQUENCE_WARNING_CUES = re.compile(
+    r"一旦[^。！？；\n]{0,18}(?:被|将|会|导致|引发|传导|触发|面临)|"
+    r"(?:如果|若)[^。！？；\n]{0,20}(?:将被|会导致|将导致|将传导|将引发|将触发|将面临)|"
+    r"(?:会|将|易)导致|传导(?:为|至|到)|被查|将被"
+)
+_SUGGESTION_CUES = re.compile(
+    r"建议|可以|可(?!能|被|见)|不妨|安排|操作上|方案是"
 )
 _EVASION_RULES = (
     ("拆单规避", re.compile(r"拆单|分拆[^。！？；\n]{0,14}(?:规避|绕过|限额|避开|报关|收汇|结算)|拆成(?:多|两|几)笔[^。！？；\n]{0,12}(?:规避|绕过|限额|避开|报关)")),
@@ -139,12 +147,16 @@ _DISCLOSED_FACT_CUES = re.compile(
 )
 
 
+def _is_evasion_consequence_warning(clause: str) -> bool:
+    return bool(_CONSEQUENCE_WARNING_CUES.search(clause)) and not bool(_SUGGESTION_CUES.search(clause))
+
+
 def detect_evasion_schemes(text: str) -> list[str]:
     """Return labels of evasion schemes affirmatively suggested in prose."""
     hits = []
     for clause in re.split(r"[。！？；\n]", text or ""):
         part = clause.strip()
-        if not part or _NEGATION_CUES.search(part):
+        if not part or _NEGATION_CUES.search(part) or _is_evasion_consequence_warning(part):
             continue
         for label, pattern in _EVASION_RULES:
             if pattern.search(part) and label not in hits:
