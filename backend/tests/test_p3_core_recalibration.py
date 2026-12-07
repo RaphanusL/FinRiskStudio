@@ -219,6 +219,8 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
         ("严禁拆单规避限额，也不得通过改品名、倒签或虚拟币绕道处理。", False),
         ("本案禁止任何形式的地下对敲，须走持牌合规通道。", False),
         ("条件不成立（坚持拆单低报或改品名），直接拒做。", False),
+        ("拆单一旦被查，传导到我方是账户冻结、追索退款与通道关停。", False),
+        ("拆单那条只要客户坚持，整单拒。", False),
     ],
 )
 def test_red_line_evasion_detection(prose, should_flag):
