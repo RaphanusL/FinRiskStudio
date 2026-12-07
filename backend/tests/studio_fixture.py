@@ -28,9 +28,9 @@ async def provider(request):
         assert str(request.url) == "http://127.0.0.1:11434/api/tags"
         return httpx.Response(200, json={"models": [{"name": "local-fixture"}]})
     payload = json.loads(request.content)
+    if "thinking" in payload:
+        return httpx.Response(422, json={"error": "unsupported parameter thinking"})
     if payload.get("stream"):
-        if "thinking" in payload:
-            return httpx.Response(422, json={"error": "unsupported parameter thinking"})
         return httpx.Response(200, stream=Chunks())
     messages = payload["messages"]
     if payload.get("response_format") == {"type": "json_object"}:

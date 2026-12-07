@@ -20,7 +20,13 @@ from pydantic import BaseModel, Field
 from .assessments import register_assessments
 from .governance import register_governance, rows
 from .config import DEFAULT_DATA, ROOT, endpoint_type
-from .context_assembler import STUDIO_CONTRACT, assemble_context, externally_allowed, linked_evidence
+from .context_assembler import (
+    STUDIO_CONTRACT,
+    assemble_context,
+    externally_allowed,
+    has_psp_settlement_candidates,
+    linked_evidence,
+)
 from .db import atomic, open_db
 from .egress import EgressGate
 from .knowledge import load_pack, retrieve, NOTICE_STATUSES
@@ -292,6 +298,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         messages = [dict(role="system", content=""), dict(role="user", content=form.text)]
         context_at_send = {}
         generated_inputs = []
+        locus_state = {"locus": None, "reason": ""}
         attached = {
             table: [r[0] for r in db().execute(f"SELECT id FROM {table} WHERE workspace_id=?", (wid,))]
             if include_profile else []
@@ -318,6 +325,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 assessment_date=assessment_day,
                 reference_date=day, event_date_known=bool(form.event_date), external=external, disclosure=scope,
                 contract=STUDIO_CONTRACT,
+                settlement_locus=locus_state["locus"],
+                settlement_reason=locus_state["reason"],
             )
             frame = json.loads(prompt.split("\n本地只读资料\n", 1)[1])
             history_messages = []
@@ -389,28 +398,63 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             answer = ""
             cards_task = None
             try:
+                day = date.today().isoformat()
+                assessment_day = form.event_date.isoformat() if form.event_date else day
+                if has_psp_settlement_candidates(db(), form.text, assessment_date=assessment_day):
+                    if form.disclosure_scope and not scope_matches():
+                        raise PermissionError("模型配置或挂载档案已变更，请重新确认外发范围")
+                    pre_scope = {}
+                    assemble_context(
+                        db(), form.text, workspace_id=wid if include_profile else None,
+                        corridor_id=current["corridor_id"], fact_ids=attached["facts"],
+                        control_ids=attached["controls"], assessment_date=assessment_day,
+                        reference_date=day, event_date_known=bool(form.event_date),
+                        external=external, disclosure=pre_scope, contract=STUDIO_CONTRACT,
+                    )
+                    pre_meta = evidence_now(pre_scope, assessment_day)
+                    locus_query = "\n".join(
+                        [*(h["question"] for h in reversed(history) if h["state"] == "complete"), form.text]
+                    )
+                    classified = await wire.classify_settlement_locus(
+                        locus_query,
+                        scope_override=dict(
+                            provenance=form.provenance,
+                            workspace_id=wid,
+                            evidence=pre_meta,
+                            sensitivity="restricted_str" if pre_scope.get("restricted") else "internal",
+                        ),
+                    )
+                    locus_state["locus"] = classified.settlement_locus
+                    locus_state["reason"] = classified.reason
+
                 # Schedule the quick connection first, then run the independent deep assessment.
                 async def fast():
                     nonlocal answer
                     rule = (
                         "站在支付机构风控负责人视角，直接向业务负责人输出自然中文首答，严禁输出 JSON。\n"
-                        "1. 锐度优先：第一段直接回答“能不能做”，明确给出有条件的“能”或“不能”，并写明 2–4 个决定性条件，"
-                        "说明各条件成立与不成立时分别怎么走（承做、调整结构或拒做）。"
-                        "严禁用“暂缓核证”“需进一步核实”“视具体情况而定”替代明确的条件结论。\n"
+                        "1. 锐度优先与低风险比例原则：第一段直接回答“能不能做”。对事实清楚、结构常见的低风险交易，"
+                        "直接给“可以 / 正常办理”，加 1–2 个常规核对点；不得把“没有材料就拒做 / 先不入账”作为默认分支，"
+                        "不得把普通非敏感国家的例行制裁筛查写成核心风险。对存在关键分歧或高风险结构的交易，"
+                        "明确给出有条件的“能”或“不能”，写明 2–3 个决定性条件及成立与不成立时的动作。"
+                        "严禁用“暂缓核证”“需进一步核实”“视具体情况而定”替代明确结论。\n"
                         "2. 特异性与支付机构自身风险优先：判断时优先关注支付机构自身可能遭受的风险，其中资金层面最严峻"
                         "（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停），"
                         "合规定性与客户层面风险排在其后；在具体风险展开上按“本品类或本结构独有风险 → 本地区或本贸易方式共有风险 → 普适控制”排序，"
-                        "客户尽调、银行一般同意、加强监控这类普适控制最多一句带过。"
-                        "普通低风险常规交易且用户已陈述完整单证与路径事实时，直接给明确可承做路径与最简把关点，避免过度审慎。\n"
+                        "常规客户尽调、普通国家例行制裁筛查、银行一般同意这类普适控制最多一句带过，不得写成核心风险。\n"
                         "3. 先判路径再用卡、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
                         "再对照 applies_when 决定援引哪些卡片，不适用本案路径的规则不得套用。"
                         "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
                         "未经证实不得定性违法，缺乏任何事实依据时不得宣称已核实或已合规；法定阻断须引用具体法规或来源。\n"
                         "4. 通用追问规则：仅在缺口会改变结论时追问，每问必须是“答案不同、结论就不同”的本案关键事实，"
                         "每轮不超过 3 问（每条只问 1 个问题，全篇问号不超过 3 个），绝不重问已知事实；事实充分时无需凑问题。\n"
-                        "5. 篇幅与风格：正文严格控制在 300–1,100 字（常规简单交易 300–550 字，复杂结构 600–1,050 字，上限不超过 1,200 字），"
-                        "结论先行、直截了当；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
+                        "5. 篇幅与风格：快答正文目标 400–800 字，硬上限 1,000 字（事实清楚的低风险简单交易 250–450 字，复杂结构 500–800 字，绝不超过 1,000 字）；"
+                        "结论先行、直截了当，不铺垫背景、不重复题干；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
                     )
+                    if locus_state["locus"] == "unclear":
+                        rule += (
+                            "\n补充要求：本案境内收结汇由银行还是中国大陆持牌支付机构办理尚未明确，"
+                            "请把“境内收结汇由银行还是支付机构办理”列为追问之一，并按两种路径简述适用差异。"
+                        )
                     async for delta in wire.fast(instruct(messages, rule)):
                         answer += delta
                         event("stage1_delta", text=delta)

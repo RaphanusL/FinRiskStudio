@@ -270,6 +270,40 @@ export function App() {
   const cards: Cards | null = chosen?.review_json
     ? JSON.parse(chosen.review_json)
     : null
+  const renderIssue = (i: Cards["assessment_issues"][number], n: number) => {
+    const d = data?.decisions.find(
+      (d) => d.turn_id === chosen!.id && d.issue_index === n,
+    )
+    return (
+      <article key={n}>
+        <div className="badges">
+          {[i.gate_effect, i.risk_domain, i.liability_bearer, i.owner_role].map((v) => (
+            <span className={v} key={v}>{words[v]}</span>
+          ))}
+        </div>
+        <p>{i.summary}</p>
+        {d ? (
+          <small>已记录 · {d.rationale}</small>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={i.gate_effect !== "commercial_mitigation"}
+            onClick={() => {
+              reasonText("")
+              chooseDecision({ id: chosen!.id, i: n })
+            }}
+          >
+            {i.gate_effect === "hard_block"
+              ? "禁止内部豁免"
+              : i.gate_effect === "verify_before_launch"
+                ? "须补证"
+                : "记录商业风险决定"}
+          </Button>
+        )}
+      </article>
+    )
+  }
   async function action(path: string, body?: unknown) {
     try {
       await api(path, "POST", body)
@@ -563,47 +597,13 @@ export function App() {
                       : "暂无议题"}
                   </p>
                 )}
-                {cards?.assessment_issues.map((i, n) => {
-                  const d = data?.decisions.find(
-                    (d) => d.turn_id === chosen!.id && d.issue_index === n,
-                  )
-                  return (
-                    <article key={n}>
-                      <div className="badges">
-                        {[
-                          i.gate_effect,
-                          i.risk_domain,
-                          i.liability_bearer,
-                          i.owner_role,
-                        ].map((v) => (
-                          <span className={v} key={v}>
-                            {words[v]}
-                          </span>
-                        ))}
-                      </div>
-                      <p>{i.summary}</p>
-                      {d ? (
-                        <small>已记录 · {d.rationale}</small>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={i.gate_effect !== "commercial_mitigation"}
-                          onClick={() => {
-                            reasonText("")
-                            chooseDecision({ id: chosen!.id, i: n })
-                          }}
-                        >
-                          {i.gate_effect === "hard_block"
-                            ? "禁止内部豁免"
-                            : i.gate_effect === "verify_before_launch"
-                              ? "须补证"
-                              : "记录商业风险决定"}
-                        </Button>
-                      )}
-                    </article>
-                  )
-                })}
+                {cards?.assessment_issues.slice(0, 3).map((i, n) => renderIssue(i, n))}
+                {(cards?.assessment_issues.length || 0) > 3 && (
+                  <details>
+                    <summary>其余 {(cards?.assessment_issues.length || 0) - 3} 项次要议题</summary>
+                    {cards?.assessment_issues.slice(3).map((i, offset) => renderIssue(i, offset + 3))}
+                  </details>
+                )}
               </section>
               {chosen?.state === "complete" && cards && (
                 <Button

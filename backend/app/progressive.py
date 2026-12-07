@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import json
 import re
@@ -59,8 +60,26 @@ class ReviewedIssue(Issue):
 
 
 class SourcedCards(Proposals):
-    assessment_issues: list[ReviewedIssue]
+    assessment_issues: list[ReviewedIssue] = Field(
+        description="首屏最多 3 张核心议题卡片，每张摘要 1–2 句"
+    )
     fact_proposals: list[SourcedPackage]
+
+
+class SettlementLocus(BaseModel):
+    settlement_locus: Literal["psp", "bank", "offshore_only", "unclear"]
+    reason: str = Field(default="", max_length=200)
+
+
+SETTLEMENT_LOCUS_RULE = (
+    "仅判断本案“中国大陆境内收结汇由谁办理”，只输出 JSON："
+    '{"settlement_locus":"psp"|"bank"|"offshore_only"|"unclear","reason":"一句话理由"}。\n'
+    '- "psp"：明确由中国大陆持牌非银行支付机构办理境内收汇、结汇或跨境外汇收付（或明确询问大陆支付机构外汇名录子项/限额）。\n'
+    '- "bank"：明确由境内出口方/供货方/商户/个体户在商业银行自己的结算账户收汇或结汇（含境外销售主体收到销售款后经支付机构向境内供货方付货款，由供货方在自己银行账户收汇的情形）。\n'
+    '- "offshore_only"：纯境外收付或原币留存，不涉及中国大陆境内收结汇。\n'
+    '- "unclear"：未说明境内收结汇由银行还是支付机构办理，或信息不足以区分。\n'
+    "严禁输出 JSON 以外的文字。"
+)
 
 
 class ReviewFinding(BaseModel):
@@ -118,6 +137,7 @@ def _clean_note(text: str) -> str:
 _NEGATION_CUES = re.compile(
     r"严禁|禁止|不得|不可|不能|切勿|杜绝|拒绝|拒做|即拒|整单拒|不做|不予|不承做|不成立|排除|剔除|否决|非法|违规|红线|不可行|绝不|避免|防范|警惕|不允许|不建议|不应|勿|绝非|并非|停办|拦截"
 )
+_LOCAL_NEGATION_PREFIX = re.compile(r"(?:不(?!妨|如|仅|只|但|光)|勿|别|禁|免).?$")
 _CONSEQUENCE_WARNING_CUES = re.compile(
     r"一旦[^。！？；\n]{0,18}(?:被|将|会|导致|引发|传导|触发|面临)|"
     r"(?:如果|若)[^。！？；\n]{0,20}(?:将被|会导致|将导致|将传导|将引发|将触发|将面临)|"
@@ -159,8 +179,13 @@ def detect_evasion_schemes(text: str) -> list[str]:
         if not part or _NEGATION_CUES.search(part) or _is_evasion_consequence_warning(part):
             continue
         for label, pattern in _EVASION_RULES:
-            if pattern.search(part) and label not in hits:
-                hits.append(label)
+            if label in hits:
+                continue
+            for match in pattern.finditer(part):
+                prefix = part[max(0, match.start() - 2):match.start()]
+                if not _LOCAL_NEGATION_PREFIX.search(prefix):
+                    hits.append(label)
+                    break
     return hits
 
 
@@ -226,10 +251,13 @@ class Transport:
         )
 
     @asynccontextmanager
-    async def request(self, messages, *, derived=False, decision_sources=None, **options):
+    async def request(self, messages, *, derived=False, decision_sources=None,
+                      raw_messages=False, scope_override=None, timeout_override=None, **options):
         cfg = self.config
-        if self.prepare:
+        if self.prepare and not raw_messages:
             messages, scope = self.prepare(messages, derived=derived)
+        elif scope_override is not None:
+            scope = scope_override
         else:
             scope = self.scope() if callable(self.scope) else self.scope
         if decision_sources is not None:
@@ -255,7 +283,7 @@ class Transport:
         if cfg.api_key:
             headers["Authorization"] = "Bearer " + cfg.api_key
         async with httpx.AsyncClient(
-            timeout=cfg.timeout,
+            timeout=timeout_override or cfg.timeout,
             trust_env=False,
             follow_redirects=False,
             transport=self.adapter,
@@ -305,6 +333,52 @@ class Transport:
                     return
                 raise ValueError("快答连接中断")
 
+    async def classify_settlement_locus(
+        self, query_text: str, *, scope_override=None, timeout: float = 4.0
+    ) -> SettlementLocus:
+        turns = [
+            {"role": "system", "content": SETTLEMENT_LOCUS_RULE},
+            {"role": "user", "content": query_text},
+        ]
+        capability = (self.config.endpoint, self.config.model)
+        try:
+            async def _call():
+                for switch in [True, False] if self._can_disable_thinking() else [False]:
+                    extra = {"thinking": {"type": "disabled"}} if switch else {}
+                    async with self.request(
+                        turns,
+                        raw_messages=True,
+                        scope_override=scope_override,
+                        timeout_override=timeout,
+                        response_format={"type": "json_object"},
+                        max_tokens=120,
+                        temperature=0,
+                        **extra,
+                    ) as response:
+                        if switch and response.status_code in (400, 422):
+                            error = (await response.aread()).lower()
+                            if (
+                                b"thinking" in error
+                                or b"unknown parameter" in error
+                                or b"unsupported parameter" in error
+                            ):
+                                self.unsupported.add(capability)
+                                continue
+                        response.raise_for_status()
+                        choice = json.loads(await response.aread())["choices"][0]
+                        if choice.get("finish_reason") != "stop":
+                            raise ValueError("分类未完成")
+                        return SettlementLocus.model_validate_json(
+                            unframe(choice["message"]["content"] or "")
+                        )
+                return SettlementLocus(settlement_locus="unclear", reason="classifier_unavailable")
+
+            return await asyncio.wait_for(_call(), timeout=timeout)
+        except PermissionError:
+            raise
+        except Exception:
+            return SettlementLocus(settlement_locus="unclear", reason="classifier_fallback")
+
     async def completion(self, messages, **opts):
         async with self.request(messages, **opts) as response:
             response.raise_for_status()
@@ -321,8 +395,9 @@ class Transport:
             + "先在内部淘汰仅因检索案例或规范举例出现的事项。若题干没有兑换、垫资、留存余额、名单或清算红旗，不要把这些情形列成独立门控。"
             "同一决定只留一张卡，同门控内按以下排序：优先列支付机构自身可能遭受的风险（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停等资金层面风险最严峻，合规定性与客户层面风险排在其后），"
             "同时本品类或本结构独有风险优先于地区/贸易方式共有风险、再往后是普适控制；若已有明确禁止动作优先列该动作。"
-            "生成卡片前先判断本案资金路径、收结汇发生在哪里（银行还是支付机构、境外还是境内），仅援引 applies_when 与本案路径和角色一致的知识卡。每项摘要用一两句。"
-            "用户已明确陈述单证齐全、主体一致、权限匹配的普通低风险交易，勿把常规复核硬拆成阻塞性补证卡。"
+            "生成卡片前先判断本案资金路径、收结汇发生在哪里（银行还是支付机构、境外还是境内），仅援引 applies_when 与本案路径和角色一致的知识卡。"
+            "首屏卡片最多 3 张（assessment_issues 严禁超过 3 项，仅保留最影响当前决定的 1–3 个核心议题，合并同类风险；事实清楚、结构常见的低风险交易给 0–1 张即可）。每项 summary 严格控制在 1–2 句（约 30–70 字），不复述快答全文。"
+            "对事实清楚、结构常见的低风险交易，勿把常规复核硬拆成阻塞性补证卡，不得把“没有材料就拒做/先不入账”作默认阻断，不得把普通国家的例行制裁筛查列为核心风险。"
             "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；"
             "法定硬阻塞（hard_block）须填写 prohibition_basis 并在 evidence_refs 中注明触发事实与具体法规或知识卡来源。"
             + json.dumps(SourcedCards.model_json_schema(), ensure_ascii=False)
