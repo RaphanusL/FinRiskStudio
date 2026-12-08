@@ -62,7 +62,7 @@ def test_pass_answer_converts_blocking_cards_to_routine_check_and_db_accepts_it(
         Issue.model_validate({**aligned["assessment_issues"][0], "statutory_block": True})
 
     with closing(open_db(tmp_path / "rc1.db")) as db:
-        db.execute("INSERT INTO workspaces VALUES ('w','合成工作区')")
+        db.execute("INSERT INTO workspaces(id,name) VALUES ('w','合成工作区')")
         db.execute("INSERT INTO entities (id,workspace_id,name) VALUES ('e','w','合成主体')")
         db.execute("INSERT INTO assessments (id,workspace_id,assessment_date) VALUES ('a','w','2026-12-07')")
         db.execute(
@@ -144,6 +144,10 @@ def test_version_sync_and_runtime_identity(tmp_path):
         info = client.get("/api/runtime-identity").json()
         assert info["version"] == __version__
         assert info["instance"] == "test"
+        assert info["isolated_data_dir"] is True
+        assert info["data_dir_name"] == tmp_path.name
+        assert info["db_name"] == "identity.db"
+        assert "data_dir" not in info and "db_path" not in info
         assert "psp-intl-v0.2.1.json" in info["knowledge_packs"]
         assert "category-risks-v0.1.1.json" in info["knowledge_packs"]
 

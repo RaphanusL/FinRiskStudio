@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react"
-import { Workflow, SquarePen, Activity, ArrowUp } from "lucide-react"
+import {
+  Workflow,
+  SquarePen,
+  Activity,
+  ArrowUp,
+  Copy,
+  Check,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
 import { EditDialog, items, type Editor } from "./Governance"
@@ -8,11 +17,13 @@ import { Archive, Library } from "./WorkspaceData"
 import { PrivateKnowledge } from "./PrivateKnowledge"
 import { RegWatch } from "./RegWatch"
 import { ModelDialog } from "./ModelDialog"
+import { SafeMarkdown } from "./SafeMarkdown"
 import {
   api,
   errText,
   words,
   type Session,
+  type Workspace,
   type RuntimeIdentity,
   type Status,
   type Snapshot,
@@ -21,10 +32,43 @@ import {
   type Cards,
 } from "./studio-api"
 
+function formatClientAdvisories(advisories: Cards["client_advisories"]): string {
+  return advisories
+    .map(
+      (a, idx) =>
+        `${idx + 1}. ${a.summary}\n影响：${a.merchant_impact}\n建议动作：${a.suggested_client_adjustment}`,
+    )
+    .join("\n\n")
+}
+
+async function writeClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return
+    } catch {
+      // Fallback below for restricted clipboard contexts.
+    }
+  }
+  const el = document.createElement("textarea")
+  el.value = text
+  el.setAttribute("readonly", "")
+  el.style.position = "fixed"
+  el.style.opacity = "0"
+  document.body.appendChild(el)
+  el.select()
+  document.execCommand("copy")
+  document.body.removeChild(el)
+}
+
+function defaultWorkspaceId(list: Workspace[]): string {
+  return list.find((w) => Number(w.is_default) === 1)?.id || ""
+}
+
 export function App() {
   const [page, view] = useState("工作台"),
     [sessions, list] = useState<Session[]>([]),
-    [spaces, setSpaces] = useState<Row[]>([]),
+    [spaces, setSpaces] = useState<Workspace[]>([]),
     [wid, workspace] = useState(""),
     [records, archive] = useState<Record<string, Row[]>>({})
   const [status, configure] = useState<Status | null>(null),
@@ -44,19 +88,34 @@ export function App() {
     [reason, reasonText] = useState("")
   const [editor, edit] = useState<Editor | null>(null),
     [aid, assessment] = useState("")
+  const [copiedKey, setCopiedKey] = useState(""),
+    [sessionQuery, setSessionQuery] = useState(""),
+    [onlyCurrentSpace, setOnlyCurrentSpace] = useState(false),
+    [deleteTarget, setDeleteTarget] = useState<Session | null>(null)
   const active = useRef(""),
     run = useRef<AbortController | null>(null),
     sequence = useRef(0),
     consentRequest = useRef(0),
+    copyTimer = useRef<number | null>(null),
     bottom = useRef<HTMLDivElement>(null)
   async function lists() {
     const [s, w] = await Promise.all([
       api<Session[]>("sessions"),
-      api<Row[]>("workspaces"),
+      api<Workspace[]>("workspaces"),
     ])
     list(s)
     setSpaces(w)
-    return s
+    return { sessions: s, workspaces: w }
+  }
+  async function copyContent(key: string, text: string) {
+    try {
+      await writeClipboard(text)
+      setCopiedKey(key)
+      if (copyTimer.current) window.clearTimeout(copyTimer.current)
+      copyTimer.current = window.setTimeout(() => setCopiedKey(""), 1800)
+    } catch {
+      fail("复制失败，请手动选中文本复制")
+    }
   }
   async function refresh(sid: string) {
     const stamp = sequence.current
@@ -94,6 +153,10 @@ export function App() {
     view("工作台")
     if (id) void refresh(id).catch((e) => fail(errText(e)))
   }
+  function startQuickAsk(spaceList: Workspace[] = spaces) {
+    switchTo("")
+    workspace(defaultWorkspaceId(spaceList))
+  }
   useEffect(() => {
     void api<RuntimeIdentity>("runtime-identity")
       .then(setIdentity)
@@ -105,11 +168,18 @@ export function App() {
       })
       .catch((e) => fail(errText(e)))
     void lists()
-      .then((s) => {
+      .then(({ sessions: s, workspaces: w }) => {
         if (s[0]) switchTo(s[0].id)
+        else {
+          const defId = defaultWorkspaceId(w)
+          if (defId) workspace(defId)
+        }
       })
       .catch((e) => fail(errText(e)))
-    return () => run.current?.abort()
+    return () => {
+      run.current?.abort()
+      if (copyTimer.current) window.clearTimeout(copyTimer.current)
+    }
   }, [])
   useEffect(() => {
     consentRequest.current++
@@ -323,6 +393,40 @@ export function App() {
     data?.proposals.filter(
       (p) => p.status === "pending" && p.source_message_id === chosen?.id,
     ) || []
+  const currentSpace = spaces.find((s) => s.id === wid)
+  const isCurrentDefault = Number(currentSpace?.is_default) === 1
+  const spaceNameMap = new Map(spaces.map((s) => [s.id, s.name]))
+  const trimmedQuery = sessionQuery.trim().toLowerCase()
+  const visibleSessions = sessions.filter((s) => {
+    if (onlyCurrentSpace && wid && s.workspace_id !== wid) return false
+    if (trimmedQuery && !s.title.toLowerCase().includes(trimmedQuery)) return false
+    return true
+  })
+  async function toggleDefaultWorkspace() {
+    if (!wid) return
+    try {
+      await api("workspaces/" + wid + "/default", "POST", {
+        is_default: !isCurrentDefault,
+      })
+      await lists()
+    } catch (e) {
+      fail(errText(e))
+    }
+  }
+  async function confirmDeleteSession() {
+    if (!deleteTarget) return
+    const target = deleteTarget
+    setDeleteTarget(null)
+    try {
+      await api("sessions/" + target.id, "DELETE")
+      const { workspaces: latestSpaces } = await lists()
+      if (active.current === target.id) {
+        startQuickAsk(latestSpaces)
+      }
+    } catch (e) {
+      fail(errText(e))
+    }
+  }
   return (
     <div className="shell">
       <header className="topbar">
@@ -365,7 +469,7 @@ export function App() {
       </header>
       <div className="body">
         <aside className="sidebar">
-          <button className="quick" onClick={() => switchTo("")}>
+          <button className="quick" onClick={() => startQuickAsk()}>
             <SquarePen size={16} />
             新建快问
           </button>
@@ -375,15 +479,20 @@ export function App() {
               aria-label="选择机构档案"
               value={wid}
               onChange={(e) => {
-                switchTo("")
-                workspace(e.target.value)
-                view("档案")
+                const nextWid = e.target.value
+                if (page === "工作台") {
+                  if (active.current || turns.length > 0) switchTo("")
+                  workspace(nextWid)
+                } else {
+                  workspace(nextWid)
+                }
               }}
             >
               <option value="">未挂载档案</option>
               {spaces.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
+                  {Number(s.is_default) === 1 ? "（默认）" : ""}
                 </option>
               ))}
             </select>
@@ -433,6 +542,11 @@ export function App() {
                 重命名
               </button>
             )}
+            {wid && (
+              <button type="button" onClick={() => void toggleDefaultWorkspace()}>
+                {isCurrentDefault ? "取消默认" : "设为默认底牌"}
+              </button>
+            )}
             {data && !data.session.workspace_id && (
               <button
                 onClick={() =>
@@ -442,7 +556,7 @@ export function App() {
                       {
                         key: "workspace_id",
                         label: "工作区",
-                        options: items(spaces),
+                        options: spaces.map((s) => [s.id, s.name]),
                         required: true,
                       },
                     ],
@@ -462,17 +576,97 @@ export function App() {
             )}
           </div>
           <div className="nav-label">历史会话</div>
-          {sessions.map((s) => (
-            <button
-              key={s.id}
-              className={
-                "corridor " + (s.id === active.current ? "selected" : "")
-              }
-              onClick={() => switchTo(s.id)}
-            >
-              {s.title}
-            </button>
-          ))}
+          <div className="session-controls">
+            <input
+              type="search"
+              className="session-search"
+              aria-label="搜索历史会话"
+              placeholder="搜索会话标题…"
+              value={sessionQuery}
+              onChange={(e) => setSessionQuery(e.target.value)}
+            />
+            {wid && (
+              <label className="session-filter-toggle">
+                <input
+                  type="checkbox"
+                  checked={onlyCurrentSpace}
+                  onChange={(e) => setOnlyCurrentSpace(e.target.checked)}
+                />
+                仅看当前档案
+              </label>
+            )}
+          </div>
+          <div className="session-list">
+            {visibleSessions.map((s) => {
+              const spaceLabel = s.workspace_id
+                ? spaceNameMap.get(s.workspace_id) || "已绑定档案"
+                : "未绑定"
+              return (
+                <div
+                  key={s.id}
+                  className={
+                    "session-row" + (s.id === active.current ? " selected" : "")
+                  }
+                >
+                  <button
+                    type="button"
+                    className="session-main"
+                    title={s.title}
+                    onClick={() => switchTo(s.id)}
+                  >
+                    <span className="session-title">{s.title}</span>
+                    <small className="session-space">{spaceLabel}</small>
+                  </button>
+                  <div className="session-ops">
+                    <button
+                      type="button"
+                      className="session-op"
+                      title="重命名会话"
+                      aria-label={"重命名会话：" + s.title}
+                      onClick={() =>
+                        edit({
+                          title: "重命名会话",
+                          fields: [
+                            {
+                              key: "title",
+                              label: "会话标题（最多 80 字）",
+                              value: s.title,
+                              required: true,
+                            },
+                          ],
+                          save: async (v) => {
+                            await api("sessions/" + s.id, "PATCH", {
+                              title: v.title,
+                            })
+                            await lists()
+                            if (active.current === s.id) {
+                              await refresh(s.id)
+                            }
+                          },
+                        })
+                      }
+                    >
+                      <Pencil size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="session-op danger"
+                      title="删除会话"
+                      aria-label={"删除会话：" + s.title}
+                      onClick={() => setDeleteTarget(s)}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+            {!visibleSessions.length && (
+              <p className="session-empty">
+                {sessions.length ? "无匹配历史会话" : "暂无历史会话"}
+              </p>
+            )}
+          </div>
         </aside>
         {page === "工作台" ? (
           <main className="workspace">
@@ -502,11 +696,34 @@ export function App() {
                         <p>{t.question}</p>
                       </div>
                       <div className="reply">
-                        <div className="reply-id">
-                          <Activity size={14} />
-                          研判助手
+                        <div className="reply-head">
+                          <div className="reply-id">
+                            <Activity size={14} />
+                            研判助手
+                          </div>
+                          {t.answer.trim() && (
+                            <button
+                              type="button"
+                              className="copy-btn"
+                              onClick={() =>
+                                void copyContent("turn:" + t.id, t.answer)
+                              }
+                            >
+                              {copiedKey === "turn:" + t.id ? (
+                                <>
+                                  <Check size={12} />
+                                  已复制
+                                </>
+                              ) : (
+                                <>
+                                  <Copy size={12} />
+                                  复制答复
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
-                        <p className="prose-answer">{t.answer}</p>
+                        <SafeMarkdown text={t.answer} className="prose-answer" />
                         <button
                           className="review-note"
                           onClick={() => selectTurn(t.id)}
@@ -659,6 +876,32 @@ export function App() {
                   对客方案提示（商户自担） ·{" "}
                   {cards?.client_advisories.length || 0}
                 </summary>
+                {(cards?.client_advisories.length || 0) > 0 && (
+                  <div className="advisory-actions">
+                    <button
+                      type="button"
+                      className="copy-btn"
+                      onClick={() =>
+                        void copyContent(
+                          "advisory:" + (chosen?.id || ""),
+                          formatClientAdvisories(cards!.client_advisories),
+                        )
+                      }
+                    >
+                      {copiedKey === "advisory:" + (chosen?.id || "") ? (
+                        <>
+                          <Check size={12} />
+                          已复制
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} />
+                          复制对客提示
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
                 {cards?.client_advisories.map((a, i) => (
                   <article key={i}>
                     <b>{a.summary}</b>
@@ -750,6 +993,23 @@ export function App() {
         />
       )}
       {editor && <EditDialog editor={editor} close={() => edit(null)} />}
+      {deleteTarget && (
+        <Modal title="确认删除会话" close={() => setDeleteTarget(null)}>
+          <div className="studio-form">
+            <p>
+              确定删除历史会话「{deleteTarget.title}」？该操作仅清理未转入评估且未入账的快问记录，删除后不可恢复。
+            </p>
+            <div className="form-actions">
+              <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                取消
+              </Button>
+              <Button variant="destructive" onClick={() => void confirmDeleteSession()}>
+                确认删除
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {decision && (
         <Modal title="记录商业风险决定" close={() => chooseDecision(null)}>
           <label className="studio-form">

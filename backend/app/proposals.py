@@ -320,7 +320,7 @@ def confirm_package(db, proposal_id, *, edited_package=None):
         _validate_in_workspace(db, workspace_id, package)
         if workspace_id is None:
             workspace_id = uuid4().hex
-            db.execute("INSERT INTO workspaces VALUES (?,?)", (workspace_id, row["title"] or "新档案"))
+            db.execute("INSERT INTO workspaces(id,name) VALUES (?,?)", (workspace_id, row["title"] or "新档案"))
             db.execute("UPDATE sessions SET workspace_id=? WHERE id=?", (workspace_id, row["session_id"]))
         ids = {obj["ref"]: uuid4().hex for obj in package["objects"]}
         for kind in TABLES:

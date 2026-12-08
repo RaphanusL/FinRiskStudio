@@ -43,6 +43,10 @@ class SessionInput(BaseModel):
     workspace_id: str | None = None
 
 
+class SessionRename(BaseModel):
+    title: str = Field(max_length=200)
+
+
 class Question(BaseModel):
     text: str = Field(min_length=1, max_length=20000)
     provenance: Literal["local_only", "manually_redacted", "synthetic"] = "local_only"
@@ -169,8 +173,9 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             "app": "FinRisk Studio",
             "version": __version__,
             "instance": "test" if is_test else "production",
-            "data_dir": str(resolved_db.parent),
-            "db_path": str(resolved_db),
+            "isolated_data_dir": is_test,
+            "data_dir_name": resolved_db.parent.name,
+            "db_name": resolved_db.name,
             "knowledge_packs": [name for name, _ in PACK_FILES],
         }
 
@@ -222,7 +227,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
 
     @app.get("/api/workspaces")
     async def workspaces():
-        return rows(db(), "SELECT * FROM workspaces ORDER BY rowid DESC")
+        return rows(db(), "SELECT * FROM workspaces ORDER BY is_default DESC, rowid DESC")
 
     @app.get("/api/sessions")
     async def sessions():
@@ -237,6 +242,60 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 (sid, form.title, form.workspace_id),
             )
         return {"id": sid}
+
+    @app.patch("/api/sessions/{sid}")
+    async def rename_session(sid: str, form: SessionRename):
+        session(sid)
+        title = form.title.strip()
+        if not title:
+            raise HTTPException(422, "会话标题不能为空")
+        if len(title) > 80:
+            raise HTTPException(422, "会话标题不能超过 80 字")
+        with atomic(db()):
+            db().execute("UPDATE sessions SET title=? WHERE id=?", (title, sid))
+        return {"id": sid, "title": title}
+
+    @app.delete("/api/sessions/{sid}")
+    async def delete_session(sid: str):
+        session(sid)
+        has_assessment = db().execute(
+            "SELECT 1 FROM assessments WHERE session_id=? LIMIT 1", (sid,)
+        ).fetchone()
+        has_confirmed = db().execute(
+            "SELECT 1 FROM fact_proposals WHERE session_id=? AND status='confirmed' LIMIT 1",
+            (sid,),
+        ).fetchone()
+        if has_assessment or has_confirmed:
+            raise HTTPException(
+                409,
+                "该会话已关联研判评估或已入账档案，为保留审计链不可删除，可重命名整理",
+            )
+        running = active.pop(sid, None)
+        if running:
+            running.cancel()
+            with suppress(asyncio.CancelledError):
+                await running
+        with atomic(db()):
+            # Re-verify inside the write transaction before cascading delete.
+            if db().execute(
+                "SELECT 1 FROM assessments WHERE session_id=? LIMIT 1", (sid,)
+            ).fetchone() or db().execute(
+                "SELECT 1 FROM fact_proposals WHERE session_id=? AND status='confirmed' LIMIT 1",
+                (sid,),
+            ).fetchone():
+                raise HTTPException(
+                    409,
+                    "该会话已关联研判评估或已入账档案，为保留审计链不可删除，可重命名整理",
+                )
+            db().execute(
+                "DELETE FROM chat_risk_decisions WHERE turn_id IN (SELECT id FROM chat_turns WHERE session_id=?)",
+                (sid,),
+            )
+            db().execute("DELETE FROM chat_turns WHERE session_id=?", (sid,))
+            db().execute("DELETE FROM fact_proposals WHERE session_id=?", (sid,))
+            db().execute("DELETE FROM messages WHERE session_id=?", (sid,))
+            db().execute("DELETE FROM sessions WHERE id=?", (sid,))
+        return {"deleted": True, "id": sid}
 
     @app.get("/api/knowledge")
     async def knowledge(q: str = "跨境支付", as_of: date | None = None):

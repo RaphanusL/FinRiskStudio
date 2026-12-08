@@ -41,7 +41,7 @@ def change(**fields):
 
 def seed_map(db):
     db.executescript("""
-        INSERT INTO workspaces VALUES ('A','合成甲'),('B','合成乙');
+        INSERT INTO workspaces(id,name) VALUES ('A','合成甲'),('B','合成乙');
         INSERT INTO entities(id,workspace_id,name,jurisdiction) VALUES
           ('hk','A','合成甲行','HK'),('sg','A','合成乙行','SG'),
           ('un','A','属地待核','unknown'),('hk-b','B','乙区主体','HK');
@@ -76,7 +76,7 @@ def context(db, wid, query="香港入账", external=False):
 ])
 def test_sql_private_defaults_and_public_pack_namespace(tier, expected):
     with closing(open_db()) as db:
-        db.execute("INSERT INTO workspaces VALUES ('A','样本')")
+        db.execute("INSERT INTO workspaces(id,name) VALUES ('A','样本')")
         load_pack(db)
         key = db.execute("SELECT min(id) FROM knowledge_items").fetchone()[0]
         before = [tuple(r) for r in db.execute("SELECT * FROM knowledge_fts ORDER BY id")]
@@ -454,7 +454,7 @@ def test_shared_table_alter_counterexample_at_v5():
         generated = {r[1] for r in db.execute("PRAGMA table_xinfo(knowledge_items)") if r[6] == 2}
         assert generated == {"normative_force", "coverage_level", "pack_as_of"}
         db.execute("ALTER TABLE knowledge_items ADD COLUMN workspace_id TEXT REFERENCES workspaces(id)")
-        db.execute("INSERT INTO workspaces VALUES ('example','隔离样本')")
+        db.execute("INSERT INTO workspaces(id,name) VALUES ('example','隔离样本')")
         load_pack(db)
         key = db.execute("SELECT min(id) FROM knowledge_items").fetchone()[0]
         db.execute("UPDATE knowledge_items SET workspace_id='example',source_tier='bank_policy' WHERE id=?", (key,))

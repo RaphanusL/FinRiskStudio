@@ -119,7 +119,7 @@ def test_draft_rejects_invalid_references_and_unsupported_verification(db, inval
     elif invalid == "duplicate":
         pack["objects"][2]["ref"] = "@org"
     elif invalid == "cross_workspace":
-        db.execute("INSERT INTO workspaces VALUES ('other','虚构乙')")
+        db.execute("INSERT INTO workspaces(id,name) VALUES ('other','虚构乙')")
         db.execute("INSERT INTO accounts(id,workspace_id,name) VALUES ('secret','other','虚构乙账户')")
         pack["objects"][1]["fields"]["via_account_id"] = "secret"
     else:
@@ -184,7 +184,7 @@ def test_ignore_degraded_and_wrong_session(db):
 
 
 def issues_fixture(db):
-    db.execute("INSERT INTO workspaces VALUES ('ws','合成机构')")
+    db.execute("INSERT INTO workspaces(id,name) VALUES ('ws','合成机构')")
     db.execute("INSERT INTO entities(id,workspace_id,name) VALUES ('org','ws','虚构甲')")
     db.execute("INSERT INTO assessments(id,workspace_id,assessment_date) VALUES ('v1','ws','2025-10-15')")
     db.executemany("""
@@ -246,7 +246,7 @@ def test_statutory_waivers_insert_update_and_reverse(db, waiver):
 
 
 def impact_fixture(db):
-    db.execute("INSERT INTO workspaces VALUES ('ws','合成机构')")
+    db.execute("INSERT INTO workspaces(id,name) VALUES ('ws','合成机构')")
     db.executemany("INSERT INTO entities(id,workspace_id,name) VALUES (?,'ws',?)",
                    [(v, "虚构" + v) for v in ("甲行", "乙行", "共同代理行", "独立代理行")])
     db.executemany("""INSERT INTO accounts(id,workspace_id,name,issuer_entity_id,upstream_correspondent_entity_id)

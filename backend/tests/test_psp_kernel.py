@@ -29,7 +29,7 @@ LEGACY_COLUMNS = ("id,workspace_id,assessment_id,entity_id,issue_category,statut
 
 
 def seed(db):
-    db.execute("INSERT INTO workspaces VALUES ('w','合成集团')")
+    db.execute("INSERT INTO workspaces(id,name) VALUES ('w','合成集团')")
     db.execute("INSERT INTO entities (id,workspace_id,name) VALUES ('e','w','合成法人')")
     db.execute("INSERT INTO assessments (id,workspace_id,assessment_date) VALUES ('a','w','2026-11-30')")
 

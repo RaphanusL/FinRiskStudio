@@ -221,7 +221,7 @@ def test_registry_sampling_assessment_revision_remediation_and_backup(studio, tm
 
 
 def minimal_draft(db, advice="请保留发票"):
-    db.execute("INSERT INTO workspaces VALUES ('w','合成集团')")
+    db.execute("INSERT INTO workspaces(id,name) VALUES ('w','合成集团')")
     snap = dict(
         client_advisories=[
             dict(
@@ -406,7 +406,7 @@ def test_reclassification_between_review_and_compare_blocks_transport(tmp_path):
     with TestClient(app, base_url="http://127.0.0.1") as client:
         db = app.state.db
         with atomic(db):
-            db.execute("INSERT INTO workspaces VALUES ('w','合成')")
+            db.execute("INSERT INTO workspaces(id,name) VALUES ('w','合成')")
             db.execute("INSERT INTO sessions(id,workspace_id) VALUES ('s','w')")
             db.execute(
                 "INSERT INTO evidences(id,workspace_id,description,provenance) VALUES ('ev','w','模拟','synthetic')"

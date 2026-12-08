@@ -21,10 +21,12 @@ export type RuntimeIdentity = {
   app: string
   version: string
   instance: "test" | "production"
-  data_dir: string
-  db_path: string
+  isolated_data_dir: boolean
+  data_dir_name: string
+  db_name: string
   knowledge_packs: string[]
 }
+export type Workspace = { id: string; name: string; is_default?: number }
 export type Status = {
   configured: boolean
   mode: string

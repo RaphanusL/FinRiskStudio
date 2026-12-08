@@ -51,6 +51,10 @@ class Bind(Closed):
     workspace_id: Text
 
 
+class DefaultWorkspace(Closed):
+    is_default: bool
+
+
 class Evidence(Closed):
     description: Text
     sensitivity: Literal["public", "internal", "confidential", "restricted_str"] = "internal"
@@ -99,7 +103,7 @@ def register_governance(db):
     async def create(form: Name):
         wid = uuid4().hex
         with atomic(db()):
-            db().execute("INSERT INTO workspaces VALUES (?,?)", (wid, form.name.strip()))
+            db().execute("INSERT INTO workspaces(id,name) VALUES (?,?)", (wid, form.name.strip()))
         return {"id": wid}
 
     @api.patch("/workspaces/{wid}")
@@ -108,6 +112,17 @@ def register_governance(db):
             if not db().execute("UPDATE workspaces SET name=? WHERE id=?", (form.name.strip(), wid)).rowcount:
                 raise HTTPException(404, "工作区不存在")
         return {"id": wid}
+
+    @api.post("/workspaces/{wid}/default")
+    async def set_default(wid: str, form: DefaultWorkspace):
+        with atomic(db()):
+            one(db(), "SELECT id FROM workspaces WHERE id=?", (wid,))
+            if form.is_default:
+                db().execute("UPDATE workspaces SET is_default=0 WHERE is_default=1 AND id<>?", (wid,))
+                db().execute("UPDATE workspaces SET is_default=1 WHERE id=?", (wid,))
+            else:
+                db().execute("UPDATE workspaces SET is_default=0 WHERE id=?", (wid,))
+        return {"id": wid, "is_default": 1 if form.is_default else 0}
 
     @api.post("/sessions/{sid}/bind")
     async def bind(sid: str, form: Bind):
