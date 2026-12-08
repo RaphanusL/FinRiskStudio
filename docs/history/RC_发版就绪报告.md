@@ -113,3 +113,38 @@ R1 三项质量小修已独立提交为 `15d12c7`（`fix(studio): align routine_
 | 仓库隔离与边界检查 | `python scripts/check_isolation.py` | **PASS**（`repository: D:\AI\FinRiskStudio\wt-rc \| private data: D:\AI\FinRiskStudio\data`） |
 | 前端类型检查与生产构建 | `npm.cmd --prefix frontend run build` | **PASS**（`finrisk-studio-prototype@0.3.0`，1,894 modules transformed，2.20s） |
 | 冻结提交号（`release/rc1`） | `git -C D:\AI\FinRiskStudio\wt-rc rev-parse HEAD` | 本报告随冻结提交一同落盘，冻结提交号见 R4 交回说明及 R3 `运行报告.md`（此提交后不再修改任何代码） |
+
+---
+
+## 七、RC2 产品体验补齐与上库收口验证
+
+- **基线与内核零触碰核验**：基于 `release/rc1@beeb1bd`，本轮未修改 `STUDIO_CONTRACT`、快答/卡片/`settlement_locus` 提示词、红线检测规则、`knowledge_packs/` 下任何知识包及 `card-applicability.yaml`。
+- **隔离边界核验**：所有改动均在 `wt-rc`（`release/rc1`）内完成；主工作区 `repo` 分支未切换，`main` 及其他分支未改动；未创建远端、未推送、未合并、未打 tag；未读写正式 `data/finrisk.db` 或任何评分/评测运行目录。
+
+### 1. 产品高频体验补齐（3 项）
+1. **快答安全 Markdown 渲染 + 一键复制**：新增零原始 HTML 透传的纯 React 渲染组件 `frontend/src/SafeMarkdown.tsx`，支持 `#`–`####` 标题、加粗/斜体、有序/无序列表、引用块、行内/围栏代码块与 GFM 表格（实底细边框、独立横向滚动容器不触发整页溢出），流式半截语法平稳渲染；每轮非空回复提供“复制答复”，右侧“对客方案提示（商户自担）”提供仅复制商户自担条目的“复制对客提示”（严禁混入 `assessment_issues`、`review_notes` 或内部私有口径）。
+2. **左栏历史会话管理（检索、工作区筛选、重命名、审计安全删除）**：后端新增 `PATCH /api/sessions/{sid}`（非空去首尾空白、上限 80 字）与 `DELETE /api/sessions/{sid}`（已关联 `assessments` 或已确认 `fact_proposals` 返回 HTTP 409 拒绝删除以保留审计链；普通未转入会话在同一事务内按 `chat_risk_decisions → chat_turns → fact_proposals → messages → sessions` 外键顺序清理）；前端左栏新增标题检索框、“仅看当前档案”切换、所属档案标注、轻量重命名与二次确认删除，409 原因在右上浮层展示。
+3. **“我方默认持牌底牌”工作区预设与平滑切换**：新增增量迁移 `backend/migrations/0008_default_workspace.sql`（`workspaces.is_default` 列与 `idx_workspaces_single_default` 部分唯一索引），新增 `POST /api/workspaces/{wid}/default`（事务内自动取消旧默认），`GET /api/workspaces` 返回 `is_default`；前端下拉框标注 `（默认）`，无历史会话首次打开或点击“新建快问”时自动挂载默认工作区，且在“工作台”页切换机构档案下拉框时保持停留工作台页不再强行跳转至“档案”页。
+
+### 2. GitHub 推库前脱敏、目录整洁与门面收口（4 项）
+1. **历史文档与证据归档**：根目录 11 份研发过程文档迁入 `docs/history/`，`evidence/` 与 `release-evidence/` 迁入 `docs/evidence/` 与 `docs/release-evidence/`；仅对 `docs/history/FinRisk_Studio_总体规划与实施蓝图.md` 中 2 处本机个人路径脱敏替换为 `<USER_HOME>\`，同步更新 `scripts/check_isolation.py` 的 `PLANS` 相对路径与该文件新 SHA-256（未放宽任何 `FORBIDDEN` 扫描逻辑），并同步更新 `scripts/measure_retrieval.py`、`scripts/measure_holdout.py`、`scripts/measure_psp_retrieval.py` 及相关测试/脚本路径。
+2. **代码与接口去本机路径 + 旧脚本修复**：`scripts/build_knowledge_pack.py` 改为优先读取 `FINRISK_SKILL_SOURCE` 环境变量，默认取 `ROOT.parent / "crossborder-pay-legal-skills"`；`GET /api/runtime-identity` 移除宿主绝对路径字段，改为返回 `isolated_data_dir`、`data_dir_name` 与 `db_name`；修复 `frontend/scripts/audit-endpoint.mjs` 对齐 0.3.0 顶栏模型状态徽标逻辑并实跑通过；补充内联 SVG 站点图标消除 `/favicon.ico` 404 控制台噪音。
+3. **根目录门面与发版文档**：新增中文 `README.md`；更新 `CHANGELOG.md` 与 `发版说明.md`（含 RC2 体验项及新能源/锂电储能输欧与卡组织拒付监控细则已知限制，保持 7 条 `needs_owner_confirmation: true` 清单不变）。
+
+### 3. RC2 自动化与 100% / 80% 真实浏览器验收汇总
+
+| 检查项 | 命令 / 载体 | 结果 |
+|---|---|---|
+| 全量自动化测试 | `pytest backend/tests --basetemp=D:\AI\FinRiskStudio\data\rc-tmp\pt-rc2\bt -q` | **PASS：316 passed, 0 failed**（含新增 `backend/tests/test_rc2_product_polish.py` 6 项测试，无删减或放宽既有断言） |
+| 仓库隔离与边界检查 | `python scripts/check_isolation.py` | **PASS** |
+| 检索基线脚本路径校验 | `python scripts/measure_retrieval.py` | **PASS**（正常运行，无路径缺失） |
+| 前端类型检查与构建 | `npm.cmd --prefix frontend run build` | **PASS**（`0.3.0`，1,895 modules transformed） |
+| 顶栏模型状态徽标审计 | `node frontend/scripts/audit-endpoint.mjs` | **PASS**（Edge 100% / 80% 缩放，本机/外部状态切换与色值全绿） |
+| 本机个人路径全库扫描 | `git -C wt-rc grep -i "<USER_NAME>"`（检查历史个人目录名残留） | **PASS：0 命中** |
+| 100% / 80% 真实浏览器验收 | 隔离临时数据目录 + 临时端口 + Edge `zoom-extension`（日志 `docs/release-evidence/rc2-browser-check.json`） | **PASS**：`1440×900`（`dpr=1`）与 `1800×1125`（`dpr=0.8`）均满足 `scrollWidth === innerWidth`、零页面与意外控制台报错；Markdown 渲染与 `<img onerror>`/`<script>` 纯文本转义零执行、答复与对客提示剪贴板隔离、默认底牌自动挂载与工作台平滑切换、会话检索/筛选/重命名/删除与已转草稿 409 拦截浮层全部通过并经截图视觉核验 |
+
+- **RC2 留存截图证据（`docs/release-evidence/`）**：
+  - `rc2-markdown-copy-100.png`、`rc2-markdown-copy-80.png`（安全 Markdown 渲染、GFM 表格、XSS 纯文本转义及复制反馈）
+  - `rc2-session-409-100.png`、`rc2-session-409-80.png`（默认底牌标注、左栏会话管理控件及已转草稿会话 409 右上浮层）
+  - `rc2-browser-check.json`（完整自动化断言与缩放指标记录）
+

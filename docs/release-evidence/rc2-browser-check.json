@@ -1,0 +1,65 @@
+{
+  "version": "0.3.0",
+  "runtimeIdentity": {
+    "app": "FinRisk Studio",
+    "version": "0.3.0",
+    "instance": "test",
+    "isolated_data_dir": true,
+    "data_dir_name": "data",
+    "db_name": "finrisk.db",
+    "knowledge_packs": [
+      "cn-hk-v0.1.0.json",
+      "psp-intl-v0.2.1.json",
+      "category-risks-v0.1.1.json"
+    ]
+  },
+  "checks": [
+    "运行身份接口 v0.3.0 核验通过，不暴露宿主磁盘绝对路径",
+    "默认底牌工作区标注（默认）、工作台平滑切换不跳页、首次打开与新建快问自动挂载生效",
+    "安全 Markdown 标题/加粗/斜体/列表/引用/代码/GFM表格正常渲染，注入标签纯文本安全转义零执行",
+    "复制答复与复制对客提示反馈及剪贴板内容符合严格隔离要求",
+    "左栏会话搜索、仅看当前档案筛选、重命名交互正常",
+    "普通会话二次确认删除成功，删除当前激活会话后自动回空白新建快问态并挂载默认底牌",
+    "已转草稿会话删除触发 HTTP 409 并在右上浮层清晰提示，原会话完好保留"
+  ],
+  "zoomMetrics": {
+    "markdown_100": {
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "scrollHeight": 900,
+      "innerHeight": 900,
+      "dpr": 1
+    },
+    "markdown_80": {
+      "scrollWidth": 1800,
+      "innerWidth": 1800,
+      "scrollHeight": 1125,
+      "innerHeight": 1125,
+      "dpr": 0.800000011920929
+    },
+    "session_409_100": {
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "scrollHeight": 900,
+      "innerHeight": 900,
+      "dpr": 1
+    },
+    "session_409_80": {
+      "scrollWidth": 1800,
+      "innerWidth": 1800,
+      "scrollHeight": 1125,
+      "innerHeight": 1125,
+      "dpr": 0.800000011920929
+    }
+  },
+  "screenshots": [
+    "docs/release-evidence/rc2-markdown-copy-100.png",
+    "docs/release-evidence/rc2-markdown-copy-80.png",
+    "docs/release-evidence/rc2-session-409-100.png",
+    "docs/release-evidence/rc2-session-409-80.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "expected409NetworkLogs": 1,
+  "dialogs": []
+}
