@@ -16,6 +16,7 @@ export type Field = {
 }
 export type Editor = {
   title: string
+  description?: string
   fields: Field[]
   save: (values: Row) => Promise<void>
   submit?: string
@@ -64,6 +65,9 @@ export function EditDialog({
           }
         }}
       >
+        {editor.description && (
+          <p className="gov-dialog-desc">{editor.description}</p>
+        )}
         {editor.fields.map((f) => {
           const props = {
             "aria-label": f.label,
@@ -123,9 +127,19 @@ export function EditDialog({
             {error}
           </p>
         )}
-        <Button disabled={busy}>
-          {busy ? "处理中…" : editor.submit || "保存"}
-        </Button>
+        <div className="form-actions">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={close}
+          >
+            取消
+          </Button>
+          <Button disabled={busy}>
+            {busy ? "处理中…" : editor.submit || "保存"}
+          </Button>
+        </div>
       </form>
     </Modal>
   )
@@ -150,7 +164,7 @@ const labels: Record<string, string> = {
   setoff_waived_status: "抵销权豁免状态",
   owner_entity_id: "负责主体",
   description: "证据说明",
-  sensitivity: "敏感级别",
+  sensitivity: "密级",
   provenance: "材料来源",
   implementation_status: "实施状态",
   entity_ids: "关联主体",
@@ -173,6 +187,9 @@ const labels: Record<string, string> = {
   field_name: "字段",
   value_json: "值",
   flow_kind: "路径类型",
+  from_entity_id: "起点主体",
+  via_account_id: "经由账户",
+  to_entity_id: "终点主体",
 }
 const fieldsByTable: Record<string, string[]> = {
   entities: ["name", "entity_kind", "jurisdiction"],
@@ -234,7 +251,7 @@ const visible: Record<string, string[]> = {
   control_impacts: ["control_id", "corridor_id", "conclusion"],
   upstream_gaps: ["corridor_id", "reason"],
   facts: ["field_name", "value_json"],
-  flows: ["flow_kind", "corridor_id"],
+  flows: ["flow_kind", "from_entity_id", "via_account_id", "to_entity_id", "corridor_id"],
 }
 const enums: Record<string, Option[]> = {
   sensitivity: choices("public", "internal", "confidential", "restricted_str"),
@@ -397,19 +414,28 @@ export function Register({
     })
   }
   const names = Object.fromEntries(
-    ["entities", "corridors", "controls", "evidences"].flatMap((t) =>
-      items(records[t]),
+    ["entities", "accounts", "corridors", "controls", "evidences"].flatMap(
+      (t) => items(records[t]),
     ),
   )
   const cols = visible[table]
+  const totalCols = cols.length + (fieldsByTable[table] ? 1 : 0)
   return (
     <section className="registry">
       <div className="gov-tabs">
-        {Object.keys(visible).map((t) => (
-          <button key={t} aria-pressed={t === table} onClick={() => select(t)}>
-            {words[t]}
-          </button>
-        ))}
+        {Object.keys(visible).map((t) => {
+          const count = records[t]?.length || 0
+          return (
+            <button
+              key={t}
+              aria-pressed={t === table}
+              onClick={() => select(t)}
+            >
+              <span>{words[t]}</span>
+              {count > 0 && <span className="tab-count">{count}</span>}
+            </button>
+          )
+        })}
       </div>
       <div className="gov-heading">
         <h2>{words[table]}</h2>
@@ -428,6 +454,13 @@ export function Register({
             </tr>
           </thead>
           <tbody>
+            {!records[table]?.length && (
+              <tr>
+                <td colSpan={totalCols} className="table-empty-cell">
+                  暂无{words[table]}记录
+                </td>
+              </tr>
+            )}
             {(records[table] || []).map((r, i) => (
               <tr key={r.id || i}>
                 {cols.map((k) => (
@@ -473,9 +506,6 @@ export function Register({
           </tbody>
         </table>
       </div>
-      {!records[table]?.length && (
-        <p className="empty">暂无{words[table]}记录</p>
-      )}
       {editor && <EditDialog editor={editor} close={() => edit(null)} />}
     </section>
   )

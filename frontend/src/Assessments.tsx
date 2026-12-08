@@ -112,8 +112,12 @@ export function Assessments({
     }
   }, [id, version])
   const path = "assessments/" + id
-  function confirm(title: string, action: () => Promise<void>) {
-    edit({ title, fields: [], submit: title, save: action })
+  function confirm(
+    title: string,
+    action: () => Promise<void>,
+    description?: string,
+  ) {
+    edit({ title, description, fields: [], submit: title, save: action })
   }
   function documents(mode: "draft" | "merchant_brief" | "internal_memo") {
     const draft = mode === "draft",
@@ -266,35 +270,49 @@ export function Assessments({
   return (
     <>
       <div className="gov-heading">
-        <h2>工作区评估</h2>
+        <h2>评估记录</h2>
         <Button
           variant="outline"
           onClick={() =>
-            confirm("校验并热备份", async () => {
-              const r = await api<{ filename: string }>("backups", "POST")
-              report("备份已校验 · " + r.filename)
-            })
+            confirm(
+              "校验并热备份",
+              async () => {
+                const r = await api<{ filename: string }>("backups", "POST")
+                report("备份已校验 · " + r.filename)
+              },
+              "立即对当前本地数据库执行完整性校验并生成热备份文件，不会中断当前业务或改动已有数据。",
+            )
           }
         >
           数据库热备份
         </Button>
       </div>
-      {notice && <p role="status">{notice}</p>}
-      <label className="gov-select">
-        <select
-          aria-label="工作区评估"
-          value={id}
-          onChange={(e) => select(e.target.value)}
-        >
-          {!list.length && <option>暂无评估</option>}
-          {list.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.assessment_date} · {r.prev_assessment_id ? "修订版" : "初版"} ·{" "}
-              {r.title || r.id.slice(0, 8)} · {words[r.status]}
-            </option>
-          ))}
-        </select>
-      </label>
+      {notice && (
+        <p role="status" className="gov-notice">
+          {notice}
+        </p>
+      )}
+      {!list.length ? (
+        <p className="empty gov-empty-box">
+          当前机构档案暂无评估记录，可在工作台完成研判后点击“转入研判草稿”生成。
+        </p>
+      ) : (
+        <label className="gov-select">
+          <span className="gov-select-label">评估版本</span>
+          <select
+            aria-label="评估记录"
+            value={id}
+            onChange={(e) => select(e.target.value)}
+          >
+            {list.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.assessment_date} · {r.prev_assessment_id ? "修订版" : "初版"} ·{" "}
+                {r.title || r.id.slice(0, 8)} · {words[r.status]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {record && (
         <>
           <div className="gov-heading">
@@ -313,10 +331,14 @@ export function Assessments({
                   </Button>
                   <Button
                     onClick={() =>
-                      confirm("确认定稿并锁定", async () => {
-                        await api(path + "/finalize", "POST")
-                        refresh()
-                      })
+                      confirm(
+                        "确认定稿并锁定",
+                        async () => {
+                          await api(path + "/finalize", "POST")
+                          refresh()
+                        },
+                        "定稿后将锁定当前评估结论并生成防篡改快照；后续如需调整须派生修订版。",
+                      )
                     }
                   >
                     定稿
@@ -326,14 +348,18 @@ export function Assessments({
                 <>
                   <Button
                     onClick={() =>
-                      confirm("派生修订版", async () => {
-                        const r = await api<{ id: string }>(
-                          path + "/revise",
-                          "POST",
-                        )
-                        select(r.id)
-                        refresh()
-                      })
+                      confirm(
+                        "派生修订版",
+                        async () => {
+                          const r = await api<{ id: string }>(
+                            path + "/revise",
+                            "POST",
+                          )
+                          select(r.id)
+                          refresh()
+                        },
+                        "基于当前已定稿版本创建新的草稿修订版，原定稿快照将完整保留并支持版本对比。",
+                      )
                     }
                   >
                     派生修订版
@@ -389,7 +415,9 @@ export function Assessments({
                       </small>
                     </td>
                     <td>
-                      {words[i.gate_effect]}
+                      <span className={"gate-badge " + i.gate_effect}>
+                        {words[i.gate_effect]}
+                      </span>
                       {record.decisions
                         .filter((d) => d.issue_id === i.id)
                         .map((d) => (
@@ -398,10 +426,14 @@ export function Assessments({
                             {draft && (
                               <button
                                 onClick={() =>
-                                  confirm("撤回草稿决策", async () => {
-                                    await api("decisions/" + d.id, "DELETE")
-                                    refresh()
-                                  })
+                                  confirm(
+                                    "撤回草稿决策",
+                                    async () => {
+                                      await api("decisions/" + d.id, "DELETE")
+                                      refresh()
+                                    },
+                                    "将移除该条草稿阶段决策，撤回后可重新录入。",
+                                  )
                                 }
                               >
                                 撤回
@@ -413,7 +445,7 @@ export function Assessments({
                         record.candidate_decisions[i.id] &&
                         !record.decisions.some((d) => d.issue_id === i.id) && (
                           <small>
-                            聊天候选 · {record.candidate_decisions[i.id]}
+                            快问预填 · {record.candidate_decisions[i.id]}
                           </small>
                         )}
                     </td>

@@ -146,4 +146,21 @@ export const words: Record<string, string> = {
   corridors: "走廊",
   controls: "控制",
   evidences: "证据",
+  fund_flow: "资金流",
+  goods_flow: "货物流",
+  contract_relation: "合同关系",
+  payment_instruction: "支付指令",
+  data_transfer: "数据跨境",
+  control_authority: "控制与授权",
+  dependency_rail: "依赖通道",
+}
+
+export const jurisdictions: Record<string, string> = {
+  INTL: "国际标准",
+  CN: "中国大陆",
+  HK: "中国香港",
+  SG: "新加坡",
+  US: "美国",
+  EU: "欧盟",
+  UK: "英国",
 }

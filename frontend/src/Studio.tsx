@@ -8,9 +8,11 @@ import {
   Check,
   Pencil,
   Trash2,
+  SlidersHorizontal,
 } from "lucide-react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
+import { CustomSelect } from "./components/ui/select"
 import { EditDialog, items, type Editor } from "./Governance"
 import { Assessments } from "./Assessments"
 import { Archive, Library } from "./WorkspaceData"
@@ -63,6 +65,30 @@ async function writeClipboard(text: string): Promise<void> {
 
 function defaultWorkspaceId(list: Workspace[]): string {
   return list.find((w) => Number(w.is_default) === 1)?.id || ""
+}
+
+function makeSessionTitle(raw: string): string {
+  const text = raw.replace(/\s+/g, " ").trim()
+  if (text.length <= 28) return text
+  const slice = text.slice(0, 28)
+  const punct = slice.search(/[，。？！；、,.?!;](?=[^，。？！；、,.?!;]*$)/)
+  if (punct >= 14) return slice.slice(0, punct) + "…"
+  return slice + "…"
+}
+
+function formatProposalObject(fields: Row): string {
+  const label =
+    fields.name ||
+    fields.license_kind ||
+    fields.field_name ||
+    fields.description ||
+    (fields.flow_kind ? words[fields.flow_kind] || fields.flow_kind : "")
+  if (fields.value === undefined) return label
+  const val =
+    typeof fields.value === "string"
+      ? fields.value
+      : JSON.stringify(fields.value)
+  return label ? `${label}：${val}` : val
 }
 
 export function App() {
@@ -246,7 +272,7 @@ export function App() {
       let sid = active.current
       if (!sid) {
         const s = await api<Session>("sessions", "POST", {
-          title: text.slice(0, 32),
+          title: makeSessionTitle(text),
           workspace_id: wid || null,
         })
         if (!current()) return
@@ -350,33 +376,41 @@ export function App() {
       (d) => d.turn_id === chosen!.id && d.issue_index === n,
     )
     return (
-      <article key={n}>
-        <div className="badges">
-          {[i.gate_effect, i.risk_domain, i.liability_bearer, i.owner_role].map((v) => (
-            <span className={v} key={v}>{words[v]}</span>
-          ))}
+      <article key={n} className="issue-card">
+        <div className="issue-head">
+          <span className={"gate-badge " + i.gate_effect}>
+            {words[i.gate_effect] || i.gate_effect}
+          </span>
+          <span className="issue-domain">
+            {words[i.risk_domain] || i.risk_domain}
+          </span>
         </div>
-        <p>{i.summary}</p>
+        <p className="issue-summary">{i.summary}</p>
+        <div className="issue-meta">
+          <span>{words[i.liability_bearer] || i.liability_bearer}</span>
+          <span>·</span>
+          <span>{words[i.owner_role] || i.owner_role}</span>
+        </div>
         {d ? (
-          <small>已记录 · {d.rationale}</small>
-        ) : i.gate_effect === "routine_check" ? (
-          <small className="routine-note">常规办理核对（非阻塞）</small>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={i.gate_effect !== "commercial_mitigation"}
-            onClick={() => {
-              reasonText("")
-              chooseDecision({ id: chosen!.id, i: n })
-            }}
-          >
-            {i.gate_effect === "hard_block"
-              ? "禁止内部豁免"
-              : i.gate_effect === "verify_before_launch"
-                ? "须补证"
-                : "记录商业风险决定"}
-          </Button>
+          <small className="issue-recorded">已记录 · {d.rationale}</small>
+        ) : i.gate_effect === "routine_check" ? null : (
+          <div className="issue-action">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={i.gate_effect !== "commercial_mitigation"}
+              onClick={() => {
+                reasonText("")
+                chooseDecision({ id: chosen!.id, i: n })
+              }}
+            >
+              {i.gate_effect === "hard_block"
+                ? "禁止内部豁免"
+                : i.gate_effect === "verify_before_launch"
+                  ? "须补证"
+                  : "记录商业风险决定"}
+            </Button>
+          </div>
         )}
       </article>
     )
@@ -458,13 +492,17 @@ export function App() {
             "endpoint studio-endpoint" +
             (status?.mode === "external" ? " endpoint-external" : "")
           }
+          title="点击配置或切换问答模型"
           onClick={() => open(true)}
         >
           <i />
-          {status?.configured
-            ? (status.mode === "ollama" ? "本机 · " : "外部 API · ") +
-              status.model
-            : "配置模型"}
+          <span>
+            {status?.configured
+              ? (status.mode === "ollama" ? "本机 · " : "外部 API · ") +
+                status.model
+              : "配置模型"}
+          </span>
+          <SlidersHorizontal size={12} className="endpoint-gear" />
         </button>
       </header>
       <div className="body">
@@ -473,13 +511,12 @@ export function App() {
             <SquarePen size={16} />
             新建快问
           </button>
-          <label className="nav-label">
-            机构档案
-            <select
-              aria-label="选择机构档案"
+          <div className="sidebar-section">
+            <div className="nav-label">机构档案</div>
+            <CustomSelect
+              ariaLabel="选择机构档案"
               value={wid}
-              onChange={(e) => {
-                const nextWid = e.target.value
+              onValueChange={(nextWid) => {
                 if (page === "工作台") {
                   if (active.current || turns.length > 0) switchTo("")
                   workspace(nextWid)
@@ -487,93 +524,97 @@ export function App() {
                   workspace(nextWid)
                 }
               }}
-            >
-              <option value="">未挂载档案</option>
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {Number(s.is_default) === 1 ? "（默认）" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="space-actions">
-            <button
-              onClick={() =>
-                edit({
-                  title: "新建工作区",
-                  fields: [
-                    { key: "name", label: "工作区名称", required: true },
-                  ],
-                  save: async (v) => {
-                    const r = await api<{ id: string }>("workspaces", "POST", v)
-                    await lists()
-                    if (!active.current || data?.session.workspace_id) {
-                      switchTo("")
-                      workspace(r.id)
-                      view("档案")
-                    }
-                  },
-                })
-              }
-            >
-              新建工作区
-            </button>
-            {wid && (
+              options={[
+                { value: "", label: "未挂载档案" },
+                ...spaces.map((s) => ({
+                  value: s.id,
+                  label: s.name,
+                  badge: Number(s.is_default) === 1 ? "默认" : undefined,
+                })),
+              ]}
+            />
+            <div className="space-actions">
               <button
+                type="button"
                 onClick={() =>
                   edit({
-                    title: "重命名工作区",
+                    title: "新建机构档案",
                     fields: [
-                      {
-                        key: "name",
-                        label: "工作区名称",
-                        value: spaces.find((s) => s.id === wid)?.name,
-                        required: true,
-                      },
+                      { key: "name", label: "档案名称", required: true },
                     ],
                     save: async (v) => {
-                      await api("workspaces/" + wid, "PATCH", v)
+                      const r = await api<{ id: string }>("workspaces", "POST", v)
                       await lists()
+                      if (!active.current || data?.session.workspace_id) {
+                        switchTo("")
+                        workspace(r.id)
+                        view("档案")
+                      }
                     },
                   })
                 }
               >
-                重命名
+                新建
               </button>
-            )}
-            {wid && (
-              <button type="button" onClick={() => void toggleDefaultWorkspace()}>
-                {isCurrentDefault ? "取消默认" : "设为默认底牌"}
-              </button>
-            )}
-            {data && !data.session.workspace_id && (
-              <button
-                onClick={() =>
-                  edit({
-                    title: "绑定当前会话",
-                    fields: [
-                      {
-                        key: "workspace_id",
-                        label: "工作区",
-                        options: spaces.map((s) => [s.id, s.name]),
-                        required: true,
+              {wid && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    edit({
+                      title: "重命名机构档案",
+                      fields: [
+                        {
+                          key: "name",
+                          label: "档案名称",
+                          value: spaces.find((s) => s.id === wid)?.name,
+                          required: true,
+                        },
+                      ],
+                      save: async (v) => {
+                        await api("workspaces/" + wid, "PATCH", v)
+                        await lists()
                       },
-                    ],
-                    save: async (v) => {
-                      await api(
-                        "sessions/" + data.session.id + "/bind",
-                        "POST",
-                        v,
-                      )
-                      await refresh(data.session.id)
-                    },
-                  })
-                }
-              >
-                绑定当前会话
-              </button>
-            )}
+                    })
+                  }
+                >
+                  重命名
+                </button>
+              )}
+              {wid && (
+                <button type="button" onClick={() => void toggleDefaultWorkspace()}>
+                  {isCurrentDefault ? "取消默认" : "设为默认"}
+                </button>
+              )}
+              {data && !data.session.workspace_id && (
+                <button
+                  type="button"
+                  className="space-bind-btn"
+                  onClick={() =>
+                    edit({
+                      title: "绑定当前会话",
+                      fields: [
+                        {
+                          key: "workspace_id",
+                          label: "机构档案",
+                          options: spaces.map((s) => [s.id, s.name]),
+                          required: true,
+                        },
+                      ],
+                      save: async (v) => {
+                        await api(
+                          "sessions/" + data.session.id + "/bind",
+                          "POST",
+                          v,
+                        )
+                        await refresh(data.session.id)
+                      },
+                    })
+                  }
+                >
+                  绑定当前会话
+                </button>
+              )}
+            </div>
           </div>
           <div className="nav-label">历史会话</div>
           <div className="session-controls">
@@ -756,67 +797,92 @@ export function App() {
               >
                 <textarea
                   aria-label="输入问题"
-                  placeholder="描述资金路径，或补充一条事实…"
+                  placeholder="描述资金路径，或补充一条事实…（Ctrl+Enter 发送）"
                   value={question}
                   onChange={(e) => input(e.target.value)}
-                />
-                <div>
-                  <label>
-                    <input
-                      type="date"
-                      aria-label="业务发生日"
-                      value={date}
-                      onChange={(e) => day(e.target.value)}
-                    />
-                  </label>
-                  {status?.mode === "external" && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={disclose !== ""}
-                        onChange={(e) => void confirmDisclosure(e.target.checked)}
-                      />{" "}
-                      {wid
-                        ? "本会话后续材料及所选档案已脱敏，可发往当前模型"
-                        : "本会话后续材料已脱敏，可发往当前模型"}
-                    </label>
-                  )}
-                  {busy && (
-                    <button type="button" onClick={stop}>
-                      停止
-                    </button>
-                  )}
-                  <Button
-                    aria-label="发送问题"
-                    disabled={
-                      !question.trim() ||
-                      (status?.mode === "external" && !disclose)
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                      e.preventDefault()
+                      void send()
                     }
-                  >
-                    <ArrowUp size={16} />
-                  </Button>
+                  }}
+                />
+                <div className="composer-bar">
+                  <div className="composer-meta">
+                    <label className="composer-date">
+                      <span className="composer-field-label">业务发生日</span>
+                      <input
+                        type="date"
+                        aria-label="业务发生日"
+                        value={date}
+                        onChange={(e) => day(e.target.value)}
+                      />
+                    </label>
+                    {status?.mode === "external" && (
+                      <label className="composer-consent">
+                        <input
+                          type="checkbox"
+                          checked={disclose !== ""}
+                          onChange={(e) =>
+                            void confirmDisclosure(e.target.checked)
+                          }
+                        />
+                        <span>
+                          {wid
+                            ? "本会话及所选档案已脱敏，可发往外部模型"
+                            : "本会话后续材料已脱敏，可发往外部模型"}
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                  <div className="composer-actions">
+                    {busy && (
+                      <Button type="button" size="sm" variant="outline" onClick={stop}>
+                        停止
+                      </Button>
+                    )}
+                    <Button
+                      aria-label="发送问题"
+                      title={
+                        status?.mode === "external" && !disclose
+                          ? "请先勾选脱敏确认后再发送"
+                          : "发送问题（Ctrl+Enter）"
+                      }
+                      disabled={
+                        !question.trim() ||
+                        (status?.mode === "external" && !disclose)
+                      }
+                    >
+                      <ArrowUp size={16} />
+                    </Button>
+                  </div>
                 </div>
               </form>
             </section>
             <aside className="rail studio-rail">
-              <h2>评审栏</h2>
-              {turns.length > 1 && (
-                <select
-                  aria-label="评审轮次"
-                  value={chosen?.id}
-                  onChange={(e) => selectTurn(e.target.value)}
-                >
-                  {turns.map((t, i) => (
-                    <option key={t.id} value={t.id}>
-                      第 {i + 1} 轮 · {t.question.slice(0, 14)}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <div className="rail-header">
+                <h2>评审栏</h2>
+                {turns.length > 1 && (
+                  <CustomSelect
+                    ariaLabel="评审轮次"
+                    value={chosen?.id || ""}
+                    onValueChange={(nextId) => selectTurn(nextId)}
+                    options={turns.map((t, i) => ({
+                      value: t.id,
+                      label: `第 ${i + 1} 轮 · ${t.question.slice(0, 14)}${t.question.length > 14 ? "…" : ""}`,
+                    }))}
+                  />
+                )}
+              </div>
               <section>
-                <h3>我方风险与责任议题</h3>
+                <div className="rail-sec-head">
+                  <h3>我方风险与责任议题</h3>
+                  {!!cards?.assessment_issues.length && (
+                    <span className="count">{cards.assessment_issues.length}</span>
+                  )}
+                </div>
                 {!cards?.assessment_issues.length && (
-                  <p className="subtle">
+                  <p className="subtle rail-empty">
                     {chosen?.state === "reviewing"
                       ? "正在核验法域、方向与门控…"
                       : "暂无议题"}
@@ -824,53 +890,54 @@ export function App() {
                 )}
                 {cards?.assessment_issues.slice(0, 3).map((i, n) => renderIssue(i, n))}
                 {(cards?.assessment_issues.length || 0) > 3 && (
-                  <details>
+                  <details className="rail-minor">
                     <summary>其余 {(cards?.assessment_issues.length || 0) - 3} 项次要议题</summary>
                     {cards?.assessment_issues.slice(3).map((i, offset) => renderIssue(i, offset + 3))}
                   </details>
                 )}
+                {chosen?.state === "complete" && cards && (
+                  <Button
+                    variant="outline"
+                    className="promote-btn"
+                    onClick={() => {
+                      if (!data?.session.workspace_id) {
+                        fail("请先在左栏绑定当前会话至机构档案")
+                        return
+                      }
+                      const entities = items(records.entities)
+                      if (cards.assessment_issues.length && !entities.length) {
+                        fail("请先在档案页新增风险承受主体")
+                        return
+                      }
+                      edit({
+                        title: "转入研判草稿",
+                        fields: cards.assessment_issues.map((i, n) => ({
+                          key: String(n),
+                          label: i.summary + " · 承受主体",
+                          required: true,
+                          options: entities,
+                          value: entities.length === 1 ? entities[0][0] : "",
+                        })),
+                        save: async (v) => {
+                          const r = await api<{ id: string }>(
+                            "turns/" + chosen.id + "/promote",
+                            "POST",
+                            {
+                              entity_ids: cards.assessment_issues.map(
+                                (_, n) => v[String(n)],
+                              ),
+                            },
+                          )
+                          assessment(r.id)
+                          view("定稿与待办")
+                        },
+                      })
+                    }}
+                  >
+                    转入研判草稿
+                  </Button>
+                )}
               </section>
-              {chosen?.state === "complete" && cards && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (!data?.session.workspace_id) {
-                      fail("请先在左栏绑定当前会话")
-                      return
-                    }
-                    const entities = items(records.entities)
-                    if (cards.assessment_issues.length && !entities.length) {
-                      fail("请先在档案页新增风险承受主体")
-                      return
-                    }
-                    edit({
-                      title: "转入研判草稿",
-                      fields: cards.assessment_issues.map((i, n) => ({
-                        key: String(n),
-                        label: i.summary + " · 承受主体",
-                        required: true,
-                        options: entities,
-                        value: entities.length === 1 ? entities[0][0] : "",
-                      })),
-                      save: async (v) => {
-                        const r = await api<{ id: string }>(
-                          "turns/" + chosen.id + "/promote",
-                          "POST",
-                          {
-                            entity_ids: cards.assessment_issues.map(
-                              (_, n) => v[String(n)],
-                            ),
-                          },
-                        )
-                        assessment(r.id)
-                        view("定稿与待办")
-                      },
-                    })
-                  }}
-                >
-                  转入研判草稿
-                </Button>
-              )}
               <details>
                 <summary>
                   对客方案提示（商户自担） ·{" "}
@@ -912,35 +979,31 @@ export function App() {
               </details>
               <section>
                 <h3>待审档案与牌照 · {proposals.length}</h3>
+                {!proposals.length && (
+                  <p className="subtle rail-empty">暂无待审提议</p>
+                )}
                 {proposals.map((p) => (
-                  <article key={p.id}>
+                  <article key={p.id} className="proposal-card">
                     {JSON.parse(p.package_json).objects.map(
                       (o: { ref: string; kind: string; fields: Row }) => (
-                        <p key={o.ref}>
-                          {o.fields.name ||
-                            o.fields.license_kind ||
-                            o.fields.field_name ||
-                            o.fields.description ||
-                            o.fields.flow_kind}{" "}
-                          {o.fields.value !== undefined
-                            ? JSON.stringify(o.fields.value)
-                            : ""}
-                        </p>
+                        <p key={o.ref}>{formatProposalObject(o.fields)}</p>
                       ),
                     )}
-                    <Button
-                      size="sm"
-                      onClick={() => action("proposals/" + p.id + "/confirm")}
-                    >
-                      确认入账
-                    </Button>{" "}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => action("proposals/" + p.id + "/ignore")}
-                    >
-                      忽略
-                    </Button>
+                    <div className="proposal-actions">
+                      <Button
+                        size="sm"
+                        onClick={() => action("proposals/" + p.id + "/confirm")}
+                      >
+                        确认入账
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => action("proposals/" + p.id + "/ignore")}
+                      >
+                        忽略
+                      </Button>
+                    </div>
                   </article>
                 ))}
               </section>
@@ -966,8 +1029,8 @@ export function App() {
                   initial={aid}
                   records={records}
                 />
-                ) : <p className="empty">请先选择工作区。</p>}
-                {!wid ? <p className="empty">请先选择工作区。</p> : page === "法规库"
+                ) : <p className="empty">请先新建或选择机构档案。</p>}
+                {!wid ? <p className="empty">请先新建或选择机构档案。</p> : page === "法规库"
                   ? <PrivateKnowledge wid={wid} records={records} />
                   : <RegWatch wid={wid} records={records} />}
               </SectionViews>
@@ -1012,25 +1075,33 @@ export function App() {
       )}
       {decision && (
         <Modal title="记录商业风险决定" close={() => chooseDecision(null)}>
-          <label className="studio-form">
-            接受残余风险的依据
-            <textarea
-              value={reason}
-              onChange={(e) => reasonText(e.target.value)}
-            />
-          </label>
-          <Button
-            disabled={!reason.trim()}
-            onClick={() => {
-              void action(
-                "turns/" + decision.id + "/issues/" + decision.i + "/decision",
-                { rationale: reason },
-              )
-              chooseDecision(null)
-            }}
-          >
-            保存决定
-          </Button>
+          <div className="studio-form">
+            <label>
+              接受残余风险的依据
+              <textarea
+                rows={4}
+                value={reason}
+                onChange={(e) => reasonText(e.target.value)}
+              />
+            </label>
+            <div className="form-actions">
+              <Button variant="outline" onClick={() => chooseDecision(null)}>
+                取消
+              </Button>
+              <Button
+                disabled={!reason.trim()}
+                onClick={() => {
+                  void action(
+                    "turns/" + decision.id + "/issues/" + decision.i + "/decision",
+                    { rationale: reason },
+                  )
+                  chooseDecision(null)
+                }}
+              >
+                保存决定
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>

@@ -157,7 +157,7 @@ try {
   await page.getByLabel("模型名称").fill("external-fixture")
   await page.getByLabel("API Key").fill("synthetic-fixture")
   await button("测试并保存").click()
-  const consent = page.getByRole("checkbox", { name: /本会话后续材料/ })
+  const consent = page.getByRole("checkbox", { name: /已脱敏，可发往外部模型/ })
   await consent.check()
   for (let round = 1; round <= 3; round++) {
     await send("合成连续补充事实 " + round)

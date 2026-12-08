@@ -100,7 +100,7 @@ export function RegWatch({ wid, records }: Props) {
         { key: "source", label: "来源", required: true },
         { key: "published_on", label: "发布日期", type: "date" },
         { key: "effective_on", label: "生效日期", type: "date" },
-        { key: "raw_source_text", label: "不可信来源原文", type: "textarea", required: true },
+        { key: "raw_source_text", label: "来源原文（待核验）", type: "textarea", required: true },
         { key: "summary", label: "变更摘要", type: "textarea", required: true },
         { key: "target_jurisdiction", label: "目标法域" },
         ...targets.map(([key, label, table]) => ({ key, label, options: items(records[table]) })),
@@ -113,8 +113,8 @@ export function RegWatch({ wid, records }: Props) {
       },
     })
   }
-  function change(title: string, url: string, fields: Field[], fixed: Row = {}, method = "POST") {
-    edit({ title, fields, submit: title, save: async (v) => {
+  function change(title: string, url: string, fields: Field[], fixed: Row = {}, method = "POST", description?: string) {
+    edit({ title, description, fields, submit: title, save: async (v) => {
       await api(url, method, { ...v, ...fixed })
       refresh()
     } })
@@ -190,7 +190,7 @@ export function RegWatch({ wid, records }: Props) {
       {r.control_id && r.corridor_id && <small>控制 · {names[r.control_id]}</small>}
       {dependency && <small>{dependency}</small>}
       <p>{reasons[r.reason_code] || "依赖关系待复核"}</p>
-      <small>{statuses[r.review_status]}</small>
+      <span className={"status-pill " + r.review_status}>{statuses[r.review_status]}</span>
       {r.dismiss_rationale && <p>排除理由 · {r.dismiss_rationale}</p>}
       {r.linked_action_id && <p>整改 · {r.action_description}（{r.action_status === "cancelled" ? "已取消" : words[r.action_status || ""]}）</p>}
       {r.action_resolution_note && <small>结项说明 · {r.action_resolution_note}</small>}
@@ -226,18 +226,40 @@ export function RegWatch({ wid, records }: Props) {
       </select></label>}
     {event && <>
       <div className="event-facts">
-        <p>{kinds[event.change_type]} · {event.source}</p>
-        <small>发布 {event.published_on || "待确认"}　生效 {event.effective_on || "待确认"}</small>
-        <small>排查目标 · {[event.target_jurisdiction, ...targets.map(([k]) => names[event[k] || ""])].filter(Boolean).join("、")}</small>
-        <details><summary>查看不可信来源原文</summary><p className="source-text">{event.raw_source_text}</p></details>
+        <div className="event-facts-head">
+          <p>{kinds[event.change_type]} · {event.source}</p>
+          <span className={"status-pill " + event.status}>{statuses[event.status]}</span>
+        </div>
+        <small>发布：{event.published_on || "待确认"}　生效：{event.effective_on || "待确认"}</small>
+        <small>排查目标：{[event.target_jurisdiction, ...targets.map(([k]) => names[event[k] || ""])].filter(Boolean).join("、")}</small>
+        <details><summary>查看来源原文</summary><p className="source-text">{event.raw_source_text}</p></details>
       </div>
-      {event.status === "draft" ? <Button onClick={() => change("核验并扫描", path + "/verify", [])}>核验并扫描</Button> :
+      {event.status === "draft" ? (
+        <Button
+          onClick={() =>
+            change(
+              "核验并扫描",
+              path + "/verify",
+              [],
+              {},
+              "POST",
+              "确认来源已人工核验后，系统将自动扫描当前机构档案下的受影响走廊、路径与控制项。",
+            )
+          }
+        >
+          核验并扫描
+        </Button>
+      ) : (
         <>
           <div className="gov-table impact-table"><table><thead><tr>
-            {Object.entries(classes).map(([k, label]) => <th key={k} scope="col">{label} · {event.impacts.filter((r) => r.impact_class === k).length}</th>)}
+            {Object.entries(classes).map(([k, label]) => (
+              <th key={k} scope="col" className={"impact-col-" + k}>
+                {label} · {event.impacts.filter((r) => r.impact_class === k).length}
+              </th>
+            ))}
           </tr></thead><tbody><tr>{Object.keys(classes).map((k) => {
             const rs = event.impacts.filter((r) => r.impact_class === k)
-            return <td key={k}>{rs.length ? rs.map(impactEntry) : "暂无匹配项"}</td>
+            return <td key={k}>{rs.length ? rs.map(impactEntry) : <span className="subtle">暂无匹配项</span>}</td>
           })}</tr></tbody></table></div>
           <div className="gov-heading">
             {event.status === "closed" ? <div><strong>已关闭</strong><p>{event.closure_note}</p>
@@ -247,8 +269,9 @@ export function RegWatch({ wid, records }: Props) {
               ])}>关闭事件</Button>}
             <Button variant="outline" disabled={loadingKnowledge} onClick={() => void retain(event)}>沉淀为私有口径</Button>
           </div>
-          {!!event.knowledge_items?.length && <p role="status">已沉淀 · {event.knowledge_items.map((k) => k.title).join("、")}</p>}
-        </>}
+          {!!event.knowledge_items?.length && <p role="status" className="gov-notice">已沉淀 · {event.knowledge_items.map((k) => k.title).join("、")}</p>}
+        </>
+      )}
     </>}
     {editor && <EditDialog editor={editor} close={() => edit(null)} />}
   </section>

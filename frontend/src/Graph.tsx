@@ -38,12 +38,19 @@ import { Button } from "./components/ui/button"
 const slots: Record<Layer, number> = { 资金: 25, 货流: 50, 控制: 75 }
 const partyTypes = { party: PartyNode }
 const linkTypes = { route: RouteEdge }
-function PartyNode({ data }: NodeProps<Node<{ name: string; code: string }>>) {
-  const faces = baseline
+function PartyNode({
+  data,
+}: NodeProps<Node<{ name: string; code: string; horizontal?: boolean }>>) {
+  const horizontal = data.horizontal ?? baseline
+  const faces = horizontal
     ? [Position.Left, Position.Right]
     : [Position.Top, Position.Bottom]
   return (
-    <div className="party" style={{ width, height }}>
+    <div
+      className="party"
+      style={{ width, height }}
+      title={`${data.code} · ${data.name}`}
+    >
       {faces.flatMap((face) =>
         layers.flatMap((layer) =>
           (["source", "target"] as const).map((type) => (
@@ -54,15 +61,17 @@ function PartyNode({ data }: NodeProps<Node<{ name: string; code: string }>>) {
               position={face}
               isConnectable={false}
               style={{
-                ...(baseline ? { top: "50%" } : { left: slots[layer] + "%" }),
+                ...(horizontal
+                  ? { top: (baseline ? 50 : slots[layer]) + "%" }
+                  : { left: slots[layer] + "%" }),
                 opacity: 0,
               }}
             />
           )),
         ),
       )}
-      <small>{data.code}</small>
-      <strong>{data.name}</strong>
+      <small title={data.code}>{data.code}</small>
+      <strong title={data.name}>{data.name}</strong>
     </div>
   )
 }
@@ -112,8 +121,12 @@ function Canvas({
   toggle: () => void
   detail: (d: GraphDetail) => void
 }) {
+  const horizontal = Boolean(live) || baseline
   const fixture = live ?? graphData[id as CaseId],
-    layout = useMemo(() => positions(fixture.nodes, fixture.links), [fixture])
+    layout = useMemo(
+      () => positions(fixture.nodes, fixture.links, horizontal ? "LR" : "TB"),
+      [fixture, horizontal],
+    )
   const prefs = useRef(readPrefs(id))
   const [active, setActive] = useState<Layer[]>(() => live ? layers : defaultLayers(id))
   const scenarioNodes = useMemo(
@@ -121,11 +134,11 @@ function Canvas({
       fixture.nodes.map((n) => ({
         id: n.id,
         type: "party",
-        data: { name: n.name, code: n.code },
+        data: { name: n.name, code: n.code, horizontal },
         position: prefs.current[n.id] ?? layout[n.id],
         ariaLabel: n.name,
       })),
-    [fixture, layout],
+    [fixture, layout, horizontal],
   )
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(scenarioNodes)
   const { fitView } = useReactFlow()
@@ -134,40 +147,43 @@ function Canvas({
     const host = box.current
     if (!host) return
     let raf = 0
-    const observer = new ResizeObserver(() => {
+    const scheduleFit = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
-        void fitView({ padding: 0.13, maxZoom: 1.2 })
+        void fitView({ padding: 0.14, maxZoom: 1.15 })
       })
-    })
+    }
+    const observer = new ResizeObserver(scheduleFit)
     observer.observe(host)
+    scheduleFit()
     return () => {
       observer.disconnect()
       cancelAnimationFrame(raf)
     }
-  }, [fitView])
+  }, [fitView, nodes.length, expanded])
   const links = fixture.links.filter((e) => active.includes(e.layer))
-  const edges: Edge[] = links.map((e) => {
-    const src = nodes.find((n) => n.id === e.from)!,
-      dst = nodes.find((n) => n.id === e.to)!
-    const forward = baseline
+  const edges: Edge[] = links.flatMap((e) => {
+    const src = nodes.find((n) => n.id === e.from),
+      dst = nodes.find((n) => n.id === e.to)
+    if (!src || !dst) return []
+    const forward = horizontal
       ? src.position.x <= dst.position.x
       : src.position.y <= dst.position.y
-    const sourceFace = baseline
+    const sourceFace = horizontal
       ? forward
         ? Position.Right
         : Position.Left
       : forward
         ? Position.Bottom
         : Position.Top
-    const destFace = baseline
+    const destFace = horizontal
       ? forward
         ? Position.Left
         : Position.Right
       : forward
         ? Position.Top
         : Position.Bottom
-    return {
+    return [{
       id: e.id,
       source: e.from,
       target: e.to,
@@ -187,7 +203,7 @@ function Canvas({
         width: 12,
         height: 12,
       },
-    }
+    }]
   })
   function edgeInfo(l: Link) {
     const from = fixture.nodes.find((n) => n.id === l.from)!,
@@ -208,7 +224,13 @@ function Canvas({
         <h3>路径拓扑</h3>
         <Button variant="outline" size="sm" onClick={toggle}>
           {expanded ? <Minimize2 /> : <Expand />}
-          {expanded ? "收回" : "展开半屏"}
+          {live
+            ? expanded
+              ? "还原高度"
+              : "放大画布"
+            : expanded
+              ? "收回"
+              : "展开半屏"}
         </Button>
       </div>
       <div className="layer-row" aria-label="流向图层">
