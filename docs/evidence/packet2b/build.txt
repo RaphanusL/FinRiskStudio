@@ -1,0 +1,19 @@
+
+> finrisk-studio-prototype@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1894 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.49 kB │ gzip:   0.34 kB
+dist/assets/index-BAPtAEts.css   62.37 kB │ gzip:  12.61 kB
+dist/assets/graph-nBLNAZBl.js   240.64 kB │ gzip:  80.52 kB
+dist/assets/index-BmNPd8Is.js   346.90 kB │ gzip: 111.75 kB
+✓ built in 2.66s
+npm notice
+npm notice New major version of npm available! 11.16.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

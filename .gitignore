@@ -11,5 +11,5 @@ build/
 *.sqlite*
 *.db*
 *.log
-!evidence/**/*.log
+!docs/evidence/**/*.log
 .playwright-cli/

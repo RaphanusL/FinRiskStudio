@@ -1,0 +1,33 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0",
+  "runs": [
+    {
+      "zoom": 1,
+      "local": [
+        "本机 · local-audit",
+        "rgb(174, 197, 183)",
+        false
+      ],
+      "external": [
+        "外部 API · external-audit",
+        "rgb(154, 97, 24)",
+        true
+      ],
+      "switched_back": true
+    },
+    {
+      "zoom": 0.8,
+      "local": [
+        "本机 · local-audit",
+        "rgb(174, 197, 183)",
+        false
+      ],
+      "external": [
+        "外部 API · external-audit",
+        "rgb(154, 97, 24)",
+        true
+      ],
+      "switched_back": true
+    }
+  ]
+}

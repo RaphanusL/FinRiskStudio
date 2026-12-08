@@ -13,7 +13,7 @@ from backend.app.knowledge import load_pack, retrieve
 
 
 def questions():
-    source = (ROOT / "Packet0_Codex执行任务单与盲测题库.md").read_text(encoding="utf-8-sig")
+    source = (ROOT / "docs/history/Packet0_Codex执行任务单与盲测题库.md").read_text(encoding="utf-8-sig")
     results = {}
     for id_, block in re.findall(r"(?ms)^### (B0[1-6])｜(.*?)(?=^### B0|^## 四、)", source):
         results[id_] = re.search(r"(?m)^  > (.+)$", block)[1].strip()
@@ -23,7 +23,7 @@ def questions():
 
 
 def measure():
-    targets = json.loads((ROOT / "evidence/retrieval_targets.json").read_text(encoding="utf-8"))
+    targets = json.loads((ROOT / "docs/evidence/retrieval_targets.json").read_text(encoding="utf-8"))
     conn = open_db()
     load_pack(conn)
     out = []

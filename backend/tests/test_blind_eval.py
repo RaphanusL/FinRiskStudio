@@ -328,7 +328,7 @@ def test_real_mode_private_location_and_audit_even_on_restart(tmp_path, monkeypa
     settings = Settings("https://synthetic.invalid/v1", "fixture-only", data_dir=tmp_path)
     monkeypatch.setattr(Settings, "load", lambda: settings)
     with pytest.raises(ValueError):
-        run(options(ROOT / "evidence/eval/rejected", mock=False))
+        run(options(ROOT / "docs/evidence/eval/rejected", mock=False))
     monkeypatch.setattr(runner, "LLMClient",
                         lambda settings, conn, transport: LLMClient(settings, conn, transport=mock_model(SUITE)))
     out = tmp_path / "model"

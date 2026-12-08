@@ -3,6 +3,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -10,7 +11,10 @@ from jsonschema import Draft202012Validator, FormatChecker
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = Path(r"D:\AI\crossborder-pay-legal-skills")
+SOURCE = Path(
+    os.environ.get("FINRISK_SKILL_SOURCE")
+    or (ROOT.parent / "crossborder-pay-legal-skills")
+)
 TAG = "v2.2.0"
 COMMIT = "af19c79efb740bc458227ae44593a37dbb721b7f"
 AUDIT = "06b6e4ee2011ec54d18b9b4428a25c1ec6869698"
@@ -35,7 +39,7 @@ def encode(obj):
 
 
 def compile_pack(repo, out):
-    if Path(repo).absolute() != SOURCE or Path(out).absolute() != ROOT / "knowledge_packs":
+    if Path(repo).absolute() != SOURCE.absolute() or Path(out).absolute() != (ROOT / "knowledge_packs").absolute():
         raise ValueError("编译器只接受约定的来源与本项目知识包目录")
     def git(*args):
         return subprocess.check_output(["git", "--no-optional-locks", "-C", str(repo), *args])

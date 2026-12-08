@@ -11,7 +11,7 @@ import { chromium } from "playwright"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
 const runs = resolve(root, "../data/packet2b-live-e2e")
-const output = resolve(root, "evidence/packet2b")
+const output = resolve(root, "docs/evidence/packet2b")
 await mkdir(runs, { recursive: true })
 await mkdir(output, { recursive: true })
 const run = await mkdtemp(resolve(runs, "browser-"))

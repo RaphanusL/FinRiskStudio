@@ -39,7 +39,7 @@ def measure():
         hits = sum(r[name]["hits"] for r in rows)
         result[name] = {"hits": hits, "target_recall": hits / target_count,
                         "cards": sum(len(r[name]["returned"]) for r in rows)}
-    previous = json.loads((ROOT / "evidence/packet05/retrieval.json").read_bytes())
+    previous = json.loads((ROOT / "docs/evidence/packet05/retrieval.json").read_bytes())
     historical = measure_holdout()
     result["historical_2026_12_02"] = {
         "previous": {k: previous[k] for k in ("tp", "fp", "fn", "recall")},

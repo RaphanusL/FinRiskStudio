@@ -11,9 +11,9 @@ from backend.app.config import DEFAULT_DATA, validate_data_dir
 FORBIDDEN = "workbench" + "2.0"
 # Only exact immutable planning inputs may quote the isolation policy.
 PLANS = {
-    "FinRisk_Studio_总体规划与任务书.md": "d8105c660c72e8a4854f48d36550f6f9062927eee33783b6f3825e0b57f53dc5",
-    "FinRisk_Studio_总体规划与实施蓝图.md": "d400800452bc6b27f83e51e19255578bb20a21296b66a57ece078512e6809bfd",
-    "Packet0_Codex执行任务单与盲测题库.md": "bd11303ae6c7b3d1377f15d0db471130e82e78eb9a3fd573e379bc51776c4db6",
+    "docs/history/FinRisk_Studio_总体规划与任务书.md": "d8105c660c72e8a4854f48d36550f6f9062927eee33783b6f3825e0b57f53dc5",
+    "docs/history/FinRisk_Studio_总体规划与实施蓝图.md": "d78a68c550e1d3a299f23a89f39473f1de3cbcd1351f5ae9e1b0ccdcf1ac3a8c",
+    "docs/history/Packet0_Codex执行任务单与盲测题库.md": "bd11303ae6c7b3d1377f15d0db471130e82e78eb9a3fd573e379bc51776c4db6",
 }
 GENERATED = {".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", "dist"}
 

@@ -1,0 +1,4 @@
+PASS repository isolation; private data: D:\AI\FinRiskStudio-data
+Git-worktree negative startup:
+私有数据须位于项目之外
+Expected nonzero exit = 1; directory created = False

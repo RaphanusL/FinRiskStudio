@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 
 import { startLocal, appURL, baselineURL } from "./local-preview.mjs"
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-const output = resolve(root, "../evidence/ui")
+const output = resolve(root, "../docs/evidence/ui")
 const extension = resolve(root, "scripts/zoom-extension")
 const candidates = [
   process.env.FINRISK_AUDIT_BROWSER,

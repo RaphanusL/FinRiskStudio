@@ -11,7 +11,7 @@ from backend.app.knowledge import load_pack
 
 
 def measure():
-    samples = json.loads((ROOT / "evidence/packet05/holdout.json").read_bytes())
+    samples = json.loads((ROOT / "docs/evidence/packet05/holdout.json").read_bytes())
     db = open_db()
     try:
         load_pack(db)

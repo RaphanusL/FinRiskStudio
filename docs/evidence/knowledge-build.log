@@ -1,0 +1,7 @@
+Source status before (porcelain v1; optional locks off)
+?? docs/发布版安装与审计-2026-11-30.md
+PASS v2.2.0@af19c79 | 7 YAML | 36 cards + 12 cases | four patches + draft review
+SHA-256 9fcc37273ba30cfcbf74d9131441d0f4b435d45aa8ac0faad87468a6b6b9c903
+Source status after
+?? docs/发布版安装与审计-2026-11-30.md
+PASS same status and byte-identical knowledge pack

@@ -66,7 +66,7 @@ def test_coverage_comes_from_loaded_public_pack(kernel):
 
 
 def test_holdout_regressions_by_query():
-    previous = json.loads((PACKS.parent / "evidence/packet05/retrieval.json").read_bytes())
+    previous = json.loads((PACKS.parent / "docs/evidence/packet05/retrieval.json").read_bytes())
     observed = measure()
     for row, baseline in zip(observed["rows"], previous["rows"], strict=True):
         assert (row["id"], row["query"]) == (baseline["id"], baseline["query"])
