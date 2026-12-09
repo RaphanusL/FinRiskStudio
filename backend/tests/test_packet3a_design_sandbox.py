@@ -149,7 +149,7 @@ def test_1_v030_migration_upgrade_and_snapshot_integrity(tmp_path):
         digest_before = finalize_assessment(old_conn, "as1")
 
     with closing(open_db(legacy)) as upgraded:
-        assert upgraded.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 9
+        assert upgraded.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] >= 9
         sess = upgraded.execute("SELECT session_mode, sandbox_overlay_json FROM sessions WHERE id='s1'").fetchone()
         assert tuple(sess) == ("review", None)
         turn = upgraded.execute(
@@ -324,7 +324,7 @@ def test_4_anti_evasion_guard_drops_evasion_option_and_alerts(tmp_path):
     from backend.app.progressive import detect_sandbox_evasion_schemes
 
     safe_warning = (
-        "## 红线排雷（严禁触碰的伪捷径）\n"
+        "## 合规红线（严禁触碰的伪捷径）\n"
         "- 无牌贴牌暗中碰钱、技术子账本冒充法律隔离：仅在我方系统内拆子账本不构成客户资金隔离。\n"
         "- 境内外资金池不出境轧差：以内部记账替代真实跨境划付属违法换汇。"
     )
@@ -356,7 +356,7 @@ def test_5_select_option_bridge_idempotency_and_delete_protection(tmp_path):
         assert app.state.db.execute("PRAGMA foreign_key_check").fetchone() is None
 
         # 2. Bound sandbox session -> select-option creates planned/assumed proposals and flips session_mode
-        wid = client.post("/api/workspaces", json={"name": "常支付沙盒验证"}).json()["id"]
+        wid = client.post("/api/workspaces", json={"name": "机构甲沙盒验证"}).json()["id"]
         sid = client.post(
             "/api/sessions", json={"title": "绑定沙盒", "workspace_id": wid, "session_mode": "design_sandbox"}
         ).json()["id"]
@@ -587,7 +587,7 @@ def test_8_adversative_evasion_bypass_and_bold_heading_reset():
 
     # Standalone bold redline heading suppresses pure warnings, then resets at next bold heading
     bold_doc = (
-        "**红线排雷（严禁触碰的伪捷径）**\n"
+        "**合规红线（严禁触碰的伪捷径）**\n"
         "- 无牌贴牌暗中碰钱：仅凭白标合作不构成当地持牌。\n"
         "- 境内外资金池不出境轧差：属违法换汇。\n\n"
         "**拍板追问**\n"
@@ -708,8 +708,10 @@ def test_10_reselect_option_after_ignoring_previous_proposals(tmp_path):
         facts = [o for o in pkg_b["objects"] if o["kind"] == "fact"]
         assert len(facts) >= 3
         assert all(f["fields"]["state_layer"] == "planned" and f["fields"]["epistemic_status"] == "assumed" for f in facts)
-        # Confirming OPT-B package succeeds cleanly
-        assert client.post(f"/api/proposals/{pid_b}/confirm").status_code == 200
+        # Packet 4A guard: planned_todo proposals containing unopened accounts cannot write directly into formal accounts
+        assert prop_b["proposal_route"] == "planned_todo"
+        assert client.post(f"/api/proposals/{pid_b}/confirm").status_code == 409
+        assert client.get(f"/api/workspaces/{wid}/records").json()["accounts"] == []
 
 
 def test_11_external_disclosure_scope_tracks_baseline_entities_accounts_and_sanitizes_pattern_urls(tmp_path, monkeypatch):

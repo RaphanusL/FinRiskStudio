@@ -15,12 +15,38 @@ TABLES = {
     "flow": "flows", "evidence": "evidences", "fact": "facts", "control": "controls",
 }
 REFERENCES = {
+    "parent_entity_id": "entity",
     "issuer_entity_id": "entity", "legal_holder_entity_id": "entity",
     "instruction_controller_entity_id": "entity", "upstream_correspondent_entity_id": "entity",
     "owner_entity_id": "entity", "entity_id": "entity", "from_entity_id": "entity",
     "to_entity_id": "entity", "via_account_id": "account", "account_id": "account",
     "corridor_id": "corridor", "flow_id": "flow", "evidence_id": "evidence",
     "evidence_ids": "evidence", "corridor_ids": "corridor", "entity_ids": "entity",
+}
+
+VALID_PROPOSAL_ROUTES = frozenset({
+    "profile_unknown_fill",
+    "planned_todo",
+    "internal_policy",
+    "active_corridor",
+})
+
+PROFILE_UNKNOWN_FIELDS = {
+    "entity": {
+        "ownership_origin",
+        "ops_substance_status",
+        "outsourcing_sla_status",
+        "pcg_status",
+        "extraterritorial_flags",
+    },
+    "account": {
+        "legal_ownership_status",
+        "setoff_waived_status",
+        "correspondent_bank",
+        "clearing_network",
+        "local_licensed_partner",
+        "channel_status",
+    },
 }
 
 
@@ -265,18 +291,92 @@ def start_chat(db, text, *, title="快问"):
     return session_id, message_id
 
 
-def stage_package(db, session_id, package, source_message_id=None):
+def classify_proposal_route(db, workspace_id, package, *, turn_mode: str = "review") -> str:
+    """Classify a staged proposal into one of the four strict routing lanes."""
+    if turn_mode == "design_sandbox":
+        return "planned_todo"
+    objects = package.get("objects") or []
+    kinds = {obj.get("kind") for obj in objects}
+    if kinds & {"entity", "license", "account"}:
+        return "planned_todo"
+    if workspace_id and objects and all(obj.get("kind") == "fact" for obj in objects):
+        unknown_fill_hit = True
+        for obj in objects:
+            fields = obj.get("fields") or {}
+            if fields.get("state_layer") == "planned":
+                unknown_fill_hit = False
+                break
+            fname = fields.get("field_name")
+            eid = fields.get("entity_id")
+            aid = fields.get("account_id")
+            if eid and not str(eid).startswith("@") and fname in PROFILE_UNKNOWN_FIELDS["entity"]:
+                col = "extraterritorial_flags_json" if fname == "extraterritorial_flags" else fname
+                row = db.execute(
+                    f"SELECT {col} FROM entities WHERE workspace_id=? AND id=? AND is_active=1",
+                    (workspace_id, eid),
+                ).fetchone()
+                if not row or (row[0] not in (None, "", "unknown", "[]")):
+                    unknown_fill_hit = False
+                    break
+            elif aid and not str(aid).startswith("@") and fname in PROFILE_UNKNOWN_FIELDS["account"]:
+                row = db.execute(
+                    f"SELECT {fname} FROM accounts WHERE workspace_id=? AND id=? AND is_active=1",
+                    (workspace_id, aid),
+                ).fetchone()
+                if not row or (row[0] not in (None, "", "unknown")):
+                    unknown_fill_hit = False
+                    break
+            else:
+                unknown_fill_hit = False
+                break
+        if unknown_fill_hit:
+            return "profile_unknown_fill"
+    if "control" in kinds:
+        return "internal_policy"
+    if kinds <= {"corridor", "flow", "fact", "evidence"}:
+        has_planned = any(
+            obj.get("kind") == "fact" and (obj.get("fields") or {}).get("state_layer") == "planned"
+            for obj in objects
+        )
+        if not has_planned and (kinds & {"corridor", "flow"}):
+            return "active_corridor"
+    return "planned_todo"
+
+
+def stage_package(db, session_id, package, source_message_id=None, *, proposal_route=None, turn_mode="review"):
     with atomic(db):
         session = db.execute("SELECT workspace_id FROM sessions WHERE id=?", (session_id,)).fetchone()
         if session is None:
             raise ValueError("Unknown session")
         _validate_in_workspace(db, session["workspace_id"], package)
+        route = (
+            proposal_route
+            if proposal_route in VALID_PROPOSAL_ROUTES
+            else classify_proposal_route(db, session["workspace_id"], package, turn_mode=turn_mode)
+        )
         proposal_id = uuid4().hex
         db.execute("""
-            INSERT INTO fact_proposals(id,session_id,package_json,source_message_id)
-            VALUES (?,?,?,?)
-        """, (proposal_id, session_id, _json(package), source_message_id))
+            INSERT INTO fact_proposals(id,session_id,package_json,source_message_id,proposal_route)
+            VALUES (?,?,?,?,?)
+        """, (proposal_id, session_id, _json(package), source_message_id, route))
     return proposal_id
+
+
+def check_proposal_confirm_allowed(db, proposal_id):
+    """Guard the ordinary HTTP confirm endpoint against polluting Layer 1 formal profile tables."""
+    row = db.execute(
+        "SELECT proposal_route, package_json FROM fact_proposals WHERE id=?",
+        (proposal_id,),
+    ).fetchone()
+    if row is None:
+        raise ValueError("No reviewable proposal")
+    route = row["proposal_route"]
+    if route == "profile_unknown_fill":
+        raise ValueError("profile_unknown_fill_requires_snapshot_review")
+    if route == "planned_todo":
+        pkg = json.loads(row["package_json"])
+        if any(obj.get("kind") in ("entity", "license", "account") for obj in pkg.get("objects") or []):
+            raise ValueError("planned_todo_forbids_direct_profile_write")
 
 
 def _insert_object(db, workspace_id, obj, ids):

@@ -24,7 +24,8 @@ class EgressGate:
         self.audit_lock = Lock()
 
     def inspect(self, endpoint, payload, *, provenance=None, sensitivity="public", evidence=(),
-                workspace_zone="standard", blacklist=(), workspace_id=None, merchant=False):
+                workspace_zone="standard", blacklist=(), workspace_id=None, merchant=False,
+                strict_pii=False):
         kind = endpoint_type(endpoint)
         wire = wire_bytes(payload)
         text = unicodedata.normalize("NFKC", wire.decode()).casefold()
@@ -51,6 +52,7 @@ class EgressGate:
             allowed = {"synthetic", "manually_redacted"}
             if provenance not in allowed or any(e.get("provenance") not in allowed for e in evidence):
                 codes.append("unapproved_provenance")
+        if kind == "external_remote" or strict_pii:
             if confidential_tag or (merchant and re.search(r"(?<![a-z])confidential(?![a-z])", text)) or sensitivity not in {"public", "internal", "restricted_str"} or any(
                     e.get("sensitivity") not in {"public", "internal", "restricted_str"} for e in evidence):
                 codes.append("confidential")

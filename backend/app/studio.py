@@ -37,18 +37,22 @@ from .model_settings import ModelInput, ModelStore
 from .private_knowledge import private_metadata, register_private_knowledge
 from .regwatch import register_regwatch
 from .progressive import (
+    HYPOTHESIS_TAG,
+    STR_CONFIDENTIAL_NOTICE,
     SandboxOverlay,
     Transport,
     align_cards_with_answer,
     build_default_option_package,
+    detect_hypothesis_conditions,
     detect_red_line_conflicts,
+    detect_str_confidential_context,
     extract_turn_topology,
     instruct,
     normalize_staged_package,
     parse_sandbox_overlay,
     parse_stage1_facts,
 )
-from .proposals import Closed, confirm_package, ignore_package, stage_package
+from .proposals import Closed, check_proposal_confirm_allowed, confirm_package, ignore_package, stage_package
 
 
 class SessionInput(BaseModel):
@@ -73,6 +77,7 @@ class Question(BaseModel):
     provenance: Literal["local_only", "manually_redacted", "synthetic"] = "local_only"
     event_date: date | None = None
     disclosure_scope: str | None = Field(default=None, min_length=64, max_length=64)
+    waived_policy_ids: list[str] = Field(default_factory=list)
 
 
 class Decision(BaseModel):
@@ -197,7 +202,10 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                    "statutory block forbids waiver":"法定硬阻塞禁止接受残余风险或批准内部政策例外。",
                    "resolution note required":"请填写结项或取消原因。",
                    "closing requires dated verified evidence":"关闭待办须选择本工作区已核验的证据。",
-                   "effective test requires verified evidence":"有效结论须有已核验证据。"}
+                   "effective test requires verified evidence":"有效结论须有已核验证据。",
+                   "profile_unknown_fill_requires_snapshot_review":"主体或通道待核实属性补全须经《资质与通道变更复核》二次确认入档。",
+                   "planned_todo_forbids_direct_profile_write":"沙盒或对话推演的新增主体、牌照或账户仅可转为待办事项，禁止经普通提案接口直接写入正式机构档案。",
+                   "policy waiver requires exception decision":"本评估包含内部口径豁免测算，定稿前须录入「批准内部制度例外」或「暂缓或拒绝业务」正式决策。"}
         return JSONResponse({"detail": reasons.get(str(exc),"数据不完整或操作与当前状态冲突")}, 409)
 
     def db():
@@ -215,12 +223,16 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             # Only changes to the mounted material or destination invalidate a chat consent.
             for table in ("entities", "licenses", "accounts", "corridors",
                           "facts", "controls", "control_links", "control_tests", "fact_evidences",
-                          "evidences", "private_knowledge"):
+                          "evidences", "private_knowledge", "org_profile_snapshots",
+                          "workspace_risk_controls"):
                 for row in db().execute(f"SELECT * FROM {table} WHERE workspace_id=? ORDER BY rowid", (wid,)):
                     digest.update(json.dumps([table, tuple(row)], ensure_ascii=False).encode())
-            name = db().execute("SELECT name FROM workspaces WHERE id=?", (wid,)).fetchone()
-            if name:
-                digest.update(name[0].encode())
+            ws_row = db().execute(
+                "SELECT name, active_snapshot_id, unlicensed_elsewhere_declared FROM workspaces WHERE id=?",
+                (wid,),
+            ).fetchone()
+            if ws_row:
+                digest.update(json.dumps(tuple(ws_row), ensure_ascii=False).encode())
         return digest.hexdigest()
 
     @app.get("/api/runtime-identity")
@@ -321,11 +333,23 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
 
     @app.get("/api/workspaces")
     async def workspaces():
-        return rows(db(), "SELECT * FROM workspaces ORDER BY is_default DESC, rowid DESC")
+        return rows(
+            db(),
+            """SELECT w.*, s.display_label AS active_snapshot_label
+               FROM workspaces w
+               LEFT JOIN org_profile_snapshots s ON s.snapshot_id = w.active_snapshot_id
+               ORDER BY w.is_default DESC, w.rowid DESC""",
+        )
 
     @app.get("/api/sessions")
-    async def sessions():
-        return rows(db(), "SELECT * FROM sessions ORDER BY rowid DESC")
+    async def sessions(workspace_id: str | None = None):
+        if workspace_id is None or not workspace_id.strip():
+            raise HTTPException(422, "查询会话列表须指定 workspace_id")
+        return rows(
+            db(),
+            "SELECT * FROM sessions WHERE workspace_id=? ORDER BY rowid DESC",
+            (workspace_id.strip(),),
+        )
 
     @app.post("/api/sessions")
     async def new(form: SessionInput):
@@ -454,7 +478,10 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
 
     @app.post("/api/proposals/{pid}/{action}")
     async def resolve(pid: str, action: Literal["confirm", "ignore"]):
-        return (confirm_package if action == "confirm" else ignore_package)(db(), pid)
+        if action == "confirm":
+            check_proposal_confirm_allowed(db(), pid)
+            return confirm_package(db(), pid)
+        return ignore_package(db(), pid)
 
     @app.post("/api/turns/{tid}/issues/{index}/decision")
     async def decide(tid: str, index: int, form: Decision):
@@ -520,12 +547,12 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             created_ids = []
             for pkg in packages:
                 try:
-                    created_ids.append(stage_package(db(), sid, pkg, tid))
+                    created_ids.append(stage_package(db(), sid, pkg, tid, turn_mode="design_sandbox"))
                 except ValueError:
                     continue
             if not created_ids:
                 fallback_pkg = build_default_option_package(chosen)
-                created_ids.append(stage_package(db(), sid, fallback_pkg, tid))
+                created_ids.append(stage_package(db(), sid, fallback_pkg, tid, turn_mode="design_sandbox"))
 
             db().execute(
                 "UPDATE chat_turns SET selected_option_id=? WHERE id=?",
@@ -542,6 +569,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         }
 
     @app.post("/api/sessions/{sid}/ask")
+    @app.post("/api/sessions/{sid}/chat")
     async def ask(sid: str, form: Question):
         current = session(sid)
         cfg = store.settings()
@@ -561,6 +589,48 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         turn_mode = current["session_mode"] or "review"
         overlay = parse_sandbox_overlay(current["sandbox_overlay_json"])
         overlay_dict = overlay.model_dump()
+        active_snapshot_id = None
+        if wid:
+            ws_snap = db().execute(
+                "SELECT active_snapshot_id FROM workspaces WHERE id=?", (wid,)
+            ).fetchone()
+            if ws_snap:
+                active_snapshot_id = ws_snap["active_snapshot_id"]
+
+        waived_policies = []
+        if wid and form.waived_policy_ids:
+            req_ids = [str(pid).strip() for pid in form.waived_policy_ids if str(pid).strip()]
+            if req_ids:
+                found_map = {
+                    r["id"]: dict(r)
+                    for r in rows(
+                        db(),
+                        "SELECT id, title FROM private_knowledge WHERE workspace_id=? "
+                        "AND id IN (SELECT value FROM json_each(?))",
+                        (wid, json.dumps(sorted(set(req_ids)))),
+                    )
+                }
+                for pid in dict.fromkeys(req_ids):
+                    if pid in found_map:
+                        waived_policies.append(found_map[pid])
+        waived_ids = [p["id"] for p in waived_policies]
+        waiver_banner = (
+            f"【内部口径豁免测算】本轮未适用内部审单要求：《{'》、《'.join(p['title'] for p in waived_policies)}》。"
+            "以下分析仅反映外部法规与合作机构准入条件，不作为常规业务准入依据。"
+            if waived_policies
+            else ""
+        )
+        confidentiality_mode = (
+            "str_confidential" if detect_str_confidential_context(form.text) else "normal"
+        )
+        str_prompt_guard = (
+            "\n【法定保密与反通风报信硬约束】当前涉及可疑交易报告（STR）或协查事项："
+            "必须严格区分四类权限边界（① 机构内部 STR 报送义务；② 金融情报机构不同意处理书 LNC 或协查指示；"
+            "③ 机构依据协议的自主风控限制；④ 司法/执法机关冻结令）；严禁建议盲目原路退汇；"
+            "严禁向客户或任何第三方披露核查原因、报送或协查状态；client_advisories 必须输出空数组 []。"
+            if confidentiality_mode == "str_confidential"
+            else ""
+        )
         # Only include prior turns whose disclosure permits this destination.
         history = rows(
             db(),
@@ -611,6 +681,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 settlement_reason="" if turn_mode == "design_sandbox" else locus_state["reason"],
                 session_mode=turn_mode,
                 sandbox_overlay=overlay_dict if turn_mode == "design_sandbox" else None,
+                waived_policy_ids=waived_ids,
             )
             frame = json.loads(prompt.split("\n本地只读资料\n", 1)[1])
             history_messages = []
@@ -680,8 +751,9 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 [(tid, sid, "user", form.text), (aid, sid, "assistant", "")],
             )
             db().execute(
-                "INSERT INTO chat_turns(id,session_id,answer_id,state,review_json,disclosure,turn_mode,sandbox_snapshot_json) "
-                "VALUES(?,?,?,'streaming',NULL,?,?,?)",
+                "INSERT INTO chat_turns(id,session_id,answer_id,state,review_json,disclosure,turn_mode,"
+                "sandbox_snapshot_json,profile_snapshot_id,waived_policy_ids_json,confidentiality_mode) "
+                "VALUES(?,?,?,'streaming',NULL,?,?,?,?,?,?)",
                 (
                     tid,
                     sid,
@@ -689,6 +761,9 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     form.provenance if external else "local_only",
                     turn_mode,
                     json.dumps(overlay_dict, ensure_ascii=False) if turn_mode == "design_sandbox" else None,
+                    active_snapshot_id,
+                    json.dumps(waived_ids, ensure_ascii=False),
+                    confidentiality_mode,
                 ),
             )
         wire = Transport(db(), cfg, {}, adapter, unsupported, prepare=prepare)
@@ -760,6 +835,10 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         stage1_rule += (
                             "\n（当前处于架构沙盒模式：先画清当前诉求下的基准路径、核心约束与待取舍变量，正式多方案对比留待阶段二输出。）"
                         )
+                    if str_prompt_guard:
+                        stage1_rule += str_prompt_guard
+                    if waiver_banner:
+                        event("stage1_delta", text=waiver_banner + "\n\n")
                     async for delta in wire.fast(instruct(messages, stage1_rule)):
                         answer += delta
                         event("stage1_delta", text=delta)
@@ -818,7 +897,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     sandbox_rule = (
                         "站在跨境支付机构（跨境资金编排方）首席架构师与风控负责人第一人称视角，输出自然中文 Markdown 架构比选方案（不重复阶段一已列出的基础背景）。\n"
                         "1. 输出结构固定为四部分（使用标准 Markdown 二级/三级标题与标准 GFM 表格）：\n"
-                        "   - **选型总判断**：1–2 句明确结论，基于我方现有持牌资质与账户基线（机构档案）及本轮边界条件，说明优先推荐路径与核心分水岭。\n"
+                        "   - **选型总判断**：1–2 句明确结论，基于我方现有持牌资质与通道配置（机构档案）及本轮边界条件，说明优先推荐路径与核心分水岭。\n"
                         "   - **候选合规架构横向对比表**：标准 5 列 GFM 表格，横向对比 2–3 套异构可落地方案（如方案 A / 方案 B / 方案 C），固定列名："
                         "`方案与核心分工` | `牌照与账户前提` | `我方资金与合规敞口` | `合作银行接受度` | `落地代价与短板`（单元格内用中文分号分隔要点，尽量简洁控制在每格 20–40 字短句，勿用 HTML 标签）。\n"
                         "   - **合规红线与禁止情形**：1–3 条紧凑要点，明确指出该场景下常见但触碰法定红线或极易引发冻户关停的违规变形"
@@ -830,6 +909,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "优先聚焦支付机构自身资金与通道风险（冻结/止付、拒付追索、垫资损失、SVF 留存边界、代理行 De-risking）。\n"
                         "4. 篇幅控制：目标 600–1,100 字；结论先行、引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明。"
                         + custom_rule
+                        + str_prompt_guard
                     )
                     cards_task = asyncio.create_task(
                         wire.sandbox_options(
@@ -842,11 +922,19 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     extracted = await cards_task
                     final_answer = (extracted.get("final_answer") or "").strip()
                     effective_answer = final_answer or answer
+                    if waiver_banner and not effective_answer.startswith(waiver_banner):
+                        effective_answer = waiver_banner + "\n\n" + effective_answer
+                    if waiver_banner and final_answer and not final_answer.startswith(waiver_banner):
+                        final_answer = waiver_banner + "\n\n" + final_answer
                     effective_topology = turn_topology
                     if not (effective_topology.get("nodes") or []) and extracted["candidate_options"]:
                         first_topo = extracted["candidate_options"][0].get("preview_topology") or {}
                         if first_topo.get("nodes"):
                             effective_topology = first_topo
+                    applied_policies = [
+                        {"id": p["id"], "title": p["title"], "source_tier": p["source_tier"]}
+                        for p in (context_at_send.get("frame") or {}).get("workspace_private_knowledge") or []
+                    ]
                     sandbox_cards = {
                         "assessment_issues": [],
                         "client_advisories": extracted["client_advisories"],
@@ -856,8 +944,30 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "stage1_facts": stage1_facts,
                         "final_answer": final_answer,
                         "turn_topology": effective_topology,
+                        "profile_snapshot_id": active_snapshot_id,
+                        "applied_policies": applied_policies,
+                        "waived_policy_ids": waived_ids,
+                        "confidentiality_mode": confidentiality_mode,
                     }
+                    has_hyp, hyp_prereqs = detect_hypothesis_conditions(
+                        "design_sandbox",
+                        form.text,
+                        effective_answer,
+                        sandbox_cards,
+                        baseline=baseline,
+                        overlay=overlay,
+                    )
+                    sandbox_cards["has_hypothesis_conditions"] = has_hyp
+                    sandbox_cards["hypothesis_prerequisites"] = hyp_prereqs
+                    if has_hyp:
+                        sandbox_cards["hypothesis_tag"] = HYPOTHESIS_TAG
                     _remove_private_advice(sandbox_cards, [frame for _, frame in generated_inputs])
+                    if confidentiality_mode == "str_confidential":
+                        sandbox_cards["client_advisories"] = []
+                        sandbox_cards["merchant_tips"] = []
+                        sandbox_cards["merchant_tips_notice"] = STR_CONFIDENTIAL_NOTICE
+                    else:
+                        sandbox_cards["merchant_tips"] = list(sandbox_cards["client_advisories"])
                     event("cards_ready", **dict(sandbox_cards, review_notes=[], deep_verified=False))
                     notes = list(extracted.get("evasion_alerts") or [])
                     for alert in detect_red_line_conflicts(effective_answer, sandbox_cards, user_text=user_material):
@@ -872,10 +982,18 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     with atomic(db()):
                         db().execute("UPDATE messages SET body=? WHERE id=?", (effective_answer, aid))
                         db().execute(
-                            "UPDATE chat_turns SET state='complete',review_json=?,candidate_options_json=? WHERE id=?",
+                            """UPDATE chat_turns
+                               SET state='complete',review_json=?,candidate_options_json=?,
+                                   applied_policies_json=?,has_hypothesis_conditions=?,
+                                   hypothesis_prerequisites_json=?,confidentiality_mode=?
+                               WHERE id=?""",
                             (
                                 json.dumps(sandbox_cards, ensure_ascii=False),
                                 json.dumps(sandbox_cards["candidate_options"], ensure_ascii=False),
+                                json.dumps(applied_policies, ensure_ascii=False),
+                                1 if has_hyp else 0,
+                                json.dumps(hyp_prereqs, ensure_ascii=False),
+                                confidentiality_mode,
                                 tid,
                             ),
                         )
@@ -892,8 +1010,9 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停），"
                         "合规定性与客户层面风险排在其后；在具体风险展开上按“本品类或本结构独有风险 → 本地区或本贸易方式共有风险 → 普适控制”排序，"
                         "常规客户尽调、普通国家例行制裁筛查、银行一般同意这类普适控制最多一句带过，不得写成核心风险。\n"
-                        "3. 先判路径再用卡、不把未披露事实当已知、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
+                        "3. 先判路径再用卡、严守机构档案边界、不把未披露事实当已知、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
                         "再对照 applies_when 决定援引哪些卡片，不适用本案路径的规则不得套用。"
+                        "除非用户在当前提问中显式提出假设前提，否则严禁自行引入机构档案中不存在的牌照或银行通道。"
                         "用户没有说明的我方资质、名录登记子项、核定限额、资金存放位置等未披露事实，只能以条件句表述（“若……则……”），严禁断言“我方子项不含 / 已含”。"
                         "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
                         "未经证实不得定性违法，缺乏任何事实依据时不得宣称已核实或已合规；法定阻断须引用具体法规或来源。\n"
@@ -901,6 +1020,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "低风险问题给 0–1 个追问（事实充分时可给 0 个，无需凑问题）；不重复问已陈述的事实，不在追问中索要整批单证。\n"
                         "5. 篇幅与风格：正式判断结论控制在 350–650 字（事实清楚的低风险简单交易 200–400 字，两阶段合计不超过 1,000 字）；"
                         "结论先行、直截了当，不铺垫背景、不重复阶段一已列出的基础背景；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
+                        + str_prompt_guard
                     )
                     if locus_state["locus"] == "unclear":
                         review_rule += (
@@ -913,20 +1033,52 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     cards = await cards_task
                     final_answer = (cards.get("final_answer") or "").strip()
                     effective_answer = final_answer or answer
+                    if waiver_banner and not effective_answer.startswith(waiver_banner):
+                        effective_answer = waiver_banner + "\n\n" + effective_answer
+                    if waiver_banner and final_answer and not final_answer.startswith(waiver_banner):
+                        final_answer = waiver_banner + "\n\n" + final_answer
                     card_topology = cards.get("turn_topology")
                     effective_topology = (
                         card_topology
                         if isinstance(card_topology, dict) and len(card_topology.get("nodes") or []) >= 2
                         else turn_topology
                     )
-                    align_cards_with_answer(effective_answer, cards)
+                    has_hyp, hyp_prereqs = detect_hypothesis_conditions(
+                        "review",
+                        form.text,
+                        effective_answer,
+                        cards,
+                        baseline=baseline,
+                    )
+                    align_cards_with_answer(
+                        effective_answer,
+                        cards,
+                        has_hypothesis_conditions=has_hyp,
+                        hypothesis_prerequisites=hyp_prereqs,
+                    )
                     _remove_private_advice(cards, [frame for _, frame in generated_inputs])
+                    if confidentiality_mode == "str_confidential":
+                        cards["client_advisories"] = []
+                        cards["merchant_tips"] = []
+                        cards["merchant_tips_notice"] = STR_CONFIDENTIAL_NOTICE
+                    else:
+                        cards["merchant_tips"] = list(cards.get("client_advisories") or [])
+                    applied_policies = [
+                        {"id": p["id"], "title": p["title"], "source_tier": p["source_tier"]}
+                        for p in (context_at_send.get("frame") or {}).get("workspace_private_knowledge") or []
+                    ]
                     cards.update(
                         stage1_summary=answer,
                         stage1_facts=stage1_facts,
                         final_answer=final_answer,
                         turn_topology=effective_topology,
                         turn_mode="review",
+                        profile_snapshot_id=active_snapshot_id,
+                        applied_policies=applied_policies,
+                        waived_policy_ids=waived_ids,
+                        has_hypothesis_conditions=has_hyp,
+                        hypothesis_prerequisites=hyp_prereqs,
+                        confidentiality_mode=confidentiality_mode,
                     )
                     event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
                     notes = await wire.compare(messages, effective_answer, cards)
@@ -937,11 +1089,22 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                                  turn_context=context_at_send["frame"])
                     with atomic(db()):
                         for package in cards["fact_proposals"]:
-                            stage_package(db(), sid, package, tid)
+                            stage_package(db(), sid, package, tid, turn_mode="review")
                         db().execute("UPDATE messages SET body=? WHERE id=?", (effective_answer, aid))
                         db().execute(
-                            "UPDATE chat_turns SET state='complete',review_json=? WHERE id=?",
-                            (json.dumps(cards, ensure_ascii=False), tid),
+                            """UPDATE chat_turns
+                               SET state='complete',review_json=?,applied_policies_json=?,
+                                   has_hypothesis_conditions=?,hypothesis_prerequisites_json=?,
+                                   confidentiality_mode=?
+                               WHERE id=?""",
+                            (
+                                json.dumps(cards, ensure_ascii=False),
+                                json.dumps(applied_policies, ensure_ascii=False),
+                                1 if has_hyp else 0,
+                                json.dumps(hyp_prereqs, ensure_ascii=False),
+                                confidentiality_mode,
+                                tid,
+                            ),
                         )
                     event("stage2_done", **cards)
             except asyncio.CancelledError:
@@ -987,7 +1150,12 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             if active.get(sid) is done:
                 active.pop(sid, None)
 
-        event("turn_started", turn_mode=turn_mode)
+        event(
+            "turn_started",
+            turn_mode=turn_mode,
+            profile_snapshot_id=active_snapshot_id,
+            confidentiality_mode=confidentiality_mode,
+        )
         task = active[sid] = asyncio.create_task(work())
         task.add_done_callback(settled)
 
@@ -1009,7 +1177,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
     app.include_router(register_assessments(db, db_path, store))
     app.include_router(register_private_knowledge(db))
     app.include_router(register_regwatch(db))
-    app.include_router(register_governance(db))
+    app.include_router(register_governance(db, store=store, adapter=adapter))
     dist = ROOT / "frontend" / "dist"
     if dist.exists():
         app.mount("/", StaticFiles(directory=dist, html=True), name="studio")

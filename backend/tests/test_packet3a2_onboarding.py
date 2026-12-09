@@ -147,13 +147,30 @@ def test_model_connectivity_permission_error_surfaces_gate_reason(tmp_path):
 def test_workspace_initialization_templates(tmp_path):
     app = create_app(tmp_path / "templates.db", ModelStore(tmp_path))
     with TestClient(app, base_url="http://127.0.0.1") as client:
-        # 1. HK MSO single-license template
+        # 1. Onboarding presets return pure form drafts with zero DB writes
+        presets_resp = client.get("/api/onboarding/presets")
+        assert presets_resp.status_code == 200
+        presets = {p["preset_id"]: p for p in presets_resp.json()["presets"]}
+        assert {"hk_mso", "hk_sg_hub", "cn_hk_dual_hub", "blank"}.issubset(presets)
+
+        # 2. POST /api/workspaces creates an empty container without silent profile writes
         r_mso = client.post(
             "/api/workspaces",
-            json={"name": "香港单牌照机构样本", "template": "hk_mso"},
+            json={"name": "机构甲香港单牌照样本", "template": "hk_mso"},
         )
         assert r_mso.status_code == 200
         wid_mso = r_mso.json()["id"]
+        assert r_mso.json()["onboarding_completed"] == 0
+        rec_before = client.get(f"/api/workspaces/{wid_mso}/records").json()
+        assert rec_before["entities"] == [] and rec_before["licenses"] == [] and rec_before["accounts"] == []
+
+        # Commit HK MSO preset draft through two-step change review snapshot
+        commit_mso = client.post(
+            f"/api/workspaces/{wid_mso}/profile-snapshot/commit",
+            json={**presets["hk_mso"]["draft"], "change_basis": "首次建档确认"},
+        )
+        assert commit_mso.status_code == 200
+        assert commit_mso.json()["onboarding_completed"] == 1
         rec_mso = client.get(f"/api/workspaces/{wid_mso}/records").json()
         assert len(rec_mso["entities"]) == 1
         assert rec_mso["entities"][0]["jurisdiction"] == "HK"
@@ -165,19 +182,25 @@ def test_workspace_initialization_templates(tmp_path):
         assert rec_mso["accounts"][0]["setoff_waived_status"] == "unknown"
         assert rec_mso["accounts"][0]["legal_holder_entity_id"] == rec_mso["entities"][0]["id"]
 
-        # 2. HK + SG dual-hub template
+        # 3. HK + SG dual-hub preset committed through snapshot review
         r_hub = client.post(
             "/api/workspaces",
-            json={"name": "港新双枢纽机构样本", "template": "hk_sg_hub"},
+            json={"name": "机构乙港新双枢纽样本", "template": "hk_sg_hub"},
         )
         assert r_hub.status_code == 200
         wid_hub = r_hub.json()["id"]
+        assert client.get(f"/api/workspaces/{wid_hub}/records").json()["entities"] == []
+        commit_hub = client.post(
+            f"/api/workspaces/{wid_hub}/profile-snapshot/commit",
+            json={**presets["hk_sg_hub"]["draft"], "change_basis": "港新双持牌首次建档"},
+        )
+        assert commit_hub.status_code == 200
         rec_hub = client.get(f"/api/workspaces/{wid_hub}/records").json()
         assert {e["jurisdiction"] for e in rec_hub["entities"]} == {"HK", "SG"}
         assert {l["license_kind"] for l in rec_hub["licenses"]} == {"HK_MSO", "SG_MPI"}
-        assert rec_hub["accounts"] == []
+        assert len(rec_hub["accounts"]) == 2
 
-        # 3. Blank template (explicit and omitted default)
+        # 4. Blank workspace (explicit and omitted default)
         for payload in (
             {"name": "空白机构样本A", "template": "blank"},
             {"name": "空白机构样本B"},
@@ -189,7 +212,7 @@ def test_workspace_initialization_templates(tmp_path):
             assert rec_blank["licenses"] == []
             assert rec_blank["accounts"] == []
 
-        # 4. Invalid template rejected with 422
+        # 5. Invalid template rejected with 422
         assert (
             client.post(
                 "/api/workspaces",

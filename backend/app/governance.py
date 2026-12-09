@@ -10,12 +10,25 @@ from pydantic import ValidationError
 
 from . import impact
 from .db import atomic
+from .org_profile import (
+    ParseDraftInput,
+    ProfileCommitInput,
+    ProfileDraftPayload,
+    RiskControlsInput,
+    commit_profile_snapshot,
+    get_onboarding_presets,
+    get_risk_controls,
+    parse_org_profile_draft,
+    preview_profile_diff,
+    upsert_risk_controls,
+)
 from .proposals import (
     AccountFields,
     Closed,
     CorridorFields,
     DateText,
     EntityFields,
+    FlowFields,
     LicenseFields,
     Package,
     TABLES,
@@ -54,7 +67,7 @@ class Name(Closed):
 
 class CreateWorkspace(Closed):
     name: Text
-    template: Literal["blank", "hk_mso", "hk_sg_hub"] = "blank"
+    template: Literal["blank", "hk_mso", "hk_sg_hub", "cn_hk_dual_hub"] = "blank"
 
 
 class Bind(Closed):
@@ -265,108 +278,75 @@ MODELS = {
     "licenses": LicenseFields,
     "accounts": AccountFields,
     "corridors": CorridorFields,
+    "flows": FlowFields,
     "evidences": Evidence,
     "controls": Control,
 }
 
 
-def register_governance(db):
+def register_governance(db, store=None, adapter=None):
     api = APIRouter(prefix="/api")
+
+    @api.get("/onboarding/presets")
+    async def onboarding_presets():
+        return {"presets": get_onboarding_presets()}
 
     @api.post("/workspaces")
     async def create(form: CreateWorkspace):
         wid = uuid4().hex
         with atomic(db()):
-            db().execute("INSERT INTO workspaces(id,name) VALUES (?,?)", (wid, form.name.strip()))
-            if form.template == "hk_mso":
-                hk_eid = uuid4().hex
-                hk_aid = uuid4().hex
-                hk_cid = uuid4().hex
-                insert(db(), "entities", {
-                    "id": hk_eid,
-                    "workspace_id": wid,
-                    "name": "香港持牌主体（MSO）",
-                    "entity_kind": "licensed_psp",
-                    "jurisdiction": "HK",
-                })
-                insert(db(), "licenses", {
-                    "id": uuid4().hex,
-                    "workspace_id": wid,
-                    "entity_id": hk_eid,
-                    "license_kind": "HK_MSO",
-                    "scope_desc": "货币兑换及跨境汇款服务",
-                })
-                insert(db(), "accounts", {
-                    "id": hk_aid,
-                    "workspace_id": wid,
-                    "name": "香港合作银行结算账户",
-                    "account_kind": "bank_settlement",
-                    "legal_holder_entity_id": hk_eid,
-                    "instruction_controller_entity_id": hk_eid,
-                    "legal_ownership_status": "unknown",
-                    "setoff_waived_status": "unknown",
-                })
-                insert(db(), "corridors", {
-                    "id": hk_cid,
-                    "workspace_id": wid,
-                    "name": "香港 MSO 标准跨境收付走廊",
-                    "owner_entity_id": hk_eid,
-                })
-                insert(db(), "flows", {
-                    "id": uuid4().hex,
-                    "workspace_id": wid,
-                    "corridor_id": hk_cid,
-                    "flow_kind": "fund_flow",
-                    "from_entity_id": hk_eid,
-                    "via_account_id": hk_aid,
-                })
-            elif form.template == "hk_sg_hub":
-                hk_eid = uuid4().hex
-                sg_eid = uuid4().hex
-                hub_cid = uuid4().hex
-                insert(db(), "entities", {
-                    "id": hk_eid,
-                    "workspace_id": wid,
-                    "name": "香港持牌主体（MSO）",
-                    "entity_kind": "licensed_psp",
-                    "jurisdiction": "HK",
-                })
-                insert(db(), "licenses", {
-                    "id": uuid4().hex,
-                    "workspace_id": wid,
-                    "entity_id": hk_eid,
-                    "license_kind": "HK_MSO",
-                    "scope_desc": "货币兑换及跨境汇款服务",
-                })
-                insert(db(), "entities", {
-                    "id": sg_eid,
-                    "workspace_id": wid,
-                    "name": "新加坡持牌主体（MPI）",
-                    "entity_kind": "licensed_psp",
-                    "jurisdiction": "SG",
-                })
-                insert(db(), "licenses", {
-                    "id": uuid4().hex,
-                    "workspace_id": wid,
-                    "entity_id": sg_eid,
-                    "license_kind": "SG_MPI",
-                    "scope_desc": "跨境汇款及商户收单等大型支付机构受规管服务",
-                })
-                insert(db(), "corridors", {
-                    "id": hub_cid,
-                    "workspace_id": wid,
-                    "name": "港新双枢纽跨境清算走廊",
-                    "owner_entity_id": sg_eid,
-                })
-                insert(db(), "flows", {
-                    "id": uuid4().hex,
-                    "workspace_id": wid,
-                    "corridor_id": hub_cid,
-                    "flow_kind": "fund_flow",
-                    "from_entity_id": sg_eid,
-                    "to_entity_id": hk_eid,
-                })
-        return {"id": wid, "template": form.template}
+            db().execute(
+                "INSERT INTO workspaces(id,name,onboarding_completed,unlicensed_elsewhere_declared) VALUES (?,?,0,1)",
+                (wid, form.name.strip()),
+            )
+        return {
+            "id": wid,
+            "name": form.name.strip(),
+            "template": form.template,
+            "onboarding_completed": 0,
+            "active_snapshot_id": None,
+            "unlicensed_elsewhere_declared": 1,
+        }
+
+    @api.post("/workspaces/{wid}/onboarding/parse-draft")
+    async def parse_draft(wid: str, form: ParseDraftInput):
+        one(db(), "SELECT id FROM workspaces WHERE id=?", (wid,))
+        return await parse_org_profile_draft(db(), wid, form, store=store, adapter=adapter)
+
+    @api.post("/workspaces/{wid}/profile-snapshot/preview-diff")
+    async def profile_preview_diff(wid: str, form: ProfileDraftPayload):
+        return preview_profile_diff(db(), wid, form)
+
+    @api.post("/workspaces/{wid}/profile-snapshot/commit")
+    async def profile_commit(wid: str, form: ProfileCommitInput):
+        return commit_profile_snapshot(db(), wid, form)
+
+    @api.get("/workspaces/{wid}/profile-snapshots")
+    async def list_profile_snapshots(wid: str):
+        one(db(), "SELECT id FROM workspaces WHERE id=?", (wid,))
+        return rows(
+            db(),
+            """SELECT snapshot_id, workspace_id, revision_no, effective_date, display_label,
+                      snapshot_sha256, change_basis, created_at
+               FROM org_profile_snapshots WHERE workspace_id=? ORDER BY revision_no DESC""",
+            (wid,),
+        )
+
+    @api.get("/workspaces/{wid}/profile-snapshots/{snapshot_id}")
+    async def get_profile_snapshot(wid: str, snapshot_id: str):
+        return one(
+            db(),
+            "SELECT * FROM org_profile_snapshots WHERE workspace_id=? AND snapshot_id=?",
+            (wid, snapshot_id),
+        )
+
+    @api.get("/workspaces/{wid}/risk-controls")
+    async def read_risk_controls(wid: str):
+        return get_risk_controls(db(), wid)
+
+    @api.put("/workspaces/{wid}/risk-controls")
+    async def write_risk_controls(wid: str, form: RiskControlsInput):
+        return upsert_risk_controls(db(), wid, form)
 
     @api.patch("/workspaces/{wid}")
     async def rename(wid: str, form: Name):
@@ -464,6 +444,29 @@ def register_governance(db):
             except ValidationError:
                 raise HTTPException(422, "请检查档案字段、日期和必填项")
             links = {k: fields.pop(k) for k in ("corridor_ids", "entity_ids") if k in fields}
+            if table == "corridors" and fields.get("owner_entity_id"):
+                if not db().execute(
+                    "SELECT 1 FROM entities WHERE workspace_id=? AND id=? AND is_active=1",
+                    (wid, fields["owner_entity_id"]),
+                ).fetchone():
+                    raise HTTPException(409, "所引用的主体不存在或已停用，仅允许引用当前工作区已启用主体")
+            if table == "flows":
+                if not db().execute(
+                    "SELECT 1 FROM corridors WHERE workspace_id=? AND id=?",
+                    (wid, fields["corridor_id"]),
+                ).fetchone():
+                    raise HTTPException(409, "所引用的业务路径不存在或不属于当前工作区")
+                for col in ("from_entity_id", "to_entity_id"):
+                    if fields.get(col) and not db().execute(
+                        "SELECT 1 FROM entities WHERE workspace_id=? AND id=? AND is_active=1",
+                        (wid, fields[col]),
+                    ).fetchone():
+                        raise HTTPException(409, "所引用的主体不存在或已停用，仅允许引用当前工作区已启用主体")
+                if fields.get("via_account_id") and not db().execute(
+                    "SELECT 1 FROM accounts WHERE workspace_id=? AND id=? AND is_active=1",
+                    (wid, fields["via_account_id"]),
+                ).fetchone():
+                    raise HTTPException(409, "所引用的通道账户不存在或已停用，仅允许引用当前工作区已启用通道")
             if key:
                 if table == "evidences" and fields["description"] != old["description"]:
                     fields.update(status="unverified", verified_at=None, verified_note=None)

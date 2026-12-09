@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
+from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import mkstemp
 from uuid import uuid4
@@ -62,6 +63,69 @@ def _migrate(db):
             if statement.strip():
                 raise RuntimeError(f"Incomplete migration: {file.name}")
             db.execute("INSERT INTO schema_migrations(version) VALUES (?)", (version,))
+            if version == 10:
+                _backfill_v10(db)
+
+
+def _backfill_v10(db):
+    """Smoothly upgrade legacy workspaces with existing profile rows and unbound sessions."""
+    today = date.today().isoformat()
+    created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    workspaces = db.execute(
+        "SELECT id, unlicensed_elsewhere_declared, active_snapshot_id FROM workspaces ORDER BY rowid"
+    ).fetchall()
+    for ws in workspaces:
+        wid = ws["id"]
+        if ws["active_snapshot_id"]:
+            continue
+        entities = [
+            dict(r)
+            for r in db.execute(
+                "SELECT * FROM entities WHERE workspace_id=? ORDER BY rowid", (wid,)
+            )
+        ]
+        licenses = [
+            dict(r)
+            for r in db.execute(
+                "SELECT * FROM licenses WHERE workspace_id=? ORDER BY rowid", (wid,)
+            )
+        ]
+        accounts = [
+            dict(r)
+            for r in db.execute(
+                "SELECT * FROM accounts WHERE workspace_id=? ORDER BY rowid", (wid,)
+            )
+        ]
+        if not (entities or licenses or accounts):
+            continue
+        snapshot_payload = {
+            "entities": entities,
+            "licenses": licenses,
+            "accounts": accounts,
+            "unlicensed_elsewhere_declared": bool(ws["unlicensed_elsewhere_declared"]),
+        }
+        snap_json = json.dumps(snapshot_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        snap_sha = hashlib.sha256(snap_json.encode()).hexdigest()
+        snap_id = uuid4().hex
+        label = f"{today} 生效版"
+        diff_json = json.dumps({"summary": "存量档案迁移初始化", "diffs": []}, ensure_ascii=False)
+        db.execute(
+            """INSERT INTO org_profile_snapshots(
+                snapshot_id, workspace_id, revision_no, effective_date, display_label,
+                snapshot_json, snapshot_sha256, diff_json, change_basis, created_at
+            ) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (snap_id, wid, 1, today, label, snap_json, snap_sha, diff_json, "存量档案迁移初始化", created_at),
+        )
+        db.execute(
+            "UPDATE workspaces SET active_snapshot_id=?, onboarding_completed=1 WHERE id=?",
+            (snap_id, wid),
+        )
+    default_ws = db.execute("SELECT id FROM workspaces WHERE is_default=1 LIMIT 1").fetchone()
+    if default_ws:
+        db.execute(
+            "UPDATE sessions SET workspace_id=? WHERE workspace_id IS NULL",
+            (default_ws["id"],),
+        )
 
 
 def _private_path(path):
@@ -181,8 +245,16 @@ def snapshot_data(raw):
 
 def _snapshot_digest(db, row):
     archive = dict(row)
-    for field in ("status", "snapshot_sha256"):
-        del archive[field]
+    for field in ("status", "snapshot_sha256", "profile_updated_since_finalized"):
+        archive.pop(field, None)
+    v10_meta = ("profile_snapshot_id", "profile_snapshot_label", "contains_policy_waiver")
+    if (
+        archive.get("profile_snapshot_id") is None
+        and archive.get("profile_snapshot_label") is None
+        and not archive.get("contains_policy_waiver")
+    ):
+        for name in v10_meta:
+            archive.pop(name, None)
     archive["issues"] = []
     for issue in db.execute("SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY id", (row["id"],)):
         fields = dict(issue)
@@ -203,6 +275,21 @@ def finalize_assessment(db, assessment_id):
         row = db.execute("SELECT * FROM assessments WHERE id=?", (assessment_id,)).fetchone()
         if row is None or row["status"] != "draft" or row["degraded_mode"]:
             raise ValueError("A healthy draft assessment is required")
+        if "contains_policy_waiver" in row.keys() and row["contains_policy_waiver"]:
+            decision_kinds = [
+                r[0]
+                for r in db.execute(
+                    """SELECT d.decision_kind FROM decisions d
+                    JOIN assessment_issues i ON d.issue_id=i.id
+                    WHERE i.assessment_id=?""",
+                    (assessment_id,),
+                )
+            ]
+            if "accept_lawful_residual_risk" in decision_kinds or not any(
+                k in ("approve_internal_policy_exception", "defer_or_reject_business")
+                for k in decision_kinds
+            ):
+                raise ValueError("policy waiver requires exception decision")
         if db.execute("SELECT 1 FROM schema_migrations WHERE version=5").fetchone():
             snapshot = snapshot_data(row["snapshot_json"])
             snapshot["formal_decisions"] = [dict(d) for d in db.execute("""
@@ -228,12 +315,23 @@ def revise_assessment(db, previous_id):
         if not verify_snapshot(db, previous_id):
             raise ValueError("A verified finalized predecessor is required")
         revision_id = uuid4().hex
-        db.execute("""
-            INSERT INTO assessments(id, workspace_id, session_id, prev_assessment_id,
-                                    assessment_date, snapshot_json)
-            SELECT ?, workspace_id, session_id, id, assessment_date, snapshot_json
-            FROM assessments WHERE id=?
-        """, (revision_id, previous_id))
+        has_v10 = db.execute("SELECT 1 FROM schema_migrations WHERE version=10").fetchone()
+        if has_v10:
+            db.execute("""
+                INSERT INTO assessments(id, workspace_id, session_id, prev_assessment_id,
+                                        assessment_date, snapshot_json,
+                                        profile_snapshot_id, profile_snapshot_label, contains_policy_waiver)
+                SELECT ?, workspace_id, session_id, id, assessment_date, snapshot_json,
+                       profile_snapshot_id, profile_snapshot_label, contains_policy_waiver
+                FROM assessments WHERE id=?
+            """, (revision_id, previous_id))
+        else:
+            db.execute("""
+                INSERT INTO assessments(id, workspace_id, session_id, prev_assessment_id,
+                                        assessment_date, snapshot_json)
+                SELECT ?, workspace_id, session_id, id, assessment_date, snapshot_json
+                FROM assessments WHERE id=?
+            """, (revision_id, previous_id))
         before = db.execute("SELECT snapshot_json FROM assessments WHERE id=?", (previous_id,)).fetchone()
         snapshot = snapshot_data(before[0])
         origins = snapshot.get("issue_origins", {})

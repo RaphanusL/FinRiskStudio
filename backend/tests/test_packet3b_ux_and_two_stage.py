@@ -100,7 +100,30 @@ def test_1_two_stage_sse_order_live_topology_and_cross_turn_memory(tmp_path):
 
     app = _make_app(tmp_path, "two-stage", provider)
     with TestClient(app, base_url="http://127.0.0.1") as client:
-        wid = client.post("/api/workspaces", json={"name": "香港单牌照测试", "template": "hk_mso"}).json()["id"]
+        wid = client.post("/api/workspaces", json={"name": "香港单牌照测试"}).json()["id"]
+        assert client.post(
+            f"/api/workspaces/{wid}/profile-snapshot/commit",
+            json={
+                "mode": "full",
+                "unlicensed_elsewhere_declared": True,
+                "change_basis": "单测初始化香港持牌主体",
+                "entities": [
+                    {"ref": "@hk", "name": "香港持牌主体（MSO）", "entity_kind": "licensed_psp", "jurisdiction": "HK"}
+                ],
+                "licenses": [
+                    {"ref": "@lic", "entity_id": "@hk", "license_kind": "HK_MSO", "scope_desc": "货币兑换及跨境汇款服务"}
+                ],
+                "accounts": [
+                    {
+                        "ref": "@acc",
+                        "name": "香港合作银行结算账户",
+                        "account_kind": "bank_settlement",
+                        "legal_holder_entity_id": "@hk",
+                        "instruction_controller_entity_id": "@hk",
+                    }
+                ],
+            },
+        ).status_code == 200
         sid = client.post("/api/sessions", json={"title": "两阶段审单", "workspace_id": wid}).json()["id"]
 
         resp1 = client.post(
@@ -209,20 +232,28 @@ def test_3_simplified_rail_and_frontend_ux_contracts():
 def test_4_templates_default_topology_and_two_layer_quick_extract(tmp_path):
     app = _make_app(tmp_path, "archive-3b", lambda req: httpx.Response(200, json={"choices": []}))
     with TestClient(app, base_url="http://127.0.0.1") as client:
-        # 1. Templates include default corridor & flow skeleton
+        # 1. Presets are form drafts only; workspace creation stays empty until snapshot commit
+        presets = {p["preset_id"]: p["draft"] for p in client.get("/api/onboarding/presets").json()["presets"]}
         wid_mso = client.post("/api/workspaces", json={"name": "MSO拓扑模板", "template": "hk_mso"}).json()["id"]
+        assert client.get(f"/api/workspaces/{wid_mso}/records").json()["entities"] == []
+        assert client.post(
+            f"/api/workspaces/{wid_mso}/profile-snapshot/commit",
+            json={**presets["hk_mso"], "change_basis": "确认香港 MSO 草稿建档"},
+        ).status_code == 200
         rec_mso = client.get(f"/api/workspaces/{wid_mso}/records").json()
-        assert len(rec_mso["corridors"]) == 1
-        assert len(rec_mso["flows"]) == 1
-        assert rec_mso["flows"][0]["flow_kind"] == "fund_flow"
-        assert rec_mso["flows"][0]["from_entity_id"] == rec_mso["entities"][0]["id"]
-        assert rec_mso["flows"][0]["via_account_id"] == rec_mso["accounts"][0]["id"]
+        assert len(rec_mso["entities"]) == 1
+        assert len(rec_mso["licenses"]) == 1
+        assert len(rec_mso["accounts"]) == 1
 
         wid_hub = client.post("/api/workspaces", json={"name": "双枢纽拓扑模板", "template": "hk_sg_hub"}).json()["id"]
+        assert client.post(
+            f"/api/workspaces/{wid_hub}/profile-snapshot/commit",
+            json={**presets["hk_sg_hub"], "change_basis": "确认港新双持牌草稿建档"},
+        ).status_code == 200
         rec_hub = client.get(f"/api/workspaces/{wid_hub}/records").json()
-        assert len(rec_hub["corridors"]) == 1
-        assert len(rec_hub["flows"]) == 1
-        assert rec_hub["accounts"] == []
+        assert len(rec_hub["entities"]) == 2
+        assert len(rec_hub["licenses"]) == 2
+        assert len(rec_hub["accounts"]) == 2
 
         # 2. One-sentence quick profile extraction previews without mutating DB, then applies atomically
         wid_blank = client.post("/api/workspaces", json={"name": "一句话建档工作区", "template": "blank"}).json()["id"]
@@ -247,12 +278,12 @@ def test_4_templates_default_topology_and_two_layer_quick_extract(tmp_path):
         assert len(after["accounts"]) == 1 and "USD/HKD" in after["accounts"][0]["name"]
         assert len(after["facts"]) == 1 and after["facts"][0]["field_name"] == "settlement_currencies"
 
-        # 3. Verify zero new database tables (strictly 30 logical tables excluding FTS5 shadow tables) & FK integrity
+        # 3. Verify logical table count (32 tables excluding FTS5 shadow tables) & FK integrity
         db = app.state.db
         table_count = db.execute(
             "SELECT count(*) FROM sqlite_master WHERE type='table' "
             "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts_%'"
         ).fetchone()[0]
-        assert table_count == 30
-        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 9
+        assert table_count == 32
+        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 10
         assert db.execute("PRAGMA foreign_key_check").fetchone() is None

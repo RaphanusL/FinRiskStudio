@@ -21,6 +21,7 @@ TABLE_NAMES = set("""
     assessments assessment_issues actions decisions knowledge_items knowledge_fts
     egress_audit_log schema_migrations chat_turns chat_risk_decisions control_tests
     change_events impact_links private_knowledge private_knowledge_fts
+    org_profile_snapshots workspace_risk_controls
 """.split())
 
 

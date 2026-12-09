@@ -146,8 +146,9 @@ def private_metadata(db, wid, scope, assessment_day=None):
     return result
 
 
-def recall_private(db, wid, query, assessment_day, review_day, *, entity_ids=(), corridor_ids=(), external=False):
+def recall_private(db, wid, query, assessment_day, review_day, *, entity_ids=(), corridor_ids=(), external=False, waived_policy_ids=()):
     valid, stale, versions = [], [], {}
+    waived_set = {str(pid).strip() for pid in (waived_policy_ids or ()) if str(pid).strip()}
     if not wid:
         return valid, stale, versions, [], False
     candidates = rows(db, """SELECT * FROM private_knowledge WHERE workspace_id=? AND superseded_by_id IS NULL
@@ -198,6 +199,8 @@ def recall_private(db, wid, query, assessment_day, review_day, *, entity_ids=(),
     ranked.sort(key=lambda item: (tuple(-v for v in item[0]), item[1]["id"]))
     restricted = any(r["sensitivity"] == "restricted_str" for _, r in ranked)
     for _, r in ranked:
+        if r["id"] in waived_set:
+            continue
         if external and not externally_allowed(r):
             continue
         overdue = r["review_due_date"] < review_day

@@ -51,13 +51,15 @@ def _seed_turn(db, sid, tid, aid, *, commercial_issue=False):
 def test_session_rename_validation_and_persistence(tmp_path):
     app = _make_client(tmp_path)
     with TestClient(app, base_url="http://127.0.0.1") as client:
-        sid = client.post("/api/sessions", json={"title": "初始标题"}).json()["id"]
+        wid = client.post("/api/workspaces", json={"name": "机构甲工作区"}).json()["id"]
+        sid = client.post("/api/sessions", json={"title": "初始标题", "workspace_id": wid}).json()["id"]
 
         ok = client.patch(f"/api/sessions/{sid}", json={"title": "  新整理标题  "})
         assert ok.status_code == 200
         assert ok.json() == {"id": sid, "title": "新整理标题"}
         assert client.get(f"/api/sessions/{sid}").json()["session"]["title"] == "新整理标题"
-        assert client.get("/api/sessions").json()[0]["title"] == "新整理标题"
+        assert client.get("/api/sessions").status_code == 422
+        assert client.get(f"/api/sessions?workspace_id={wid}").json()[0]["title"] == "新整理标题"
 
         # Blank / whitespace-only title rejected
         assert client.patch(f"/api/sessions/{sid}", json={"title": ""}).status_code == 422
@@ -150,8 +152,8 @@ def test_session_delete_rejects_assessment_and_confirmed_proposal_with_409(tmp_p
 def test_default_workspace_api_and_migration_0008_uniqueness(tmp_path):
     app = _make_client(tmp_path)
     with TestClient(app, base_url="http://127.0.0.1") as client:
-        w1 = client.post("/api/workspaces", json={"name": "我方香港持牌底牌"}).json()["id"]
-        w2 = client.post("/api/workspaces", json={"name": "新加坡子公司底牌"}).json()["id"]
+        w1 = client.post("/api/workspaces", json={"name": "香港持牌子公司档案"}).json()["id"]
+        w2 = client.post("/api/workspaces", json={"name": "新加坡持牌子公司档案"}).json()["id"]
 
         initial = {w["id"]: w["is_default"] for w in client.get("/api/workspaces").json()}
         assert initial == {w1: 0, w2: 0}

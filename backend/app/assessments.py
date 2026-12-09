@@ -155,6 +155,17 @@ def register_assessments(db, database_path, store):
             if len(ids) != len(issues) or not set(ids).issubset(entities):
                 raise HTTPException(409, "请为每条议题选择本工作区已建档的风险承受主体")
             aid = uuid4().hex
+            waived_ids = json.loads(turn.get("waived_policy_ids_json") or "[]")
+            contains_policy_waiver = 1 if waived_ids else 0
+            snap_id = turn.get("profile_snapshot_id")
+            snap_label = None
+            if snap_id:
+                snap_row = db().execute(
+                    "SELECT display_label FROM org_profile_snapshots WHERE snapshot_id=?",
+                    (snap_id,),
+                ).fetchone()
+                if snap_row:
+                    snap_label = snap_row["display_label"]
             snap = dict(
                 source_turn_id=tid,
                 question=turn["question"],
@@ -166,6 +177,7 @@ def register_assessments(db, database_path, store):
                 client_advisories=review["client_advisories"],
                 merchant_doc_requests=form.merchant_doc_requests,
                 candidate_decisions={},
+                waived_policy_ids=waived_ids,
             )
             insert(
                 db(),
@@ -175,6 +187,9 @@ def register_assessments(db, database_path, store):
                     session_id=turn["session_id"],
                     workspace_id=wid,
                     assessment_date=date.today().isoformat(),
+                    profile_snapshot_id=snap_id,
+                    profile_snapshot_label=snap_label,
+                    contains_policy_waiver=contains_policy_waiver,
                 ),
             )
             for n, (issue, eid) in enumerate(zip(issues, ids)):
@@ -211,6 +226,8 @@ def register_assessments(db, database_path, store):
         found = rows(
             db(),
             """SELECT id,status,prev_assessment_id,assessment_date,
+            profile_snapshot_id,profile_snapshot_label,contains_policy_waiver,
+            profile_updated_since_finalized,
             json_extract(snapshot_json,'$.question') title FROM assessments WHERE workspace_id=? ORDER BY rowid DESC""",
             (wid,),
         )
@@ -246,6 +263,12 @@ def register_assessments(db, database_path, store):
     async def decide(iid: str, form: FormalDecision):
         with atomic(db()):
             issue = issue_record(db(), iid)
+            parent = assessment(db(), issue["assessment_id"], True)
+            if parent.get("contains_policy_waiver") and form.decision_kind == "accept_lawful_residual_risk":
+                raise HTTPException(
+                    409,
+                    "本评估包含内部口径豁免测算，禁止按常规残余风险通过，须选择「批准内部制度例外」或「暂缓或拒绝业务」",
+                )
             key = uuid4().hex
             insert(
                 db(),

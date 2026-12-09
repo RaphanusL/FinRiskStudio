@@ -238,7 +238,7 @@ class SandboxOptionsPayload(BaseModel):
     client_advisories: list[ClientAdvisory] = Field(default_factory=list)
     final_answer: str = Field(
         default="",
-        description="阶段二完整架构比选结论（选型总判断 + 5列横向对比表 + 伪捷径排雷 + 1–2个关键决策追问）",
+        description="阶段二完整架构比选结论（选型总判断 + 5列横向对比表 + 合规红线与禁止情形 + 1–2个关键决策追问）",
     )
 
 
@@ -502,7 +502,7 @@ _SANDBOX_EXTRA_EVASION_RULES = (
 
 
 _REDLINE_WARNING_HEADING = re.compile(
-    r"^\s*(?:#{1,4}\s*[^\n]*|\*\*[一二三四五六七八九十0-9、.．\s]*)(?:红线排雷|合规红线|严禁触碰|伪捷径|禁止事项|禁止情形|红线警示)"
+    r"^\s*(?:#{1,4}\s*[^\n]*|\*\*[一二三四五六七八九十0-9、.．\s]*)(?:合规红线|严禁触碰|伪捷径|禁止事项|禁止情形|红线警示)"
 )
 _SECTION_HEADING_LINE = re.compile(
     r"^\s*(?:#{1,4}\s+.+|\*\*[^*\n]{1,48}\*\*[：:]?\s*)$"
@@ -947,12 +947,168 @@ def is_unconditional_pass_answer(answer: str) -> bool:
     return bool(_PASS_OPENING_CUES.search(lead)) and not bool(_BLOCK_OR_CONDITIONAL_OPENING_CUES.search(lead))
 
 
-def align_cards_with_answer(answer: str, cards: dict) -> dict:
-    """Downgrade pre-launch blocking cards to routine_check when fast answer is unconditional pass."""
-    if not isinstance(cards, dict) or not is_unconditional_pass_answer(answer):
+STR_CONFIDENTIAL_NOTICE = (
+    "当前讨论涉及可疑交易报告或协助调查事项。依据法定保密与禁止通风报信要求，"
+    "本轮不生成对客沟通提示，请勿向客户披露核查原因。"
+)
+HYPOTHESIS_TAG = "含假设条件（涉及尚未具备的资质或通道）"
+
+_STR_PRIMARY_RE = re.compile(
+    r"(?<![A-Za-z])(?:STR|JFIU|LNC|FIU)(?![A-Za-z])|"
+    r"可疑交易报告|可疑交易上报|联合财富情报组|不同意处理书|反洗钱协查|协查止付|通风报信|tipping[\s-]*off",
+    re.I,
+)
+_STR_ACTION_RE = re.compile(
+    r"催款|答复|回复|告知|解释|通知|沟通|退汇|原路退回|退款|止付|冻结|放款|怎么说|如何回|商户|客户|话术"
+)
+_STR_IMMEDIATE_RE = re.compile(
+    r"不同意处理书|(?<![A-Za-z])LNC(?![A-Za-z])|反洗钱协查止付|通风报信|tipping[\s-]*off|"
+    r"(?:已|拟|正在)(?:报送|提交|上报|申报)[^。！？；\n]{0,12}(?:可疑交易|STR|JFIU)",
+    re.I,
+)
+
+
+def detect_str_confidential_context(text: str) -> bool:
+    """Deterministically detect in-flight STR/JFIU/LNC handling contexts to prevent tipping-off."""
+    raw = (text or "").strip()
+    if not raw:
+        return False
+    if _STR_IMMEDIATE_RE.search(raw):
+        return True
+    return bool(_STR_PRIMARY_RE.search(raw) and _STR_ACTION_RE.search(raw))
+
+
+_USER_HYPOTHESIS_RE = re.compile(
+    r"(?:假设|假如|假定|如果|拟|计划|准备|后续|打算)[^。！？；\n]{0,28}"
+    r"(?:引入|接入|增开|新开|申请|取得|持有|合作|搭建|落地|开通|通过外部)[^。！？；\n]{0,28}"
+    r"(?:牌照|持牌|支付机构|隔离专户|专户|虚拟账户|VA|通道|清算行|账户|主体|合作行)|"
+    r"(?:假设|假如|假定)[^。！？；\n]{0,20}(?:我方|我们|机构|公司)?(?:具备|拥有|获得|拿到|新增|持有)[^。！？；\n]{0,24}"
+    r"(?:牌照|持牌|专户|通道|资质|账户)",
+    re.I,
+)
+_PREREQ_CLAUSE_RE = re.compile(
+    r"(?:前提[是为如下：:]?|须先|需先|必须先|先行落实|先取得|先开立|先签署|先接入|先完成)[^。！？；\n]{4,70}"
+)
+_LICENSE_CUES = (
+    ("HK_MSO", re.compile(r"香港\s*MSO|HK[\s_-]*MSO", re.I)),
+    ("SG_MPI", re.compile(r"新加坡\s*MPI|SG[\s_-]*MPI|\bMPI\b", re.I)),
+    ("SG_SPI", re.compile(r"新加坡\s*SPI|SG[\s_-]*SPI|\bSPI\b", re.I)),
+    ("CN_PSP", re.compile(r"境内(?:持牌)?支付(?:机构|牌照)|非银行支付机构牌照|CN[\s_-]*PSP", re.I)),
+)
+
+
+def detect_hypothesis_conditions(
+    turn_mode: str,
+    user_text: str,
+    answer_text: str,
+    cards: dict | None = None,
+    *,
+    baseline: dict | None = None,
+    overlay: SandboxOverlay | dict | None = None,
+) -> tuple[bool, list[str]]:
+    """Detect whether this turn's conclusion relies on licenses or channels not yet held in the org profile."""
+    prerequisites: list[str] = []
+
+    def add_prereq(text: str):
+        cleaned = re.sub(r"^[：:、，,\s]+", "", (text or "").strip()).rstrip("。；;")
+        if cleaned and len(cleaned) >= 4 and cleaned not in prerequisites and len(prerequisites) < 5:
+            prerequisites.append(cleaned[:90])
+
+    if turn_mode == "design_sandbox":
+        ov = overlay.model_dump() if isinstance(overlay, SandboxOverlay) else (overlay or {})
+        options = (cards or {}).get("candidate_options") or []
+        has_hyp_node = any(
+            n.get("is_hypothetical")
+            for opt in options
+            for n in (opt.get("preview_topology") or {}).get("nodes") or []
+        )
+        has_expansion = bool(
+            ov.get("allow_hypothetical_licenses")
+            or ov.get("allow_partner_psp")
+            or ov.get("allow_bank_va_trust")
+            or has_hyp_node
+        )
+        if has_expansion:
+            for opt in options:
+                for p in opt.get("key_prerequisites") or []:
+                    add_prereq(str(p))
+            if not prerequisites:
+                add_prereq("先行落实所选架构方案涉及的外部持牌合作协议、隔离专户或拟新增资质条件")
+            return True, prerequisites
+        return False, []
+
+    # Review mode detection
+    has_hyp = False
+    for m in _USER_HYPOTHESIS_RE.finditer(user_text or ""):
+        has_hyp = True
+        add_prereq("需先行落实假设前提：" + m.group(0).strip())
+
+    # Check if user/answer invokes a license not present in active baseline while unlicensed_elsewhere_declared=True
+    if baseline and baseline.get("unlicensed_elsewhere_declared", True):
+        held = {str(l.get("license_kind") or "").upper() for l in (baseline.get("licenses") or [])}
+        combined = f"{user_text or ''}\n{answer_text or ''}"
+        adoption_cue = re.compile(r"假设|假如|引入|接入|新开|增开|申请|拟|外部.*持牌|先取得|待取得|若.*持牌")
+        if adoption_cue.search(combined):
+            for lic_code, pat in _LICENSE_CUES:
+                if lic_code not in held and pat.search(combined):
+                    has_hyp = True
+                    add_prereq(f"机构档案当前未登记 {lic_code} 牌照，须先落实对应法域持牌资质或外部持牌机构显名分段合作协议")
+
+    if has_hyp:
+        for m in _PREREQ_CLAUSE_RE.finditer(answer_text or ""):
+            add_prereq(m.group(0))
+        if isinstance(cards, dict):
+            for iss in cards.get("assessment_issues") or []:
+                if isinstance(iss, dict) and iss.get("summary"):
+                    add_prereq(iss["summary"])
+        if not prerequisites:
+            add_prereq("先行落实本轮假设前提中涉及的未具备牌照、外部合作方准入或银行通道开立条件")
+
+    return has_hyp, prerequisites
+
+
+def align_cards_with_answer(
+    answer: str,
+    cards: dict,
+    *,
+    has_hypothesis_conditions: bool = False,
+    hypothesis_prerequisites: list[str] | None = None,
+) -> dict:
+    """Align issue gate effects with answer; enforce non-pass blocking when hypothesis conditions exist."""
+    if not isinstance(cards, dict):
         return cards
     issues = cards.get("assessment_issues")
     if not isinstance(issues, list):
+        issues = []
+        cards["assessment_issues"] = issues
+
+    if has_hypothesis_conditions:
+        prereqs = list(hypothesis_prerequisites or [])
+        cards["has_hypothesis_conditions"] = True
+        cards["hypothesis_tag"] = HYPOTHESIS_TAG
+        cards["hypothesis_prerequisites"] = prereqs
+        for issue in issues:
+            if isinstance(issue, dict) and issue.get("gate_effect") == "routine_check":
+                issue["gate_effect"] = "verify_before_launch"
+                issue["statutory_block"] = False
+        if not issues:
+            top_prereq = prereqs[0] if prereqs else "先行落实假设条件中涉及的未具备资质或通道前提"
+            issues.append(
+                {
+                    "summary": f"含假设条件：{top_prereq[:52]}",
+                    "issue_category": "假设前提补证",
+                    "risk_domain": "licensing_and_statutory",
+                    "liability_bearer": "our_licensed_entity",
+                    "gate_effect": "verify_before_launch",
+                    "owner_role": "mlro_compliance",
+                    "statutory_block": False,
+                    "evidence_refs": ["机构档案假设条件守卫"],
+                }
+            )
+        issues.sort(key=lambda item: GATE_ORDER.get(item.get("gate_effect"), 9))
+        return cards
+
+    if not is_unconditional_pass_answer(answer):
         return cards
     for issue in issues:
         if isinstance(issue, dict) and issue.get("gate_effect") == "verify_before_launch":
