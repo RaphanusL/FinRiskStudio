@@ -4,6 +4,7 @@ export interface Party {
   id: string
   name: string
   code: string
+  hypothetical?: boolean
   detail: GraphDetail
 }
 export interface Link {
@@ -13,6 +14,7 @@ export interface Link {
   layer: Layer
   title: string
   evidence: string
+  hypothetical?: boolean
 }
 export const layers: Layer[] = ["资金", "货流", "控制"]
 export const colors: Record<Layer, string> = {

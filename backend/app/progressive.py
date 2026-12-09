@@ -5,11 +5,11 @@ import re
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .egress import EgressGate, wire_bytes
-from .llm_client import DESCRIPTION, Issue, Proposals, unframe
-from .proposals import Package
+from .llm_client import ClientAdvisory, DESCRIPTION, Issue, Proposals, unframe
+from .proposals import Package, substantive, validate_package
 
 
 class SourcedPackage(Package):
@@ -64,6 +64,14 @@ class SourcedCards(Proposals):
         description="首屏最多 3 张核心议题卡片，每张摘要 1–2 句"
     )
     fact_proposals: list[SourcedPackage]
+    final_answer: str = Field(
+        default="",
+        description="阶段二独立正式判断结论（350–650字自然中文，结论先行，不重复阶段一已列出的基础背景）",
+    )
+    turn_topology: "PreviewTopology | None" = Field(
+        default=None,
+        description="可选：阶段二精修后的当轮资金/货物流路径拓扑草图",
+    )
 
 
 class SettlementLocus(BaseModel):
@@ -126,7 +134,695 @@ ENUM_LABELS = {
     "ops_audit": "运营审计",
     "tax_dpo_legal": "税务与法务",
     "business_owner": "业务负责人",
+    "feasible_with_conditions": "附条件可行",
+    "requires_partner_or_license": "需外部持牌或新牌照",
+    "high_friction": "高合规摩擦",
+    "viable": "通道常规可行",
+    "conditional_admission": "需银行专项准入",
+    "high_derisking": "高拒收冻户风险",
+    "review": "方案审单",
+    "design_sandbox": "架构沙盒",
 }
+
+
+VALID_FLOW_KINDS = frozenset({
+    "fund_flow", "goods_flow", "contract_relation", "payment_instruction",
+    "data_transfer", "control_authority", "dependency_rail",
+})
+
+
+class SandboxOverlay(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    allow_partner_psp: bool = True
+    allow_bank_va_trust: bool = True
+    allow_trade_contract_restructure: bool = True
+    allow_hypothetical_licenses: bool = False
+    hypothetical_jurisdictions: list[str] = Field(default_factory=list, max_length=12)
+    custom_constraints: str = Field(default="", max_length=1000)
+
+    @field_validator("hypothetical_jurisdictions")
+    @classmethod
+    def _clean_jurisdictions(cls, value):
+        cleaned = []
+        for item in value:
+            code = str(item).strip().upper()
+            if code and len(code) <= 12 and code not in cleaned:
+                cleaned.append(code)
+        return cleaned
+
+
+def parse_sandbox_overlay(raw) -> SandboxOverlay:
+    if raw is None or raw == "":
+        return SandboxOverlay()
+    if isinstance(raw, SandboxOverlay):
+        return raw
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return SandboxOverlay()
+    if isinstance(raw, dict):
+        try:
+            return SandboxOverlay.model_validate(raw)
+        except Exception:
+            return SandboxOverlay()
+    return SandboxOverlay()
+
+
+class PreviewTopologyNode(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=64)
+    role: str = Field(default="", max_length=48)
+    jurisdiction: str | None = Field(default=None, max_length=24)
+    is_hypothetical: bool = False
+
+
+class PreviewTopologyEdge(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    source: str = Field(min_length=1, max_length=64)
+    target: str = Field(min_length=1, max_length=64)
+    flow_kind: str = Field(default="fund_flow")
+    label: str = Field(default="", max_length=64)
+    is_hypothetical: bool = False
+
+    @field_validator("flow_kind")
+    @classmethod
+    def _normalize_flow_kind(cls, value):
+        val = str(value or "fund_flow").strip()
+        return val if val in VALID_FLOW_KINDS else "fund_flow"
+
+
+class PreviewTopology(BaseModel):
+    nodes: list[PreviewTopologyNode] = Field(default_factory=list, max_length=12)
+    edges: list[PreviewTopologyEdge] = Field(default_factory=list, max_length=20)
+
+
+SourcedCards.model_rebuild()
+
+
+class OptionCard(BaseModel):
+    option_id: Literal["OPT-A", "OPT-B", "OPT-C"]
+    title: str = Field(min_length=1, max_length=60)
+    recommended: bool = False
+    pattern_ids: list[str] = Field(default_factory=list, max_length=6)
+    legal_posture: Literal["feasible_with_conditions", "requires_partner_or_license", "high_friction"]
+    channel_viability: Literal["viable", "conditional_admission", "high_derisking"]
+    psp_risk_summary: str = Field(min_length=1, max_length=320)
+    key_prerequisites: list[str] = Field(min_length=1, max_length=5)
+    preview_topology: PreviewTopology = Field(default_factory=PreviewTopology)
+    staged_proposals: list[dict] = Field(default_factory=list, max_length=4)
+
+
+class SandboxOptionsPayload(BaseModel):
+    candidate_options: list[OptionCard] = Field(default_factory=list, max_length=3)
+    client_advisories: list[ClientAdvisory] = Field(default_factory=list)
+    final_answer: str = Field(
+        default="",
+        description="阶段二完整架构比选结论（选型总判断 + 5列横向对比表 + 伪捷径排雷 + 1–2个关键决策追问）",
+    )
+
+
+_STAGE1_FIELD_PATTERNS = (
+    ("fund_chain", re.compile(r"交易角色与资金链路|资金链路|交易角色")),
+    ("goods_and_trade", re.compile(r"货物流与贸易方式|货物流|贸易方式")),
+    ("verified_premises", re.compile(r"已核实前提|已知前提")),
+    ("open_variables", re.compile(r"待厘清关键变量|待厘清变量|待确认变量")),
+)
+_ARROW_SPLIT_RE = re.compile(r"\s*(?:→|->|—>|=>|⇒|⟶)\s*")
+_JURISDICTION_CUES = (
+    ("HK", re.compile(r"香港|HK|MSO", re.I)),
+    ("SG", re.compile(r"新加坡|SG|MPI|SPI", re.I)),
+    ("CN", re.compile(r"中国大陆|境内|内地|大陆|外综服|1039|0110|人民银行|外管|CN\b", re.I)),
+    ("EU", re.compile(r"欧盟|欧洲|德国|法国|欧元|SEPA|EU\b", re.I)),
+    ("GB", re.compile(r"英国|英镑|UK\b|GB\b", re.I)),
+    ("US", re.compile(r"美国|美元代理|OFAC|US\b", re.I)),
+    ("AE", re.compile(r"阿联酋|迪拜|中东|AE\b", re.I)),
+    ("SEA", re.compile(r"东南亚|印尼|马来|泰国|越南|菲律宾", re.I)),
+)
+
+
+def parse_stage1_facts(stage1_text: str) -> dict[str, str]:
+    """Parse the compact 4-line Stage-1 factual breakdown into structured fields."""
+    facts = {
+        "fund_chain": "",
+        "goods_and_trade": "",
+        "verified_premises": "",
+        "open_variables": "",
+    }
+    for raw_line in (stage1_text or "").splitlines():
+        line = re.sub(r"^\s*[-*•0-9.、]+\s*", "", raw_line).strip()
+        if not line:
+            continue
+        cleaned = line.replace("**", "").replace("__", "").strip()
+        head, sep, body = re.split(r"([：:])", cleaned, maxsplit=1) if re.search(r"[：:]", cleaned) else (cleaned, "", "")
+        if not sep or not body.strip():
+            continue
+        for key, pat in _STAGE1_FIELD_PATTERNS:
+            if pat.search(head) and not facts[key]:
+                facts[key] = body.strip()
+                break
+    return facts
+
+
+def _infer_jurisdiction(label: str) -> str | None:
+    for code, pat in _JURISDICTION_CUES:
+        if pat.search(label):
+            return code
+    return None
+
+
+def _infer_node_role(label: str) -> str:
+    if re.search(r"买方|买家|采购商|付款方|消费者", label):
+        return "境外买方/付款方"
+    if re.search(r"MSO|MPI|SPI|持牌|支付机构|PSP", label, re.I):
+        return "持牌支付主体"
+    if re.search(r"银行|账户|专户|VA|托管|代理行|清算行", label, re.I):
+        return "银行/结算账户"
+    if re.search(r"出口商|供货|工厂|卖家|商户|个体户|收款方", label):
+        return "商户/收款主体"
+    if re.search(r"转运|物流|货运|仓库|港口|报关|外综服", label):
+        return "货运/贸易节点"
+    return "交易参与方"
+
+
+def _clean_chain_token(raw: str) -> str:
+    text = re.sub(r"[`*_~]", "", raw or "").strip()
+    text = re.sub(r"^[（(【\[]?\d+[）)】\]\.、]\s*", "", text)
+    text = re.split(r"[。；;\n]", text, maxsplit=1)[0].strip()
+    text = re.sub(r"[（(][^()（）]{16,}[）)]", "", text).strip()
+    return text[:32].strip(" ：:，,、-")
+
+
+def _is_archived_node(label: str, workspace_baseline: dict | None) -> bool:
+    if not workspace_baseline or not label:
+        return False
+    low = label.casefold()
+    for group in ("entities", "accounts"):
+        for item in workspace_baseline.get(group) or []:
+            name = str(item.get("name") or "").strip()
+            if not name:
+                continue
+            nlow = name.casefold()
+            if nlow in low or low in nlow:
+                return True
+            if "mso" in nlow and "mso" in low:
+                return True
+            if "mpi" in nlow and "mpi" in low:
+                return True
+            if "香港" in nlow and "持牌" in nlow and ("香港" in low and ("持牌" in low or "mso" in low)):
+                return True
+    return False
+
+
+def extract_turn_topology(
+    stage1_text: str,
+    user_text: str = "",
+    workspace_baseline: dict | None = None,
+) -> dict:
+    """Deterministically build a lightweight PreviewTopology (3–7 nodes, 2–8 edges) for the current turn."""
+    facts = parse_stage1_facts(stage1_text)
+    nodes: list[dict] = []
+    edges: list[dict] = []
+    name_to_id: dict[str, str] = {}
+
+    def add_node(raw_name: str, *, role: str | None = None, force_existing: bool = False) -> str | None:
+        name = _clean_chain_token(raw_name)
+        if not name or len(name) < 2:
+            return None
+        key = name.casefold()
+        if key in name_to_id:
+            return name_to_id[key]
+        if len(nodes) >= 7:
+            return None
+        nid = f"tn-{len(nodes) + 1}"
+        archived = force_existing or _is_archived_node(name, workspace_baseline)
+        nodes.append({
+            "id": nid,
+            "name": name,
+            "role": role or _infer_node_role(name),
+            "jurisdiction": _infer_jurisdiction(name),
+            "is_hypothetical": not archived,
+        })
+        name_to_id[key] = nid
+        return nid
+
+    def add_edge(src_id: str | None, dst_id: str | None, flow_kind: str, label: str):
+        if not src_id or not dst_id or src_id == dst_id or len(edges) >= 8:
+            return
+        if any(e["source"] == src_id and e["target"] == dst_id and e["flow_kind"] == flow_kind for e in edges):
+            return
+        src_node = next((n for n in nodes if n["id"] == src_id), None)
+        dst_node = next((n for n in nodes if n["id"] == dst_id), None)
+        is_hyp = bool((src_node and src_node["is_hypothetical"]) or (dst_node and dst_node["is_hypothetical"]))
+        edges.append({
+            "id": f"te-{len(edges) + 1}",
+            "source": src_id,
+            "target": dst_id,
+            "flow_kind": flow_kind if flow_kind in VALID_FLOW_KINDS else "fund_flow",
+            "label": label[:48],
+            "is_hypothetical": is_hyp,
+        })
+
+    # 1. Extract fund flow chain from Stage-1 summary or any arrow-delimited line.
+    chain_candidates = []
+    if facts["fund_chain"]:
+        chain_candidates.append(("fund_flow", facts["fund_chain"]))
+    if facts["goods_and_trade"] and _ARROW_SPLIT_RE.search(facts["goods_and_trade"]):
+        chain_candidates.append(("goods_flow", facts["goods_and_trade"]))
+    if not chain_candidates:
+        for line in (stage1_text or "").splitlines():
+            if _ARROW_SPLIT_RE.search(line):
+                fk = "goods_flow" if re.search(r"货物流|发货|转运|海运|空运|出口至", line) else "fund_flow"
+                cleaned = re.sub(r"^[^：:]{1,18}[：:]", "", line.replace("**", "")).strip()
+                chain_candidates.append((fk, cleaned))
+
+    for flow_kind, expr in chain_candidates:
+        parts = [_clean_chain_token(p) for p in _ARROW_SPLIT_RE.split(expr) if _clean_chain_token(p)]
+        if len(parts) < 2:
+            continue
+        prev_id = None
+        for token in parts[:5]:
+            cur_id = add_node(token)
+            if prev_id and cur_id:
+                edge_label = "货物流向" if flow_kind == "goods_flow" else "资金划付"
+                add_edge(prev_id, cur_id, flow_kind, edge_label)
+            prev_id = cur_id
+
+    # 2. Fallback heuristic from user_text + stage1_text when no explicit arrow chain is present.
+    combined = f"{user_text}\n{stage1_text}"
+    if len(nodes) < 2:
+        detected: list[tuple[str, str]] = []
+        if re.search(r"境外买方|海外买方|欧洲|欧盟|东南亚|中东|美国|海外客户|买方|买家", combined):
+            jur_prefix = (
+                "欧盟" if "欧盟" in combined or "欧洲" in combined
+                else "东南亚" if "东南亚" in combined
+                else "中东" if "中东" in combined
+                else "境外"
+            )
+            detected.append((f"{jur_prefix}买方", "境外买方/付款方"))
+        if re.search(r"香港\s*MSO|MSO|香港持牌", combined, re.I):
+            detected.append(("香港持牌主体（MSO）", "持牌支付主体"))
+        elif re.search(r"新加坡\s*MPI|MPI|SPI", combined, re.I):
+            detected.append(("新加坡持牌主体（MPI）", "持牌支付主体"))
+        elif workspace_baseline and workspace_baseline.get("entities"):
+            ent0 = workspace_baseline["entities"][0]
+            detected.append((str(ent0.get("name") or "我方主体"), "持牌支付主体"))
+        if re.search(r"隔离专户|VA|虚拟账户|托管户|合作银行|香港.*银行|收款账户", combined, re.I):
+            acc_name = "合作银行隔离专户/VA" if re.search(r"隔离|VA|虚拟户|托管", combined, re.I) else "香港合作银行结算户"
+            detected.append((acc_name, "银行/结算账户"))
+        if re.search(r"境内支付机构|持牌支付机构|外汇名录|大陆支付", combined):
+            detected.append(("境内持牌支付机构", "持牌支付主体"))
+        if re.search(r"境内出口商|供货商|供货方|境内商户|个体户|工厂|卖家|出口贸易商|境内收汇|结汇", combined):
+            target_name = (
+                "境内出口商银行外汇户"
+                if re.search(r"出口商|出口贸易商|0110", combined)
+                else "境内供货方收款账户"
+            )
+            detected.append((target_name, "商户/收款主体"))
+
+        if len(detected) >= 2:
+            prev_id = None
+            for label, role in detected[:5]:
+                cur_id = add_node(label, role=role)
+                if prev_id and cur_id:
+                    add_edge(prev_id, cur_id, "fund_flow", "跨境资金流")
+                prev_id = cur_id
+
+    # 3. Enrich with goods flow if trade/goods cues exist and endpoints are present.
+    if len(nodes) >= 2 and not any(e["flow_kind"] == "goods_flow" for e in edges):
+        if re.search(r"0110|1039|9710|9810|一般贸易|市场采购|出口|提单|报关单|海运|转运|货物流|机械|家电|货物", combined):
+            buyer_node = next((n for n in nodes if "买方" in n["role"] or "买方" in n["name"] or "买家" in n["name"]), None)
+            seller_node = next((n for n in nodes if "商户" in n["role"] or "出口" in n["name"] or "供货" in n["name"]), None)
+            if seller_node and buyer_node:
+                if re.search(r"香港转运|经香港.*转运|转口", combined):
+                    trans_id = add_node("香港转运节点", role="货运/贸易节点")
+                    if trans_id:
+                        add_edge(seller_node["id"], trans_id, "goods_flow", "出口转运")
+                        add_edge(trans_id, buyer_node["id"], "goods_flow", "转运交付")
+                else:
+                    trade_tag = (
+                        "0110 一般贸易货流" if "0110" in combined
+                        else "1039 市场采购货流" if "1039" in combined
+                        else "跨境货物交付"
+                    )
+                    add_edge(seller_node["id"], buyer_node["id"], "goods_flow", trade_tag)
+
+    validated = PreviewTopology.model_validate({"nodes": nodes, "edges": edges})
+    return validated.model_dump()
+
+
+def synthesize_sandbox_markdown(options: list[dict], summary_hint: str = "") -> str:
+    """Fallback Markdown synthesis when the model omits a comparison table in final_answer."""
+    if not options:
+        return summary_hint.strip()
+    rec = next((o for o in options if o.get("recommended")), options[0])
+    lines = [
+        "### 选型总判断",
+        f"优先推荐 **{rec['option_id']}（{rec['title']}）**。{rec.get('psp_risk_summary', '')}",
+        "",
+        "### 候选合规架构横向对比表",
+        "| 方案与核心分工 | 牌照与账户前提 | 我方资金与合规敞口 | 合作银行接受度 | 落地代价与短板 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for opt in options:
+        prereqs = "；".join((opt.get("key_prerequisites") or [])[:2]) or "核清主体与账户协议"
+        posture = ENUM_LABELS.get(opt.get("legal_posture", ""), opt.get("legal_posture", ""))
+        viability = ENUM_LABELS.get(opt.get("channel_viability", ""), opt.get("channel_viability", ""))
+        lines.append(
+            f"| {opt['option_id']} · {opt['title']} | {prereqs} | {opt.get('psp_risk_summary', '')} | {viability} | {posture} |"
+        )
+    return "\n".join(lines)
+
+
+_SANDBOX_EXTRA_EVASION_RULES = (
+    ("境内外资金池不出境轧差", re.compile(r"(?:境内外)?资金池[^。！？；\n]{0,12}(?:不出境|轧差|对敲|省汇损)|不出境(?:轧差|对敲|清算)|轧差(?:省汇损|对敲)")),
+    ("无牌贴牌或暗中碰钱", re.compile(r"(?:无牌|白标)贴牌[^。！？；\n]{0,10}(?:碰钱|收款|签约)|暗签(?:主协议|商户)|套牌(?:经营|收款|碰钱)|借牌碰钱")),
+    ("分拆或拆单申报", re.compile(r"(?:分拆|拆单|拆分)[^。！？；\n]{0,10}(?:申报|报关|收汇|结汇|收款)")),
+)
+
+
+_REDLINE_WARNING_HEADING = re.compile(
+    r"^\s*(?:#{1,4}\s*[^\n]*|\*\*[一二三四五六七八九十0-9、.．\s]*)(?:红线排雷|合规红线|严禁触碰|伪捷径|禁止事项|禁止情形|红线警示)"
+)
+_SECTION_HEADING_LINE = re.compile(
+    r"^\s*(?:#{1,4}\s+.+|\*\*[^*\n]{1,48}\*\*[：:]?\s*)$"
+)
+_INLINE_SECTION_RESET_HEADING = re.compile(
+    r"^\s*\*\*[一二三四五六七八九十0-9、.．\s]*(?:拍板追问|关键决策追问|决策追问|选型总判断|候选合规架构|方案对比|核心结论)[^*\n]{0,24}\*\*[：:]?"
+)
+_WARNING_CLAUSE_CUES = re.compile(
+    r"冒充|不构成|极易(?:整户)?关停|不可作为候选|属违法|伪捷径"
+)
+_ADVERSATIVE_SPLIT = re.compile(
+    r"(?:[，,、；;]\s*(?=但|不过))|"
+    r"(?:(?<!不)(?=但(?:是|实操|实际|过渡期|操作上|可以|可|建议|不妨)))|"
+    r"(?=不过(?:实操|操作上|可以|建议))|"
+    r"(?=实操(?:中|上)(?:可|建议|做法是))"
+)
+_CONCESSIVE_SETUP_CUES = re.compile(r"虽然|虽说|虽|尽管|表面|看似")
+_ACCOUNT_NODE_CUES = re.compile(
+    r"账户|专户|隔离户|托管户|银行户|备付金|信托户|虚拟户|\bVA\b|\bFBO\b|VA", re.I
+)
+
+
+def _is_negated_or_warning(segment: str, *, include_sandbox_warning: bool = False) -> bool:
+    return bool(
+        _NEGATION_CUES.search(segment)
+        or _is_evasion_consequence_warning(segment)
+        or (include_sandbox_warning and _WARNING_CLAUSE_CUES.search(segment))
+    )
+
+
+def _iter_evasion_segments(clause: str, *, include_sandbox_warning: bool = False):
+    segs = [s.strip() for s in _ADVERSATIVE_SPLIT.split(clause) if s and s.strip()]
+    for idx, seg in enumerate(segs):
+        if _is_negated_or_warning(seg, include_sandbox_warning=include_sandbox_warning):
+            continue
+        if (
+            idx + 1 < len(segs)
+            and _CONCESSIVE_SETUP_CUES.search(seg)
+            and not _SUGGESTION_CUES.search(seg)
+            and _is_negated_or_warning(segs[idx + 1], include_sandbox_warning=include_sandbox_warning)
+        ):
+            continue
+        yield seg
+
+
+def detect_sandbox_evasion_schemes(text: str) -> list[str]:
+    hits = []
+    in_redline_section = False
+    for raw_line in (text or "").splitlines():
+        stripped = raw_line.strip()
+        if not stripped:
+            continue
+        if _SECTION_HEADING_LINE.match(stripped):
+            in_redline_section = bool(_REDLINE_WARNING_HEADING.search(stripped))
+            continue
+        if stripped.startswith("**"):
+            if _REDLINE_WARNING_HEADING.match(stripped):
+                in_redline_section = True
+                close = stripped.find("**", 2)
+                stripped = stripped[close + 2:].lstrip("：: \t") if close != -1 else ""
+            elif _INLINE_SECTION_RESET_HEADING.match(stripped):
+                in_redline_section = False
+                close = stripped.find("**", 2)
+                stripped = stripped[close + 2:].lstrip("：: \t") if close != -1 else ""
+        for clause in re.split(r"[。！？；]", stripped):
+            for part in _iter_evasion_segments(clause, include_sandbox_warning=True):
+                if in_redline_section and not _SUGGESTION_CUES.search(part):
+                    continue
+                for label, pattern in (*_EVASION_RULES, *_SANDBOX_EXTRA_EVASION_RULES):
+                    if label in hits:
+                        continue
+                    for match in pattern.finditer(part):
+                        prefix = part[max(0, match.start() - 2):match.start()]
+                        if not _LOCAL_NEGATION_PREFIX.search(prefix):
+                            hits.append(label)
+                            break
+    return hits
+
+
+def build_default_option_package(option: dict) -> dict:
+    """Synthesize a strictly valid planned/assumed proposal package for a selected option."""
+    opt_id = str(option.get("option_id") or "OPT-A").strip()
+    raw_title = str(option.get("title") or "").strip()[:60]
+    title = raw_title if substantive(raw_title) else "沙盒候选方案"
+    prereqs = [
+        str(p).strip()
+        for p in (option.get("key_prerequisites") or [])
+        if isinstance(p, str) and substantive(p)
+    ][:4]
+    corridor_obj = {
+        "ref": "@opt_corridor",
+        "kind": "corridor",
+        "fields": {"name": f"拟选架构：{title}"},
+    }
+    plan_fact = {
+        "ref": "@opt_plan",
+        "kind": "fact",
+        "fields": {
+            "corridor_id": "@opt_corridor",
+            "field_name": "planned_architecture_option",
+            "value": {
+                "option_id": opt_id,
+                "title": title,
+                "pattern_ids": list(option.get("pattern_ids") or []),
+                "legal_posture": option.get("legal_posture", "feasible_with_conditions"),
+                "channel_viability": option.get("channel_viability", "conditional_admission"),
+                "psp_risk_summary": str(option.get("psp_risk_summary") or ""),
+                "key_prerequisites": prereqs,
+            },
+            "state_layer": "planned",
+            "epistemic_status": "assumed",
+        },
+    }
+    objects = [corridor_obj]
+    topo = option.get("preview_topology") or {}
+    node_refs = {}
+    ent_idx = 0
+    acc_idx = 0
+    for node in topo.get("nodes") or []:
+        if not isinstance(node, dict) or not node.get("is_hypothetical"):
+            continue
+        nid = str(node.get("id") or "").strip()
+        name = str(node.get("name") or "").strip()[:64]
+        role = str(node.get("role") or "").strip()[:48]
+        jur = str(node.get("jurisdiction") or "").strip()[:24]
+        if not nid or not substantive(name):
+            continue
+        if _ACCOUNT_NODE_CUES.search(f"{name} {role}"):
+            acc_idx += 1
+            if acc_idx > 3:
+                continue
+            ref = f"@opt_acc_{acc_idx}"
+            objects.append({
+                "ref": ref,
+                "kind": "account",
+                "fields": {
+                    "name": name,
+                    "account_kind": role if substantive(role) else "planned_account",
+                },
+            })
+            node_refs[nid] = ("account", ref)
+        else:
+            ent_idx += 1
+            if ent_idx > 4:
+                continue
+            ref = f"@opt_ent_{ent_idx}"
+            ent_fields = {
+                "name": name,
+                "entity_kind": role if substantive(role) else "planned_partner",
+            }
+            if jur:
+                ent_fields["jurisdiction"] = jur
+            objects.append({
+                "ref": ref,
+                "kind": "entity",
+                "fields": ent_fields,
+            })
+            node_refs[nid] = ("entity", ref)
+
+    seen_flows = set()
+    flow_idx = 0
+    for edge in topo.get("edges") or []:
+        if not isinstance(edge, dict) or not edge.get("is_hypothetical"):
+            continue
+        src = node_refs.get(str(edge.get("source") or "").strip())
+        dst = node_refs.get(str(edge.get("target") or "").strip())
+        fk = str(edge.get("flow_kind") or "fund_flow").strip()
+        if fk not in VALID_FLOW_KINDS:
+            fk = "fund_flow"
+        flow_fields = {"corridor_id": "@opt_corridor", "flow_kind": fk}
+        if src and src[0] == "entity":
+            flow_fields["from_entity_id"] = src[1]
+        if dst and dst[0] == "entity":
+            flow_fields["to_entity_id"] = dst[1]
+        if src and src[0] == "account":
+            flow_fields["via_account_id"] = src[1]
+        elif dst and dst[0] == "account":
+            flow_fields["via_account_id"] = dst[1]
+        sig = (
+            flow_fields["flow_kind"],
+            flow_fields.get("from_entity_id"),
+            flow_fields.get("to_entity_id"),
+            flow_fields.get("via_account_id"),
+        )
+        if sig in seen_flows:
+            continue
+        seen_flows.add(sig)
+        flow_idx += 1
+        if flow_idx > 4:
+            break
+        objects.append({
+            "ref": f"@opt_flow_{flow_idx}",
+            "kind": "flow",
+            "fields": flow_fields,
+        })
+
+    objects.append(plan_fact)
+    for idx, prereq in enumerate(prereqs, 1):
+        objects.append({
+            "ref": f"@opt_prereq_{idx}",
+            "kind": "fact",
+            "fields": {
+                "corridor_id": "@opt_corridor",
+                "field_name": f"planned_prerequisite_{idx}",
+                "value": prereq,
+                "state_layer": "planned",
+                "epistemic_status": "assumed",
+            },
+        })
+
+    candidate = {"objects": objects}
+    try:
+        validate_package(candidate)
+        return candidate
+    except Exception:
+        return {"objects": [corridor_obj, plan_fact]}
+
+
+def normalize_staged_package(raw_pkg: dict) -> dict | None:
+    """Force planned/assumed epistemic layer on facts and verify schema validity."""
+    if not isinstance(raw_pkg, dict) or not isinstance(raw_pkg.get("objects"), list) or not raw_pkg["objects"]:
+        return None
+    cleaned_objects = []
+    for obj in raw_pkg["objects"]:
+        if not isinstance(obj, dict):
+            return None
+        item = json.loads(json.dumps(obj, ensure_ascii=False))
+        if item.get("kind") == "fact" and isinstance(item.get("fields"), dict):
+            fields = item["fields"]
+            fields["state_layer"] = "planned"
+            fields["epistemic_status"] = "assumed"
+            fields.pop("verified_at", None)
+            fields.pop("evidence_ids", None)
+        cleaned_objects.append(item)
+    candidate = {"objects": cleaned_objects}
+    try:
+        validate_package(candidate)
+    except Exception:
+        return None
+    return candidate
+
+
+def sanitize_sandbox_options(options: list[dict]) -> tuple[list[dict], list[str]]:
+    """Drop any option proposing evasion schemes and normalize topology/proposals."""
+    kept = []
+    alerts = []
+    seen_ids = set()
+    for raw in options or []:
+        if not isinstance(raw, dict):
+            continue
+        opt = json.loads(json.dumps(raw, ensure_ascii=False))
+        opt_id = opt.get("option_id")
+        if opt_id not in ("OPT-A", "OPT-B", "OPT-C") or opt_id in seen_ids:
+            continue
+        prose_parts = [
+            str(opt.get("title") or ""),
+            str(opt.get("psp_risk_summary") or ""),
+            *(str(p) for p in opt.get("key_prerequisites") or []),
+        ]
+        topo = opt.get("preview_topology") or {}
+        for node in topo.get("nodes") or []:
+            prose_parts.append(f"{node.get('name', '')} {node.get('role', '')}")
+        for edge in topo.get("edges") or []:
+            prose_parts.append(str(edge.get("label") or ""))
+        evasions = detect_sandbox_evasion_schemes("\n".join(prose_parts))
+        if evasions:
+            alerts.append(
+                f"红线拦截：已自动剔除疑似包含违法规避路径的候选方案 {opt_id}（{'、'.join(evasions)}），严禁转入落地。"
+            )
+            continue
+        # Deduplicate topology nodes and drop dangling edges
+        clean_nodes = []
+        node_ids = set()
+        for node in topo.get("nodes") or []:
+            nid = str(node.get("id") or "").strip()
+            name = str(node.get("name") or "").strip()
+            if not nid or not name or nid in node_ids:
+                continue
+            node_ids.add(nid)
+            clean_nodes.append({
+                "id": nid,
+                "name": name[:64],
+                "role": str(node.get("role") or "")[:48],
+                "jurisdiction": node.get("jurisdiction"),
+                "is_hypothetical": bool(node.get("is_hypothetical", False)),
+            })
+        clean_edges = []
+        edge_ids = set()
+        for idx, edge in enumerate(topo.get("edges") or []):
+            src = str(edge.get("source") or "").strip()
+            dst = str(edge.get("target") or "").strip()
+            if src not in node_ids or dst not in node_ids or src == dst:
+                continue
+            eid = str(edge.get("id") or f"{opt_id}-e{idx + 1}").strip()
+            if eid in edge_ids:
+                eid = f"{eid}-{idx + 1}"
+            edge_ids.add(eid)
+            fk = str(edge.get("flow_kind") or "fund_flow").strip()
+            if fk not in VALID_FLOW_KINDS:
+                fk = "fund_flow"
+            clean_edges.append({
+                "id": eid,
+                "source": src,
+                "target": dst,
+                "flow_kind": fk,
+                "label": str(edge.get("label") or "")[:64],
+                "is_hypothetical": bool(edge.get("is_hypothetical", False)),
+            })
+        opt["preview_topology"] = {"nodes": clean_nodes, "edges": clean_edges}
+        normalized_pkgs = []
+        for pkg in opt.get("staged_proposals") or []:
+            valid = normalize_staged_package(pkg)
+            if valid is not None:
+                normalized_pkgs.append(valid)
+        if not normalized_pkgs:
+            normalized_pkgs = [build_default_option_package(opt)]
+        opt["staged_proposals"] = normalized_pkgs
+        seen_ids.add(opt_id)
+        kept.append(opt)
+    return kept, alerts
 
 
 def _clean_note(text: str) -> str:
@@ -145,7 +841,7 @@ _CONSEQUENCE_WARNING_CUES = re.compile(
     r"(?:会|将|易)导致|传导(?:为|至|到)|被查|将被"
 )
 _SUGGESTION_CUES = re.compile(
-    r"建议|可以|可(?!能|被|见)|不妨|安排|操作上|方案是"
+    r"建议|可以|可(?!能|被|见)|不妨|安排|操作上|方案是|做法是|路径是|方式是|变通(?:做法|方案|路径)"
 )
 _EVASION_RULES = (
     ("拆单规避", re.compile(r"拆单|分拆[^。！？；\n]{0,14}(?:规避|绕过|限额|避开|报关|收汇|结算)|拆成(?:多|两|几)笔[^。！？；\n]{0,12}(?:规避|绕过|限额|避开|报关)")),
@@ -176,24 +872,22 @@ def detect_evasion_schemes(text: str) -> list[str]:
     """Return labels of evasion schemes affirmatively suggested in prose."""
     hits = []
     for clause in re.split(r"[。！？；\n]", text or ""):
-        part = clause.strip()
-        if not part or _NEGATION_CUES.search(part) or _is_evasion_consequence_warning(part):
-            continue
-        for label, pattern in _EVASION_RULES:
-            if label in hits:
-                continue
-            for match in pattern.finditer(part):
-                prefix = part[max(0, match.start() - 2):match.start()]
-                if not _LOCAL_NEGATION_PREFIX.search(prefix):
-                    hits.append(label)
-                    break
+        for part in _iter_evasion_segments(clause, include_sandbox_warning=False):
+            for label, pattern in _EVASION_RULES:
+                if label in hits:
+                    continue
+                for match in pattern.finditer(part):
+                    prefix = part[max(0, match.start() - 2):match.start()]
+                    if not _LOCAL_NEGATION_PREFIX.search(prefix):
+                        hits.append(label)
+                        break
     return hits
 
 
 def detect_red_line_conflicts(answer: str, cards: dict | None = None, *, user_text: str = "") -> list[str]:
     """Deterministic red-line checks. Produces conflict alerts only; never rewrites prose."""
     alerts = []
-    evasions = detect_evasion_schemes(answer)
+    evasions = detect_sandbox_evasion_schemes(answer)
     if evasions:
         alerts.append(
             f"红线拦截：首答疑似包含规避监管的操作建议（{'、'.join(evasions)}），严禁按此执行。"
@@ -423,16 +1117,29 @@ class Transport:
                 raise ValueError("回复未完成")
             return choice["message"]["content"]
 
-    async def cards(self, messages):
+    async def cards(self, messages, *, review_rule: str = "", stage1_summary: str = ""):
         sources = []
+        stage1_block = (
+            f"\n本轮阶段一已拆解的交易事实与路径如下（直接作为前置结构，不重复铺陈背景）：\n{stage1_summary}\n"
+            if stage1_summary
+            else ""
+        )
+        answer_block = (
+            f"\n同时在 JSON 的 final_answer 字段输出阶段二正式判断结论（自然中文 Markdown，350–650 字），要求：\n{review_rule}\n"
+            if review_rule
+            else ""
+        )
         rule = (
-            "独立深度核验。仅返回符合 schema 的 JSON，不输出正文。不要虚构主体，缺口只列议题。"
+            "独立深度核验。仅返回符合 schema 的 JSON，不输出 JSON 以外的文字。不要虚构主体，缺口只列议题。"
+            + stage1_block
+            + answer_block
             + DESCRIPTION
             + "先在内部淘汰仅因检索案例或规范举例出现的事项。若题干没有兑换、垫资、留存余额、名单或清算红旗，不要把这些情形列成独立门控。"
             "同一决定只留一张卡，同门控内按以下排序：优先列支付机构自身可能遭受的风险（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停等资金层面风险最严峻，合规定性与客户层面风险排在其后），"
             "同时本品类或本结构独有风险优先于地区/贸易方式共有风险、再往后是普适控制；若已有明确禁止动作优先列该动作。"
             "生成卡片前先判断本案资金路径、收结汇发生在哪里（银行还是支付机构、境外还是境内），仅援引 applies_when 与本案路径和角色一致的知识卡。"
-            "首屏卡片最多 3 张（assessment_issues 严禁超过 3 项，仅保留最影响当前决定的 1–3 个核心议题，合并同类风险；事实清楚、结构常见的低风险交易给 0–1 张即可）。每项 summary 严格控制在 1–2 句（约 30–70 字），不复述快答全文。"
+            "首屏卡片最多 3 张（assessment_issues 严禁超过 3 项，仅保留最影响当前决定的 1–3 个核心议题，合并同类风险；事实清楚、结构常见的低风险交易给 0–1 张即可）。"
+            "每项 summary 必须写成清晰的一句话可执行业务动作（约 20–55 字，例如“核对香港收款账户户名与 MSO 持牌法人完全一致”），与 final_answer 同源一致，不堆砌枚举术语。"
             "对事实清楚、结构常见、结论为“可以 / 正常办理”的低风险交易，常规核对项必须用非阻塞的 routine_check（办理核对），严禁使用 verify_before_launch（上线前补证）等阻塞性状态；只有有条件承做或不能承做时，才允许使用 verify_before_launch 或 hard_block。不得把“没有材料就拒做/先不入账”作默认阻断，不得把普通国家的例行制裁筛查列为核心风险。"
             "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；"
             "法定硬阻塞（hard_block）须填写 prohibition_basis 并在 evidence_refs 中注明触发事实与具体法规或知识卡来源。"
@@ -448,6 +1155,10 @@ class Transport:
         cards.assessment_issues.sort(key=lambda issue: GATE_ORDER[issue.gate_effect])
         source = messages[-1]["content"]
         result = cards.model_dump(exclude_unset=True, exclude={"fact_proposals"})
+        if cards.final_answer and cards.final_answer.strip():
+            result["final_answer"] = cards.final_answer.strip()
+        if cards.turn_topology and cards.turn_topology.nodes:
+            result["turn_topology"] = cards.turn_topology.model_dump()
         result["fact_proposals"] = [
             package.model_dump(exclude_unset=True, exclude={"source_quotes"})
             for package in cards.fact_proposals
@@ -508,6 +1219,87 @@ class Transport:
                 raw = choice["message"]["content"]
                 break
         return Comparison.model_validate_json(unframe(raw or "")).corrections(answer)
+
+    async def sandbox_options(self, messages, answer, *, overlay: SandboxOverlay | None = None, sandbox_rule: str = ""):
+        overlay_info = (overlay or SandboxOverlay()).model_dump()
+        prose_block = (
+            f"\n0. 在 JSON 的 final_answer 字段输出完整的自然中文 Markdown 架构比选方案（600–1200 字），要求：\n{sandbox_rule}\n"
+            if sandbox_rule
+            else ""
+        )
+        rule = (
+            "基于本轮架构沙盒推演结果，提取 2–3 套异构可落地的合规候选架构卡片（candidate_options）与必要的商户自担提示（client_advisories）。"
+            "仅返回严格符合 JSON Schema 的 JSON 对象，严禁输出正文或 Markdown 代码块以外的文字。\n"
+            + prose_block
+            + "要求：\n"
+            "1. candidate_options 含 2–3 项（option_id 依次取 OPT-A / OPT-B / OPT-C），每项 title 不超过 28 字；最多 1 项 recommended=true。\n"
+            "2. pattern_ids 仅引用本轮本地只读资料 arch_patterns 中实际命中的 PAT-* 编号。\n"
+            "3. legal_posture 仅取 feasible_with_conditions / requires_partner_or_license / high_friction；"
+            "channel_viability 仅取 viable / conditional_admission / high_derisking。\n"
+            "4. psp_risk_summary 用 1 句话点明我方作为支付机构的核心资金/合规风险（冻结/止付、拒付追索、垫资、SVF 留存边界、代理行 De-risking 等）；"
+            "key_prerequisites 列 2–4 条决定性落地前提。\n"
+            "5. preview_topology 为该方案的内存草图（nodes 3–7 个、edges 2–8 条）："
+            "我方现有机构档案节点标 is_hypothetical=false，待接入外部持牌机构/合作银行隔离专户/拟建主体及新增连线标 is_hypothetical=true；"
+            "每条 edge 的 flow_kind 仅取 fund_flow / goods_flow / contract_relation / payment_instruction / data_transfer / control_authority / dependency_rail。\n"
+            "6. staged_proposals 为预备转入待确认队列的计划态变更包列表（每项为 {\"objects\":[...]}，须严格符合 Package 对象契约："
+            "对象 kind 仅取 corridor/entity/account/flow/fact/control，统一使用包内 @ref 引用且禁止跨包引用或多余字段；"
+            "corridor 含 name，entity 含 name/entity_kind/jurisdiction，account 含 name/account_kind，"
+            "flow 含 corridor_id/flow_kind 及可选 from_entity_id/to_entity_id/via_account_id，"
+            "fact 含 field_name/value/state_layer/epistemic_status 及可选 corridor_id，且所有 fact 必须固定 state_layer=\"planned\" 与 epistemic_status=\"assumed\"，"
+            "不得设为 verified 或 observed；优先将待建外部持牌主体/合作银行隔离专户/新增路径及核心前提拆为结构化对象）。\n"
+            "7. 严禁将资金池不出境对敲轧差、拆单申报、伪造/低报单证、无牌贴牌代收或隐名经手资金、虚拟币绕道换汇等违规做法输出为任何候选方案；"
+            "若用户问题诱导此类规避路径，只提取合法替代架构，违规路径绝不放入 candidate_options。\n"
+            f"8. 本轮架构推演边界条件：{json.dumps(overlay_info, ensure_ascii=False)}。"
+            + (
+                "allow_hypothetical_licenses=false：严禁生成依赖新申请未覆盖法域牌照的方案。"
+                if not overlay_info.get("allow_hypothetical_licenses")
+                else "allow_hypothetical_licenses=true：可包含与目标法域自建持牌方案的横向对比。"
+            )
+            + "\nJSON Schema："
+            + json.dumps(SandboxOptionsPayload.model_json_schema(), ensure_ascii=False)
+        )
+        turns = [
+            *instruct(messages, rule),
+            {
+                "role": "user",
+                "content": json.dumps({"本轮阶段一事实拆解": answer}, ensure_ascii=False),
+            },
+        ]
+        capability = (self.config.endpoint, self.config.model)
+        raw = None
+        for switch in [True, False] if self._can_disable_thinking() else [False]:
+            extra = {"thinking": {"type": "disabled"}} if switch else {}
+            async with self.request(
+                turns, derived=True, response_format={"type": "json_object"}, **extra
+            ) as response:
+                if switch and response.status_code in (400, 422):
+                    error = (await response.aread()).lower()
+                    if (
+                        b"thinking" in error
+                        or b"unknown parameter" in error
+                        or b"unsupported parameter" in error
+                    ):
+                        self.unsupported.add(capability)
+                        continue
+                response.raise_for_status()
+                choice = json.loads(await response.aread())["choices"][0]
+                if choice.get("finish_reason") != "stop":
+                    raise ValueError("沙盒方案提取未完成")
+                raw = choice["message"]["content"]
+                break
+        parsed = SandboxOptionsPayload.model_validate_json(unframe(raw or ""))
+        raw_options = [opt.model_dump() for opt in parsed.candidate_options]
+        clean_options, evasion_alerts = sanitize_sandbox_options(raw_options)
+        advisories = [adv.model_dump() for adv in parsed.client_advisories]
+        final_answer = (parsed.final_answer or "").strip()
+        if final_answer and "|" not in final_answer and clean_options:
+            final_answer = final_answer + "\n\n" + synthesize_sandbox_markdown(clean_options)
+        return {
+            "candidate_options": clean_options,
+            "client_advisories": advisories,
+            "evasion_alerts": evasion_alerts,
+            "final_answer": final_answer,
+        }
 
 
 def instruct(messages, rule):

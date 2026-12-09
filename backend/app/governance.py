@@ -1,6 +1,7 @@
 """Workspace registry, append-only control testing and evidence verification."""
 
 from datetime import date, datetime, timezone
+import re
 from uuid import uuid4
 from typing import Literal
 
@@ -16,8 +17,12 @@ from .proposals import (
     DateText,
     EntityFields,
     LicenseFields,
+    Package,
     TABLES,
     Text,
+    _insert_object,
+    _validate_in_workspace,
+    validate_package,
 )
 
 
@@ -45,6 +50,11 @@ def now():
 
 class Name(Closed):
     name: Text
+
+
+class CreateWorkspace(Closed):
+    name: Text
+    template: Literal["blank", "hk_mso", "hk_sg_hub"] = "blank"
 
 
 class Bind(Closed):
@@ -86,6 +96,170 @@ class Sample(Closed):
     review_due_date: DateText | None = None
 
 
+class QuickProfileInput(Closed):
+    text: Text
+
+
+class ApplyPackageInput(Closed):
+    package: Package
+
+
+def _extract_profile_package(text: str) -> dict:
+    """Deterministically extract a confirmable FactProposal package from a 1-sentence profile description."""
+    raw = text.strip()
+    objects: list[dict] = []
+    entity_refs: dict[str, str] = {}
+
+    def ensure_entity(key: str, name: str, entity_kind: str, jurisdiction: str | None) -> str:
+        if key in entity_refs:
+            return entity_refs[key]
+        ref = f"@ent_{len(entity_refs) + 1}"
+        fields = {"name": name, "entity_kind": entity_kind}
+        if jurisdiction:
+            fields["jurisdiction"] = jurisdiction
+        objects.append({"ref": ref, "kind": "entity", "fields": fields})
+        entity_refs[key] = ref
+        return ref
+
+    # 1. Licenses & jurisdictions
+    lic_idx = 0
+    if re.search(r"香港\s*MSO|HK[\s_-]*MSO|\bMSO\b", raw, re.I):
+        hk_ref = ensure_entity("HK", "香港持牌主体（MSO）", "licensed_psp", "HK")
+        lic_idx += 1
+        objects.append({
+            "ref": f"@lic_{lic_idx}",
+            "kind": "license",
+            "fields": {
+                "entity_id": hk_ref,
+                "license_kind": "HK_MSO",
+                "scope_desc": "货币兑换及跨境汇款服务",
+            },
+        })
+    if re.search(r"新加坡\s*(?:MPI|SPI)|SG[\s_-]*(?:MPI|SPI)|\b(?:MPI|SPI)\b", raw, re.I):
+        sg_kind = "SG_SPI" if re.search(r"\bSPI\b", raw, re.I) and not re.search(r"\bMPI\b", raw, re.I) else "SG_MPI"
+        sg_ref = ensure_entity("SG", f"新加坡持牌主体（{sg_kind.split('_')[1]}）", "licensed_psp", "SG")
+        lic_idx += 1
+        objects.append({
+            "ref": f"@lic_{lic_idx}",
+            "kind": "license",
+            "fields": {
+                "entity_id": sg_ref,
+                "license_kind": sg_kind,
+                "scope_desc": "跨境汇款及受规管支付服务",
+            },
+        })
+    if re.search(r"境内支付牌照|非银行支付机构|外汇业务名录|境内持牌支付", raw):
+        cn_ref = ensure_entity("CN_PSP", "境内持牌支付主体", "licensed_psp", "CN")
+        lic_idx += 1
+        objects.append({
+            "ref": f"@lic_{lic_idx}",
+            "kind": "license",
+            "fields": {
+                "entity_id": cn_ref,
+                "license_kind": "CN_PSP",
+                "scope_desc": "境内非银行支付及跨境外汇名录业务",
+            },
+        })
+    if re.search(r"外综服|1039|市场采购备案", raw):
+        tr_ref = ensure_entity("CN_TRADE", "境内贸易备案主体", "trade_filing_entity", "CN")
+        lic_idx += 1
+        objects.append({
+            "ref": f"@lic_{lic_idx}",
+            "kind": "license",
+            "fields": {
+                "entity_id": tr_ref,
+                "license_kind": "CN_1039_WZF",
+                "scope_desc": "外综服或 1039 市场采购贸易备案",
+            },
+        })
+    if re.search(r"无牌|暂无金融牌照|暂无牌照|没有牌照|非持牌", raw) and not entity_refs:
+        jur = "HK" if "香港" in raw else "SG" if "新加坡" in raw else "CN" if re.search(r"境内|中国|大陆", raw) else None
+        ensure_entity("UNLICENSED", "机构运营主体（暂无金融牌照）", "operating_entity", jur)
+
+    # If no license keyword matched, still detect explicit entity/jurisdiction
+    if not entity_refs:
+        jur = (
+            "HK" if "香港" in raw
+            else "SG" if "新加坡" in raw
+            else "CN" if re.search(r"中国大陆|境内|内地", raw)
+            else "EU" if re.search(r"欧盟|欧洲", raw)
+            else "GB" if "英国" in raw
+            else "US" if "美国" in raw
+            else None
+        )
+        m_name = re.search(r"(?:我司|主体|公司)(?:为|叫|名称是)?([A-Za-z0-9\u4e00-\u9fff]{2,18}(?:公司|主体|科技|支付|香港|新加坡))", raw)
+        ent_name = m_name.group(1) if m_name else (f"{jur or '跨境'}业务主体")
+        ensure_entity("DEFAULT", ent_name, "operating_entity", jur)
+
+    primary_ent = next(iter(entity_refs.values()))
+
+    # 2. Partner banks & settlement currencies
+    currencies: list[str] = []
+    for code, pat in (
+        ("USD", r"美元|美金|\bUSD\b"),
+        ("HKD", r"港币|港元|\bHKD\b"),
+        ("EUR", r"欧元|\bEUR\b"),
+        ("SGD", r"新币|新加坡元|\bSGD\b"),
+        ("CNH", r"离岸人民币|人民币|\bCNH\b|\bCNY\b"),
+        ("GBP", r"英镑|\bGBP\b"),
+    ):
+        if re.search(pat, raw, re.I) and code not in currencies:
+            currencies.append(code)
+
+    bank_matches = re.findall(
+        r"(?:汇丰|渣打|星展|中银香港|中国银行|恒生|花旗|摩根大通|大华|华侨|招商永隆|香港某银行|新加坡某银行|[A-Za-z\u4e00-\u9fff]{2,10}银行)",
+        raw,
+    )
+    cleaned_banks: list[str] = []
+    for b in bank_matches:
+        b = re.sub(r"^(?:在|于|通过|开立|开有|合作|拥有|香港的|新加坡的)", "", b).strip()
+        if b and b not in cleaned_banks and len(b) >= 3:
+            cleaned_banks.append(b)
+    if not cleaned_banks and re.search(r"对公账户|银行账户|隔离专户|结算账户|虚拟户|\bVA\b", raw, re.I):
+        cleaned_banks.append("香港合作银行" if "香港" in raw else "新加坡合作银行" if "新加坡" in raw else "合作银行")
+
+    acc_refs: list[str] = []
+    acc_kind = (
+        "va_segregated"
+        if re.search(r"隔离|托管|\bVA\b|虚拟户", raw, re.I)
+        else "bank_settlement"
+    )
+    ccy_suffix = f"（{'/'.join(currencies)}）" if currencies else ""
+    for idx, bank_name in enumerate(cleaned_banks[:3], 1):
+        ref = f"@acc_{idx}"
+        acc_refs.append(ref)
+        objects.append({
+            "ref": ref,
+            "kind": "account",
+            "fields": {
+                "name": f"{bank_name}对公账户{ccy_suffix}",
+                "account_kind": acc_kind,
+                "legal_holder_entity_id": primary_ent,
+                "instruction_controller_entity_id": primary_ent,
+                "legal_ownership_status": "unknown",
+                "setoff_waived_status": "unknown",
+            },
+        })
+
+    if currencies:
+        objects.append({
+            "ref": "@fact_ccy",
+            "kind": "fact",
+            "fields": {
+                "entity_id": primary_ent,
+                "account_id": acc_refs[0] if acc_refs else None,
+                "field_name": "settlement_currencies",
+                "value": currencies,
+                "state_layer": "observed",
+                "epistemic_status": "claimed",
+            },
+        })
+
+    pkg = {"objects": objects}
+    validate_package(pkg)
+    return pkg
+
+
 MODELS = {
     "entities": EntityFields,
     "licenses": LicenseFields,
@@ -100,11 +274,99 @@ def register_governance(db):
     api = APIRouter(prefix="/api")
 
     @api.post("/workspaces")
-    async def create(form: Name):
+    async def create(form: CreateWorkspace):
         wid = uuid4().hex
         with atomic(db()):
             db().execute("INSERT INTO workspaces(id,name) VALUES (?,?)", (wid, form.name.strip()))
-        return {"id": wid}
+            if form.template == "hk_mso":
+                hk_eid = uuid4().hex
+                hk_aid = uuid4().hex
+                hk_cid = uuid4().hex
+                insert(db(), "entities", {
+                    "id": hk_eid,
+                    "workspace_id": wid,
+                    "name": "香港持牌主体（MSO）",
+                    "entity_kind": "licensed_psp",
+                    "jurisdiction": "HK",
+                })
+                insert(db(), "licenses", {
+                    "id": uuid4().hex,
+                    "workspace_id": wid,
+                    "entity_id": hk_eid,
+                    "license_kind": "HK_MSO",
+                    "scope_desc": "货币兑换及跨境汇款服务",
+                })
+                insert(db(), "accounts", {
+                    "id": hk_aid,
+                    "workspace_id": wid,
+                    "name": "香港合作银行结算账户",
+                    "account_kind": "bank_settlement",
+                    "legal_holder_entity_id": hk_eid,
+                    "instruction_controller_entity_id": hk_eid,
+                    "legal_ownership_status": "unknown",
+                    "setoff_waived_status": "unknown",
+                })
+                insert(db(), "corridors", {
+                    "id": hk_cid,
+                    "workspace_id": wid,
+                    "name": "香港 MSO 标准跨境收付走廊",
+                    "owner_entity_id": hk_eid,
+                })
+                insert(db(), "flows", {
+                    "id": uuid4().hex,
+                    "workspace_id": wid,
+                    "corridor_id": hk_cid,
+                    "flow_kind": "fund_flow",
+                    "from_entity_id": hk_eid,
+                    "via_account_id": hk_aid,
+                })
+            elif form.template == "hk_sg_hub":
+                hk_eid = uuid4().hex
+                sg_eid = uuid4().hex
+                hub_cid = uuid4().hex
+                insert(db(), "entities", {
+                    "id": hk_eid,
+                    "workspace_id": wid,
+                    "name": "香港持牌主体（MSO）",
+                    "entity_kind": "licensed_psp",
+                    "jurisdiction": "HK",
+                })
+                insert(db(), "licenses", {
+                    "id": uuid4().hex,
+                    "workspace_id": wid,
+                    "entity_id": hk_eid,
+                    "license_kind": "HK_MSO",
+                    "scope_desc": "货币兑换及跨境汇款服务",
+                })
+                insert(db(), "entities", {
+                    "id": sg_eid,
+                    "workspace_id": wid,
+                    "name": "新加坡持牌主体（MPI）",
+                    "entity_kind": "licensed_psp",
+                    "jurisdiction": "SG",
+                })
+                insert(db(), "licenses", {
+                    "id": uuid4().hex,
+                    "workspace_id": wid,
+                    "entity_id": sg_eid,
+                    "license_kind": "SG_MPI",
+                    "scope_desc": "跨境汇款及商户收单等大型支付机构受规管服务",
+                })
+                insert(db(), "corridors", {
+                    "id": hub_cid,
+                    "workspace_id": wid,
+                    "name": "港新双枢纽跨境清算走廊",
+                    "owner_entity_id": sg_eid,
+                })
+                insert(db(), "flows", {
+                    "id": uuid4().hex,
+                    "workspace_id": wid,
+                    "corridor_id": hub_cid,
+                    "flow_kind": "fund_flow",
+                    "from_entity_id": sg_eid,
+                    "to_entity_id": hk_eid,
+                })
+        return {"id": wid, "template": form.template}
 
     @api.patch("/workspaces/{wid}")
     async def rename(wid: str, form: Name):
@@ -243,6 +505,25 @@ def register_governance(db):
                 for value in values:
                     insert(db(), "control_links", {"workspace_id": wid, "control_id": key, column: value})
         return {"id": key}
+
+    @api.post("/workspaces/{wid}/quick-extract")
+    async def quick_extract(wid: str, form: QuickProfileInput):
+        one(db(), "SELECT id FROM workspaces WHERE id=?", (wid,))
+        pkg = _extract_profile_package(form.text)
+        return {"workspace_id": wid, "package": pkg}
+
+    @api.post("/workspaces/{wid}/apply-package")
+    async def apply_package(wid: str, form: ApplyPackageInput):
+        one(db(), "SELECT id FROM workspaces WHERE id=?", (wid,))
+        package = form.package.model_dump(exclude_none=True)
+        with atomic(db()):
+            _validate_in_workspace(db(), wid, package)
+            ids = {obj["ref"]: uuid4().hex for obj in package["objects"]}
+            for kind in TABLES:
+                for obj in package["objects"]:
+                    if obj["kind"] == kind:
+                        _insert_object(db(), wid, obj, ids)
+        return {"workspace_id": wid, "resolved_refs": ids}
 
     @api.post("/workspaces/{wid}/{table}")
     async def add(wid: str, table: str, body: dict):

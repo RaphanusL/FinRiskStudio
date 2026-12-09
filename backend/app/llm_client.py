@@ -80,7 +80,7 @@ def unframe(raw):
 
 MARKER = "<<<PROPOSALS>>>"
 SCHEMA = Proposals.model_json_schema()
-DESCRIPTION = ("完整输出三个列表，无内容用 []。每个我方议题按主要风险域、责任承担方、门控效力和内部拍板角色分类；"
+DESCRIPTION = ("完整输出三个列表，无内容用 []。每个我方议题按主要风险域、责任承担方、门控效力和内部审批角色分类；"
                "只列有本单触发事实且影响动作的议题。同门控内按对当前承做决定影响递减排列。issue_category 用简短中文；摘要写清触发事实、下一步及解锁证据。"
                "境内展业、签约或入境结算的许可范围由 mlro_compliance 主责，银行品类准入由 rail_treasury 主责，贸易洗钱核验由 mlro_compliance 主责。"
                "仅 hard_block 对应 statutory_block=true，其余门控必须为 false。可正常办理的常规核对项用 routine_check（非阻塞），不得用 verify_before_launch。"

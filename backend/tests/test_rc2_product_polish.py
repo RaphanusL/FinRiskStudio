@@ -43,7 +43,7 @@ def _seed_turn(db, sid, tid, aid, *, commercial_issue=False):
         [(tid, sid, "user", "合成问题"), (aid, sid, "assistant", "合成答复")],
     )
     db.execute(
-        "INSERT INTO chat_turns VALUES(?,?,?,'complete',?,'local_only')",
+        "INSERT INTO chat_turns(id,session_id,answer_id,state,review_json,disclosure) VALUES(?,?,?,'complete',?,'local_only')",
         (tid, sid, aid, json.dumps(review, ensure_ascii=False)),
     )
 
@@ -195,7 +195,9 @@ def test_default_workspace_api_and_migration_0008_uniqueness(tmp_path):
     with closing(open_db(legacy_path)) as upgraded:
         row = upgraded.execute("SELECT id, name, is_default FROM workspaces WHERE id='old-w'").fetchone()
         assert tuple(row) == ("old-w", "旧库工作区", 0)
-        assert upgraded.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 8
+        assert upgraded.execute("SELECT 1 FROM schema_migrations WHERE version=8").fetchone() is not None
+        latest_ver = max(int(p.name[:4]) for p in MIGRATIONS.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+        assert upgraded.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == latest_ver
 
 
 def test_runtime_identity_never_exposes_host_absolute_paths(tmp_path):

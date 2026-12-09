@@ -40,16 +40,24 @@ const partyTypes = { party: PartyNode }
 const linkTypes = { route: RouteEdge }
 function PartyNode({
   data,
-}: NodeProps<Node<{ name: string; code: string; horizontal?: boolean }>>) {
+}: NodeProps<
+  Node<{
+    name: string
+    code: string
+    horizontal?: boolean
+    hypothetical?: boolean
+  }>
+>) {
   const horizontal = data.horizontal ?? baseline
   const faces = horizontal
     ? [Position.Left, Position.Right]
     : [Position.Top, Position.Bottom]
   return (
     <div
-      className="party"
+      className={"party" + (data.hypothetical ? " hypothetical" : "")}
+      data-hypothetical={data.hypothetical ? "true" : "false"}
       style={{ width, height }}
-      title={`${data.code} · ${data.name}`}
+      title={`${data.code} · ${data.name}${data.hypothetical ? "（拟接入/假设节点）" : ""}`}
     >
       {faces.flatMap((face) =>
         layers.flatMap((layer) =>
@@ -101,6 +109,7 @@ export function Graph(props: {
   expanded: boolean
   toggle: () => void
   detail: (d: GraphDetail) => void
+  persistLayout?: boolean
 }) {
   return (
     <ReactFlowProvider>
@@ -114,12 +123,14 @@ function Canvas({
   expanded,
   toggle,
   detail,
+  persistLayout = true,
 }: {
   fixture?: {nodes: Party[], links: Link[]}
   id: string
   expanded: boolean
   toggle: () => void
   detail: (d: GraphDetail) => void
+  persistLayout?: boolean
 }) {
   const horizontal = Boolean(live) || baseline
   const fixture = live ?? graphData[id as CaseId],
@@ -127,14 +138,19 @@ function Canvas({
       () => positions(fixture.nodes, fixture.links, horizontal ? "LR" : "TB"),
       [fixture, horizontal],
     )
-  const prefs = useRef(readPrefs(id))
+  const prefs = useRef(persistLayout ? readPrefs(id) : {})
   const [active, setActive] = useState<Layer[]>(() => live ? layers : defaultLayers(id))
   const scenarioNodes = useMemo(
     () =>
       fixture.nodes.map((n) => ({
         id: n.id,
         type: "party",
-        data: { name: n.name, code: n.code, horizontal },
+        data: {
+          name: n.name,
+          code: n.code,
+          horizontal,
+          hypothetical: Boolean(n.hypothetical),
+        },
         position: prefs.current[n.id] ?? layout[n.id],
         ariaLabel: n.name,
       })),
@@ -194,8 +210,13 @@ function Canvas({
       style: {
         stroke: colors[e.layer],
         strokeWidth: 2,
-        strokeDasharray:
-          e.layer === "控制" ? "4 3" : e.layer === "货流" ? "8 3" : undefined,
+        strokeDasharray: e.hypothetical
+          ? "6 4"
+          : e.layer === "控制"
+            ? "4 3"
+            : e.layer === "货流"
+              ? "8 3"
+              : undefined,
       },
       markerEnd: {
         type: MarkerType.ArrowClosed,
@@ -271,10 +292,12 @@ function Canvas({
           }
           onNodeDragStop={(_, n) => {
             prefs.current = { ...prefs.current, [n.id]: n.position }
-            sessionStorage.setItem(
-              "ui_layout_prefs:" + id,
-              JSON.stringify(prefs.current),
-            )
+            if (persistLayout) {
+              sessionStorage.setItem(
+                "ui_layout_prefs:" + id,
+                JSON.stringify(prefs.current),
+              )
+            }
           }}
         >
           <Background gap={17} size={1} color="#cbd4cf" />
@@ -285,7 +308,9 @@ function Canvas({
         <span>拖动仅调整显示布局</span>
         <button
           onClick={() => {
-            sessionStorage.removeItem("ui_layout_prefs:" + id)
+            if (persistLayout) {
+              sessionStorage.removeItem("ui_layout_prefs:" + id)
+            }
             prefs.current = {}
             setNodes(
               scenarioNodes.map((n) => ({ ...n, position: layout[n.id] })),

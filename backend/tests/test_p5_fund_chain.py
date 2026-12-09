@@ -144,7 +144,7 @@ def test_red_line_negation_prefix_cases(prose, should_flag):
 def test_p5_length_and_low_risk_contract_structure():
     studio_src = (APP_DIR / "studio.py").read_text(encoding="utf-8")
     prog_src = (APP_DIR / "progressive.py").read_text(encoding="utf-8")
-    assert "400–800 字" in studio_src and "1,000 字" in studio_src
+    assert "150–300 字" in studio_src and "350–650 字" in studio_src and "1,000 字" in studio_src
     assert "最多 3 张" in prog_src and "1–2 句" in prog_src
     assert "可以 / 正常办理" in STUDIO_CONTRACT and "没有材料就拒做" in STUDIO_CONTRACT
     assert "可以 / 正常办理" in studio_src and "普通非敏感国家" in studio_src

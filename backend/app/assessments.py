@@ -125,6 +125,8 @@ def register_assessments(db, database_path, store):
                 (tid,),
             )
             wid = turn["workspace_id"]
+            if turn.get("turn_mode") == "design_sandbox":
+                raise HTTPException(409, "请先在架构沙盒中选定方案并切回方案审单核验，再转入正式研判草稿")
             if (
                 not wid
                 or turn["state"] != "complete"

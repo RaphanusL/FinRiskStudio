@@ -22,7 +22,9 @@ from .assessments import register_assessments
 from .governance import register_governance, rows
 from .config import DEFAULT_DATA, ROOT, endpoint_type
 from .context_assembler import (
+    SANDBOX_CONTRACT,
     STUDIO_CONTRACT,
+    _workspace_baseline,
     assemble_context,
     externally_allowed,
     has_psp_settlement_candidates,
@@ -34,17 +36,36 @@ from .knowledge import PACK_FILES, load_pack, retrieve, NOTICE_STATUSES
 from .model_settings import ModelInput, ModelStore
 from .private_knowledge import private_metadata, register_private_knowledge
 from .regwatch import register_regwatch
-from .progressive import Transport, align_cards_with_answer, detect_red_line_conflicts, instruct
-from .proposals import confirm_package, ignore_package, stage_package
+from .progressive import (
+    SandboxOverlay,
+    Transport,
+    align_cards_with_answer,
+    build_default_option_package,
+    detect_red_line_conflicts,
+    extract_turn_topology,
+    instruct,
+    normalize_staged_package,
+    parse_sandbox_overlay,
+    parse_stage1_facts,
+)
+from .proposals import Closed, confirm_package, ignore_package, stage_package
 
 
 class SessionInput(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     workspace_id: str | None = None
+    session_mode: Literal["review", "design_sandbox"] = "review"
+    sandbox_overlay: SandboxOverlay | None = None
 
 
-class SessionRename(BaseModel):
-    title: str = Field(max_length=200)
+class SessionPatch(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    session_mode: Literal["review", "design_sandbox"] | None = None
+    sandbox_overlay: SandboxOverlay | None = None
+
+
+class SelectOptionInput(Closed):
+    option_id: str = Field(min_length=1, max_length=32)
 
 
 class Question(BaseModel):
@@ -70,6 +91,42 @@ def _collect_private_refs(target, frame):
         inherited = (frame.get("prior_private_references") or {}).get(field, [])
         for ref in inherited + frame.get(field, []):
             target.setdefault(field, {})[ref["id"]] = ref
+
+
+def _selected_option_record(turn_row) -> dict | None:
+    opt_id = turn_row.get("selected_option_id")
+    if not opt_id:
+        return None
+    try:
+        options = json.loads(turn_row.get("candidate_options_json") or "[]")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(options, list):
+        return None
+    chosen = next(
+        (o for o in options if isinstance(o, dict) and o.get("option_id") == opt_id),
+        None,
+    )
+    if not chosen:
+        return None
+    return {
+        "option_id": str(opt_id),
+        "title": str(chosen.get("title") or "").strip(),
+        "pattern_ids": [str(p).strip() for p in (chosen.get("pattern_ids") or []) if str(p).strip()],
+        "psp_risk_summary": str(chosen.get("psp_risk_summary") or "").strip(),
+        "key_prerequisites": [str(p).strip() for p in (chosen.get("key_prerequisites") or []) if str(p).strip()],
+    }
+
+
+def _format_selected_option_tag(selected: dict) -> str:
+    parts = [f"用户已选定方案 {selected['option_id']}：{selected['title']}"]
+    if selected["pattern_ids"]:
+        parts.append("积木：" + "、".join(selected["pattern_ids"]))
+    if selected["psp_risk_summary"]:
+        parts.append("我方风险：" + selected["psp_risk_summary"])
+    if selected["key_prerequisites"]:
+        parts.append("核心前提：" + "；".join(selected["key_prerequisites"]))
+    return "\n[" + "｜".join(parts) + "]"
 
 
 def _remove_private_advice(cards, frames):
@@ -156,7 +213,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
         digest = hashlib.sha256(json.dumps([wid, endpoint, model, revision]).encode())
         if wid:
             # Only changes to the mounted material or destination invalidate a chat consent.
-            for table in ("facts", "controls", "control_links", "control_tests", "fact_evidences",
+            for table in ("entities", "licenses", "accounts", "corridors",
+                          "facts", "controls", "control_links", "control_tests", "fact_evidences",
                           "evidences", "private_knowledge"):
                 for row in db().execute(f"SELECT * FROM {table} WHERE workspace_id=? ORDER BY rowid", (wid,)):
                     digest.update(json.dumps([table, tuple(row)], ensure_ascii=False).encode())
@@ -216,8 +274,44 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     result.raise_for_status()
                     if not json.loads(await result.aread())["choices"][0]["message"]:
                         raise ValueError()
-            except (httpx.HTTPError, PermissionError, ValueError, KeyError, IndexError):
-                raise HTTPException(400, "测试失败，请核对端点、模型及凭据")
+            except PermissionError as exc:
+                raise HTTPException(400, str(exc) or "出站门控已拦截本次连接测试")
+            except httpx.HTTPStatusError as exc:
+                code = exc.response.status_code
+                if code in (401, 403):
+                    raise HTTPException(
+                        400,
+                        "鉴权未通过（HTTP 401/403）：请核对 API Key 有效性及接口访问权限",
+                    )
+                if code == 402:
+                    raise HTTPException(
+                        400,
+                        "账户可用额度不足（HTTP 402）：请核查模型服务商账户余额",
+                    )
+                if code == 404:
+                    raise HTTPException(
+                        400,
+                        "接口路径或模型标识不存在（HTTP 404）：请核对端点地址与模型名称",
+                    )
+                if code == 429:
+                    raise HTTPException(
+                        400,
+                        "请求频率或配额受限（HTTP 429）：请稍后重试",
+                    )
+                raise HTTPException(
+                    400,
+                    f"模型服务返回异常状态（HTTP {code}）：请核对端点地址、模型标识及服务商状态",
+                )
+            except (httpx.TimeoutException, httpx.RequestError):
+                raise HTTPException(
+                    400,
+                    "无法连接目标模型端点：请检查网络连接，或确认本机离线模型服务已启动",
+                )
+            except (ValueError, KeyError, IndexError, TypeError):
+                raise HTTPException(
+                    400,
+                    "模型端点响应格式不兼容 OpenAI 协议：请核对接口路径与模型名称",
+                )
             if request.method == "PUT":
                 store.save(cfg)
                 for task in active.values():
@@ -236,24 +330,51 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
     @app.post("/api/sessions")
     async def new(form: SessionInput):
         sid = uuid4().hex
+        overlay_json = (
+            json.dumps(form.sandbox_overlay.model_dump(), ensure_ascii=False)
+            if form.sandbox_overlay is not None
+            else None
+        )
         with atomic(db()):
             db().execute(
-                "INSERT INTO sessions(id,title,workspace_id) VALUES(?,?,?)",
-                (sid, form.title, form.workspace_id),
+                "INSERT INTO sessions(id,title,workspace_id,session_mode,sandbox_overlay_json) VALUES(?,?,?,?,?)",
+                (sid, form.title, form.workspace_id, form.session_mode, overlay_json),
             )
         return {"id": sid}
 
     @app.patch("/api/sessions/{sid}")
-    async def rename_session(sid: str, form: SessionRename):
-        session(sid)
-        title = form.title.strip()
-        if not title:
-            raise HTTPException(422, "会话标题不能为空")
-        if len(title) > 80:
-            raise HTTPException(422, "会话标题不能超过 80 字")
+    async def patch_session(sid: str, form: SessionPatch):
+        current = session(sid)
+        if form.title is None and form.session_mode is None and form.sandbox_overlay is None:
+            raise HTTPException(422, "请至少提供一项可更新字段")
+        updates = {}
+        if form.title is not None:
+            title = form.title.strip()
+            if not title:
+                raise HTTPException(422, "会话标题不能为空")
+            if len(title) > 80:
+                raise HTTPException(422, "会话标题不能超过 80 字")
+            updates["title"] = title
+        if form.session_mode is not None:
+            updates["session_mode"] = form.session_mode
+        if form.sandbox_overlay is not None:
+            updates["sandbox_overlay_json"] = json.dumps(
+                form.sandbox_overlay.model_dump(), ensure_ascii=False
+            )
         with atomic(db()):
-            db().execute("UPDATE sessions SET title=? WHERE id=?", (title, sid))
-        return {"id": sid, "title": title}
+            db().execute(
+                "UPDATE sessions SET " + ",".join(f"{k}=?" for k in updates) + " WHERE id=?",
+                (*updates.values(), sid),
+            )
+        if form.session_mode is None and form.sandbox_overlay is None:
+            return {"id": sid, "title": updates["title"]}
+        updated = session(sid)
+        return {
+            "id": sid,
+            "title": updated["title"],
+            "session_mode": updated["session_mode"],
+            "sandbox_overlay": parse_sandbox_overlay(updated["sandbox_overlay_json"]).model_dump(),
+        }
 
     @app.delete("/api/sessions/{sid}")
     async def delete_session(sid: str):
@@ -344,6 +465,82 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             )
         return {"saved": True}
 
+    @app.post("/api/sessions/{sid}/turns/{tid}/select-option")
+    async def select_option(sid: str, tid: str, form: SelectOptionInput):
+        with atomic(db()):
+            current = session(sid)
+            turn = db().execute(
+                "SELECT * FROM chat_turns WHERE id=? AND session_id=?", (tid, sid)
+            ).fetchone()
+            if not turn:
+                raise HTTPException(404, "轮次不存在")
+            if turn["turn_mode"] != "design_sandbox" or turn["state"] != "complete":
+                raise HTTPException(409, "仅支持对已完成的架构沙盒轮次选定方案")
+            if not current["workspace_id"]:
+                raise HTTPException(409, "请先在顶栏或左栏选择并绑定目标机构档案，再将选定方案转入审单核验")
+            options = json.loads(turn["candidate_options_json"] or "[]")
+            chosen = next((o for o in options if o.get("option_id") == form.option_id), None)
+            if not chosen:
+                raise HTTPException(404, "候选架构方案不存在或已被红线拦截")
+            existing_selected = turn["selected_option_id"]
+            if existing_selected == form.option_id:
+                active_ids = [
+                    r[0]
+                    for r in db().execute(
+                        "SELECT id FROM fact_proposals WHERE session_id=? AND source_message_id=? AND status!='ignored' ORDER BY rowid",
+                        (sid, tid),
+                    )
+                ]
+                if active_ids:
+                    db().execute("UPDATE sessions SET session_mode='review' WHERE id=?", (sid,))
+                    return {
+                        "session_id": sid,
+                        "turn_id": tid,
+                        "option_id": form.option_id,
+                        "session_mode": "review",
+                        "proposal_ids": active_ids,
+                        "idempotent": True,
+                    }
+            elif existing_selected and existing_selected != form.option_id:
+                active_proposal = db().execute(
+                    "SELECT 1 FROM fact_proposals WHERE session_id=? AND source_message_id=? AND status IN ('pending', 'confirmed') LIMIT 1",
+                    (sid, tid),
+                ).fetchone()
+                if active_proposal:
+                    raise HTTPException(409, f"本轮已选定方案 {existing_selected}，请先处理待审提议或发起新一轮推演")
+
+            packages = []
+            for raw_pkg in chosen.get("staged_proposals") or []:
+                norm = normalize_staged_package(raw_pkg)
+                if norm is not None:
+                    packages.append(norm)
+            if not packages:
+                packages = [build_default_option_package(chosen)]
+
+            created_ids = []
+            for pkg in packages:
+                try:
+                    created_ids.append(stage_package(db(), sid, pkg, tid))
+                except ValueError:
+                    continue
+            if not created_ids:
+                fallback_pkg = build_default_option_package(chosen)
+                created_ids.append(stage_package(db(), sid, fallback_pkg, tid))
+
+            db().execute(
+                "UPDATE chat_turns SET selected_option_id=? WHERE id=?",
+                (form.option_id, tid),
+            )
+            db().execute("UPDATE sessions SET session_mode='review' WHERE id=?", (sid,))
+        return {
+            "session_id": sid,
+            "turn_id": tid,
+            "option_id": form.option_id,
+            "session_mode": "review",
+            "proposal_ids": created_ids,
+            "idempotent": False,
+        }
+
     @app.post("/api/sessions/{sid}/ask")
     async def ask(sid: str, form: Question):
         current = session(sid)
@@ -355,16 +552,21 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             )
 
         if form.disclosure_scope and not scope_matches():
-            raise HTTPException(412, "模型配置或挂载档案已变更，请重新确认外发范围")
+            raise HTTPException(412, "模型配置或所挂载的机构档案已变更，请重新确认外发脱敏范围")
         previous = active.get(sid)
         if previous:
             previous.cancel()
         tid, aid = uuid4().hex, uuid4().hex
         wid = current["workspace_id"]
+        turn_mode = current["session_mode"] or "review"
+        overlay = parse_sandbox_overlay(current["sandbox_overlay_json"])
+        overlay_dict = overlay.model_dump()
         # Only include prior turns whose disclosure permits this destination.
         history = rows(
             db(),
-            """SELECT q.body question,a.body answer,t.state,t.disclosure,t.review_json FROM chat_turns t
+            """SELECT q.body question,a.body answer,t.state,t.disclosure,t.review_json,
+                      t.turn_mode,t.selected_option_id,t.candidate_options_json
+            FROM chat_turns t
             JOIN messages q ON q.id=t.id JOIN messages a ON a.id=t.answer_id
             WHERE t.session_id=? ORDER BY t.rowid DESC LIMIT 8""",
             (sid,),
@@ -395,7 +597,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
 
         def prepare(stage_messages, *, derived):
             if form.disclosure_scope and not scope_matches():
-                raise PermissionError("模型配置或挂载档案已变更，请重新确认外发范围")
+                raise PermissionError("模型配置或所挂载的机构档案已变更，请重新确认外发脱敏范围")
             day = date.today().isoformat()
             assessment_day = form.event_date.isoformat() if form.event_date else day
             scope = {}
@@ -404,9 +606,11 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 fact_ids=attached["facts"], control_ids=attached["controls"],
                 assessment_date=assessment_day,
                 reference_date=day, event_date_known=bool(form.event_date), external=external, disclosure=scope,
-                contract=STUDIO_CONTRACT,
-                settlement_locus=locus_state["locus"],
-                settlement_reason=locus_state["reason"],
+                contract=SANDBOX_CONTRACT if turn_mode == "design_sandbox" else STUDIO_CONTRACT,
+                settlement_locus=None if turn_mode == "design_sandbox" else locus_state["locus"],
+                settlement_reason="" if turn_mode == "design_sandbox" else locus_state["reason"],
+                session_mode=turn_mode,
+                sandbox_overlay=overlay_dict if turn_mode == "design_sandbox" else None,
             )
             frame = json.loads(prompt.split("\n本地只读资料\n", 1)[1])
             history_messages = []
@@ -427,7 +631,20 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     _merge_scope(scope, prior)
                     _collect_private_refs(earlier_refs, review.get("turn_context") or {})
                 notes = review["review_notes"]
-                answer = h["answer"] + ("\n深度复核修正：" + " ".join(notes) if notes else "")
+                stage1_facts = review.get("stage1_facts") or {}
+                premise_tags = []
+                if stage1_facts.get("fund_chain"):
+                    premise_tags.append("资金链路：" + stage1_facts["fund_chain"])
+                if stage1_facts.get("verified_premises"):
+                    premise_tags.append("已核实前提：" + stage1_facts["verified_premises"])
+                answer = (
+                    (f"[前序事实：{ '｜'.join(premise_tags) }]\n" if premise_tags else "")
+                    + h["answer"]
+                    + ("\n深度复核修正：" + " ".join(notes) if notes else "")
+                )
+                selected = _selected_option_record(h)
+                if selected:
+                    answer += _format_selected_option_tag(selected)
                 history_messages.extend([dict(role="user", content=h["question"]), dict(role="assistant", content=answer)])
             meta = evidence_now(scope, assessment_day)
             if derived:
@@ -446,7 +663,8 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 generated_inputs.append((scope, frame))
             context_at_send.update(frame=frame, scope=scope)
             focus = (
-                "\n本轮已答清的事实直接用作前提，绝不重问已知事实；仅保留仍会改变结论或动作的关键缺口。"
+                "\n多轮状态继承纪律：自动继承前序轮次已核实事实作为工作前提，若本轮用户补充的新事实推翻了前序旧假设或待厘清变量，"
+                "须立即以本轮最新事实更新并消除旧假设，绝不重问已知事实；仅保留仍会改变结论或动作的关键缺口。"
                 "不要索取可识别客户的名称或账户来回答路径问题。"
                 if history_messages
                 else ""
@@ -462,8 +680,16 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                 [(tid, sid, "user", form.text), (aid, sid, "assistant", "")],
             )
             db().execute(
-                "INSERT INTO chat_turns VALUES(?,?,?,'streaming',NULL,?)",
-                (tid, sid, aid, form.provenance if external else "local_only"),
+                "INSERT INTO chat_turns(id,session_id,answer_id,state,review_json,disclosure,turn_mode,sandbox_snapshot_json) "
+                "VALUES(?,?,?,'streaming',NULL,?,?,?)",
+                (
+                    tid,
+                    sid,
+                    aid,
+                    form.provenance if external else "local_only",
+                    turn_mode,
+                    json.dumps(overlay_dict, ensure_ascii=False) if turn_mode == "design_sandbox" else None,
+                ),
             )
         wire = Transport(db(), cfg, {}, adapter, unsupported, prepare=prepare)
         queue = asyncio.Queue()
@@ -480,9 +706,9 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             try:
                 day = date.today().isoformat()
                 assessment_day = form.event_date.isoformat() if form.event_date else day
-                if has_psp_settlement_candidates(db(), form.text, assessment_date=assessment_day):
+                if turn_mode == "review" and has_psp_settlement_candidates(db(), form.text, assessment_date=assessment_day):
                     if form.disclosure_scope and not scope_matches():
-                        raise PermissionError("模型配置或挂载档案已变更，请重新确认外发范围")
+                        raise PermissionError("模型配置或所挂载的机构档案已变更，请重新确认外发脱敏范围")
                     pre_scope = {}
                     assemble_context(
                         db(), form.text, workspace_id=wid if include_profile else None,
@@ -492,9 +718,20 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         external=external, disclosure=pre_scope, contract=STUDIO_CONTRACT,
                     )
                     pre_meta = evidence_now(pre_scope, assessment_day)
-                    locus_query = "\n".join(
-                        [*(h["question"] for h in reversed(history) if h["state"] == "complete"), form.text]
-                    )
+                    locus_parts = []
+                    for h in reversed(history):
+                        if h["state"] != "complete":
+                            continue
+                        locus_parts.append(h["question"])
+                        selected = _selected_option_record(h)
+                        if selected:
+                            prereqs = "；".join(selected["key_prerequisites"])
+                            locus_parts.append(
+                                f"已选方案 {selected['option_id']}：{selected['title']}"
+                                + (f"（前提：{prereqs}）" if prereqs else "")
+                            )
+                    locus_parts.append(form.text)
+                    locus_query = "\n".join(locus_parts)
                     classified = await wire.classify_settlement_locus(
                         locus_query,
                         scope_override=dict(
@@ -507,12 +744,146 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     locus_state["locus"] = classified.settlement_locus
                     locus_state["reason"] = classified.reason
 
-                # Schedule the quick connection first, then run the independent deep assessment.
+                # Stage 1: Fast factual & path decomposition (never jumps to final verdict).
                 async def fast():
                     nonlocal answer
-                    rule = (
-                        "站在支付机构风控负责人视角，直接向业务负责人输出自然中文首答，严禁输出 JSON。\n"
-                        "1. 锐度优先与低风险比例原则：第一段直接回答“能不能做”。对事实清楚、结构常见的低风险交易，"
+                    stage1_rule = (
+                        "【阶段一：即时交易事实与路径拆解】只做结构化事实拆解，绝不抢跑下最终合规结论，也不展开架构对比表或长篇说理；严禁输出 JSON。\n"
+                        "严格输出紧凑 4 行（总字数控制在 150–300 字），固定格式如下：\n"
+                        "- **交易角色与资金链路**：用 `→` 一行画清各出场方、所处法域及资金流向（如 `境外买方 → 香港持牌 MSO 账户 → 境内出口商同名外汇户`）；\n"
+                        "- **货物流与贸易方式**：点明货流方向、贸易监管方式（如 `0110 一般贸易` / `1039` / `主体分离采购`）及资金链与货物流是否分离；\n"
+                        "- **已核实前提**：列出本轮及前序对话已明确（或工作区机构档案已载明）的牌照、账户、单证或通道前提，若新事实推翻旧假设直接以新事实为准；\n"
+                        "- **待厘清关键变量**：列出 1–2 个会直接左右后续判断的缺失事实；信息充分时写“核心交易要素已齐备”。\n"
+                        "严禁臆断未披露的我方资质子项、限额或条款；仅提取本案真实要素。"
+                    )
+                    if turn_mode == "design_sandbox":
+                        stage1_rule += (
+                            "\n（当前处于架构沙盒模式：先画清当前诉求下的基准路径、核心约束与待取舍变量，正式多方案对比留待阶段二输出。）"
+                        )
+                    async for delta in wire.fast(instruct(messages, stage1_rule)):
+                        answer += delta
+                        event("stage1_delta", text=delta)
+                    if not answer.strip():
+                        raise ValueError("阶段一拆解为空")
+
+                fast_task = asyncio.create_task(fast())
+                await fast_task
+                stage1_facts = parse_stage1_facts(answer)
+                baseline = _workspace_baseline(db(), wid) if include_profile else None
+                turn_topology = extract_turn_topology(answer, form.text, baseline)
+                stage1_review_stub = {
+                    "stage1_summary": answer,
+                    "stage1_facts": stage1_facts,
+                    "turn_topology": turn_topology,
+                    "turn_mode": turn_mode,
+                    "assessment_issues": [],
+                    "client_advisories": [],
+                    "review_notes": [],
+                    "deep_verified": False,
+                }
+                with atomic(db()):
+                    db().execute("UPDATE messages SET body=? WHERE id=?", (answer, aid))
+                    db().execute(
+                        "UPDATE chat_turns SET state='reviewing', review_json=? WHERE id=?",
+                        (json.dumps(stage1_review_stub, ensure_ascii=False), tid),
+                    )
+                event(
+                    "stage1_done",
+                    stage1_summary=answer,
+                    stage1_facts=stage1_facts,
+                    turn_topology=turn_topology,
+                    turn_mode=turn_mode,
+                )
+                user_material = "\n".join(
+                    [*(h["question"] for h in reversed(history) if h["state"] == "complete"), form.text]
+                )
+                if turn_mode == "design_sandbox":
+                    license_rule = (
+                        "当前未开启“纳入拟新增牌照假设”：必须严格以我方现有持牌资质与账户基线（机构档案）为刚性前提，"
+                        "严禁提出依赖新申请未覆盖法域牌照的方案，须通过外部持牌机构显名分段协作、合作银行隔离专户/VA 或合同关系与贸易申报结构调整构建可落地路径。"
+                        if not overlay.allow_hypothetical_licenses
+                        else "当前已开启“纳入拟新增牌照假设”"
+                        + (
+                            f"（目标法域：{'、'.join(overlay.hypothetical_jurisdictions)}）"
+                            if overlay.hypothetical_jurisdictions
+                            else ""
+                        )
+                        + "：请将“自建持牌方案”与“合作银行隔离专户/VA”“外部持牌机构显名分段协作”横向对比准入周期、实质履职与通道代价。"
+                    )
+                    custom_rule = (
+                        f"\n附加约束：{overlay.custom_constraints.strip()}"
+                        if overlay.custom_constraints.strip()
+                        else ""
+                    )
+                    sandbox_rule = (
+                        "站在跨境支付机构（跨境资金编排方）首席架构师与风控负责人第一人称视角，输出自然中文 Markdown 架构比选方案（不重复阶段一已列出的基础背景）。\n"
+                        "1. 输出结构固定为四部分（使用标准 Markdown 二级/三级标题与标准 GFM 表格）：\n"
+                        "   - **选型总判断**：1–2 句明确结论，基于我方现有持牌资质与账户基线（机构档案）及本轮边界条件，说明优先推荐路径与核心分水岭。\n"
+                        "   - **候选合规架构横向对比表**：标准 5 列 GFM 表格，横向对比 2–3 套异构可落地方案（如方案 A / 方案 B / 方案 C），固定列名："
+                        "`方案与核心分工` | `牌照与账户前提` | `我方资金与合规敞口` | `合作银行接受度` | `落地代价与短板`（单元格内用中文分号分隔要点，尽量简洁控制在每格 20–40 字短句，勿用 HTML 标签）。\n"
+                        "   - **合规红线与禁止情形**：1–3 条紧凑要点，明确指出该场景下常见但触碰法定红线或极易引发冻户关停的违规变形"
+                        "（如境内外资金池不出境对敲轧差、拆单申报、伪造/低报单证、无牌贴牌代收或隐名经手资金、虚拟币绕道换汇等），绝不将其列为候选方案。\n"
+                        "   - **关键决策追问**：1–2 个决定方案 A 与方案 B 取舍的关键商业或通道前提追问（不索要整批单证）。\n"
+                        "2. 边界条件与机构档案纪律："
+                        + license_rule
+                        + "\n3. 未披露的我方子项、核定限额、银行放弃抵销权条款等事实，一律使用条件句（“若……则……”），严禁臆断为已知；"
+                        "优先聚焦支付机构自身资金与通道风险（冻结/止付、拒付追索、垫资损失、SVF 留存边界、代理行 De-risking）。\n"
+                        "4. 篇幅控制：目标 600–1,100 字；结论先行、引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明。"
+                        + custom_rule
+                    )
+                    cards_task = asyncio.create_task(
+                        wire.sandbox_options(
+                            messages,
+                            answer,
+                            overlay=overlay,
+                            sandbox_rule=sandbox_rule,
+                        )
+                    )
+                    extracted = await cards_task
+                    final_answer = (extracted.get("final_answer") or "").strip()
+                    effective_answer = final_answer or answer
+                    effective_topology = turn_topology
+                    if not (effective_topology.get("nodes") or []) and extracted["candidate_options"]:
+                        first_topo = extracted["candidate_options"][0].get("preview_topology") or {}
+                        if first_topo.get("nodes"):
+                            effective_topology = first_topo
+                    sandbox_cards = {
+                        "assessment_issues": [],
+                        "client_advisories": extracted["client_advisories"],
+                        "candidate_options": extracted["candidate_options"],
+                        "turn_mode": "design_sandbox",
+                        "stage1_summary": answer,
+                        "stage1_facts": stage1_facts,
+                        "final_answer": final_answer,
+                        "turn_topology": effective_topology,
+                    }
+                    _remove_private_advice(sandbox_cards, [frame for _, frame in generated_inputs])
+                    event("cards_ready", **dict(sandbox_cards, review_notes=[], deep_verified=False))
+                    notes = list(extracted.get("evasion_alerts") or [])
+                    for alert in detect_red_line_conflicts(effective_answer, sandbox_cards, user_text=user_material):
+                        if alert not in notes:
+                            notes.append(alert)
+                    sandbox_cards.update(
+                        review_notes=notes,
+                        deep_verified=not notes,
+                        disclosure_scope=context_at_send["scope"],
+                        turn_context=context_at_send["frame"],
+                    )
+                    with atomic(db()):
+                        db().execute("UPDATE messages SET body=? WHERE id=?", (effective_answer, aid))
+                        db().execute(
+                            "UPDATE chat_turns SET state='complete',review_json=?,candidate_options_json=? WHERE id=?",
+                            (
+                                json.dumps(sandbox_cards, ensure_ascii=False),
+                                json.dumps(sandbox_cards["candidate_options"], ensure_ascii=False),
+                                tid,
+                            ),
+                        )
+                    event("stage2_done", **sandbox_cards)
+                else:
+                    review_rule = (
+                        "站在支付机构风控负责人视角，直接向业务负责人输出精炼的正式判断结论（不重复阶段一已列出的基础背景）。\n"
+                        "1. 锐度优先与低风险比例原则：第一句直接回答“能不能做”。对事实清楚、结构常见的低风险交易，"
                         "直接给“可以 / 正常办理”，加 1–2 个常规核对点；不得把“没有材料就拒做 / 先不入账”作为默认分支，"
                         "不得把普通非敏感国家的例行制裁筛查写成核心风险。对存在关键分歧或高风险结构的交易，"
                         "明确给出有条件的“能”或“不能”，写明 2–3 个决定性条件及成立与不成立时的动作。"
@@ -526,52 +897,53 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "用户没有说明的我方资质、名录登记子项、核定限额、资金存放位置等未披露事实，只能以条件句表述（“若……则……”），严禁断言“我方子项不含 / 已含”。"
                         "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
                         "未经证实不得定性违法，缺乏任何事实依据时不得宣称已核实或已合规；法定阻断须引用具体法规或来源。\n"
-                        "4. 追问规范：非低风险问题在首答结尾给 1–3 个会改变结论的追问（每条只问 1 个“答案不同、结论就不同”的本案关键事实，全篇问号不超过 3 个）；"
+                        "4. 追问规范：非低风险问题在结尾给 1–3 个会改变结论的追问（每条只问 1 个“答案不同、结论就不同”的本案关键事实，全篇问号不超过 3 个）；"
                         "低风险问题给 0–1 个追问（事实充分时可给 0 个，无需凑问题）；不重复问已陈述的事实，不在追问中索要整批单证。\n"
-                        "5. 篇幅与风格：快答正文目标 400–800 字，硬上限 1,000 字（事实清楚的低风险简单交易 250–450 字，复杂结构 500–800 字，绝不超过 1,000 字）；"
-                        "结论先行、直截了当，不铺垫背景、不重复题干；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
+                        "5. 篇幅与风格：正式判断结论控制在 350–650 字（事实清楚的低风险简单交易 200–400 字，两阶段合计不超过 1,000 字）；"
+                        "结论先行、直截了当，不铺垫背景、不重复阶段一已列出的基础背景；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
                     )
                     if locus_state["locus"] == "unclear":
-                        rule += (
+                        review_rule += (
                             "\n补充要求：本案境内收结汇由银行还是中国大陆持牌支付机构办理尚未明确，"
                             "请把“境内收结汇由银行还是支付机构办理”列为追问之一，并按两种路径简述适用差异。"
                         )
-                    async for delta in wire.fast(instruct(messages, rule)):
-                        answer += delta
-                        event("stage1_delta", text=delta)
-                    if not answer.strip():
-                        raise ValueError("快答为空")
-
-                fast_task = asyncio.create_task(fast())
-                await fast_task
-                with atomic(db()):
-                    db().execute("UPDATE messages SET body=? WHERE id=?", (answer, aid))
-                    db().execute(
-                        "UPDATE chat_turns SET state='reviewing' WHERE id=?", (tid,)
+                    cards_task = asyncio.create_task(
+                        wire.cards(messages, review_rule=review_rule, stage1_summary=answer)
                     )
-                event("stage1_done")
-                cards_task = asyncio.create_task(wire.cards(messages))
-                cards = await cards_task
-                align_cards_with_answer(answer, cards)
-                _remove_private_advice(cards, [frame for _, frame in generated_inputs])
-                event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
-                notes = await wire.compare(messages, answer, cards)
-                user_material = "\n".join(
-                    [*(h["question"] for h in reversed(history) if h["state"] == "complete"), form.text]
-                )
-                for alert in detect_red_line_conflicts(answer, cards, user_text=user_material):
-                    if alert not in notes:
-                        notes.append(alert)
-                cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=context_at_send["scope"],
-                             turn_context=context_at_send["frame"])
-                with atomic(db()):
-                    for package in cards["fact_proposals"]:
-                        stage_package(db(), sid, package, tid)
-                    db().execute(
-                        "UPDATE chat_turns SET state='complete',review_json=? WHERE id=?",
-                        (json.dumps(cards, ensure_ascii=False), tid),
+                    cards = await cards_task
+                    final_answer = (cards.get("final_answer") or "").strip()
+                    effective_answer = final_answer or answer
+                    card_topology = cards.get("turn_topology")
+                    effective_topology = (
+                        card_topology
+                        if isinstance(card_topology, dict) and len(card_topology.get("nodes") or []) >= 2
+                        else turn_topology
                     )
-                event("stage2_done", **cards)
+                    align_cards_with_answer(effective_answer, cards)
+                    _remove_private_advice(cards, [frame for _, frame in generated_inputs])
+                    cards.update(
+                        stage1_summary=answer,
+                        stage1_facts=stage1_facts,
+                        final_answer=final_answer,
+                        turn_topology=effective_topology,
+                        turn_mode="review",
+                    )
+                    event("cards_ready", **dict(cards, review_notes=[], deep_verified=False))
+                    notes = await wire.compare(messages, effective_answer, cards)
+                    for alert in detect_red_line_conflicts(effective_answer, cards, user_text=user_material):
+                        if alert not in notes:
+                            notes.append(alert)
+                    cards.update(review_notes=notes, deep_verified=not notes, disclosure_scope=context_at_send["scope"],
+                                 turn_context=context_at_send["frame"])
+                    with atomic(db()):
+                        for package in cards["fact_proposals"]:
+                            stage_package(db(), sid, package, tid)
+                        db().execute("UPDATE messages SET body=? WHERE id=?", (effective_answer, aid))
+                        db().execute(
+                            "UPDATE chat_turns SET state='complete',review_json=? WHERE id=?",
+                            (json.dumps(cards, ensure_ascii=False), tid),
+                        )
+                    event("stage2_done", **cards)
             except asyncio.CancelledError:
                 finish("cancelled", answer)
                 event("cancelled")
@@ -615,7 +987,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             if active.get(sid) is done:
                 active.pop(sid, None)
 
-        event("turn_started")
+        event("turn_started", turn_mode=turn_mode)
         task = active[sid] = asyncio.create_task(work())
         task.add_done_callback(settled)
 

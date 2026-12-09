@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
-import { api, errText, words, type Row } from "./studio-api"
+import { api, errText, gateTitles, words, type Row } from "./studio-api"
 import {
   choices,
   EditDialog,
@@ -415,7 +415,10 @@ export function Assessments({
                       </small>
                     </td>
                     <td>
-                      <span className={"gate-badge " + i.gate_effect}>
+                      <span
+                        className={"gate-badge " + i.gate_effect}
+                        title={gateTitles[i.gate_effect]}
+                      >
                         {words[i.gate_effect]}
                       </span>
                       {record.decisions

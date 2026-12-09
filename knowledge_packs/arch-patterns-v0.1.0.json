@@ -1,0 +1,544 @@
+{
+  "pack_version": "0.1.0",
+  "original_verified_date": "2026-12-08",
+  "items": [
+    {
+      "id": "PAT-PARTNER-EXPLICIT-SPLIT",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-PARTNER-EXPLICIT-SPLIT",
+        "pattern_family": "partner_split",
+        "jurisdiction": "INTL",
+        "normative_force": "correspondent_banking_standard",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "本地持牌机构显名直签 + 境外 MSO 分段清分",
+        "applies_when": "我方仅持单一境外牌照（如香港 MSO），需面向无牌法域（如中国大陆、新加坡、欧盟或东南亚）商户提供本地收单、 本地入账或境内收结汇服务，且尚未或暂不自建当地持牌实体时适用。",
+        "applicable_scenarios": [
+          "境外单牌照支付机构承接中国大陆或海外本地商户跨境回款",
+          "需在无牌法域完成本地收单或本地货币收结汇，而由香港 MSO 承接境外换汇与境外段清分"
+        ],
+        "license_and_account_prerequisites": [
+          "目标法域合作方持有覆盖对应业务子项的本地有效支付/收单牌照，且以自身名义直接与本地商户签署受规管段服务协议",
+          "合作双方签署分段清算与技术服务协议，明确费率分润、反洗钱分工与争议追索边界",
+          "境外 MSO 账户及合作银行已知悉并批准嵌套/分段合作结构（避免未披露嵌套触发代理行关户）"
+        ],
+        "solves_bottleneck": "解决境外单牌照主体在无牌法域直接招揽签约、触碰无牌经营红线的问题，同时免去前期自申海外/境内牌照的周期与资本金门槛。",
+        "cost_and_side_effects": "引入通道成本叠加、分润定价与跨境服务费税务定性（预提税/增值税）问题；需处理商户 KYC 与交易数据跨境传输的明示授权及本地数据出境合规； 合作方若出现风控失守或突然清退，我方将面临通道中断及连带拒付追索。",
+        "failure_boundaries": [
+          "若以我方无牌主体名义在当地暗签主协议或实际控制当地商户资金，构成“套牌/借牌”而非显名分段，本模式失效。",
+          "合作持牌机构不承接高敏品类（如无授权二奢、高风险受控机械）或单笔超其核定限额时，本路径不可用。",
+          "未向合作银行如实披露上游/下游持牌结构即走嵌套清分，极易触发代理行 De-risking 止付。"
+        ],
+        "business_triggers": [
+          "本地持牌",
+          "持牌伙伴",
+          "显名直签",
+          "分段清分",
+          "香港MSO",
+          "无牌法域",
+          "合作机构",
+          "跨境收款",
+          "境内结汇",
+          "东南亚",
+          "欧洲"
+        ],
+        "core_rule_and_thresholds": "将跨境资金链按法域持牌边界物理拆分为两段：本地受规管段（本地招揽、本地商户签约、本地货币收单或境内收结汇） 由当地持牌机构显名承接并履行法定尽调与申报义务；境外换汇与境外多币种清分段由我方境外持牌主体（如香港 MSO）承接。 主协议必须向商户显名披露各段服务提供方与责任归属，同步取得商户数据跨境传输明示同意，严禁由我方无牌实体在当地控制客户资金或以白标形式掩盖持牌主体。",
+        "distinguishing_boundaries": [
+          "显名分段直签不同于无牌借牌/套牌：商户合同、资金归集账户与监管报送责任均落在对应法域持牌主体名下。",
+          "境外 MSO 仍须独立完成本段交易监测与制裁筛查，不得以“合作方已做 KYC”免除自身法定责任。",
+          "分润安排需另行核实两地关联/跨境服务税务及常设机构风险。"
+        ],
+        "sources": [
+          {
+            "title": "FATF Guidance for a Risk-Based Approach for Money or Value Transfer Services",
+            "url": "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Rba-money-or-value-transfer.html",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "Wolfsberg Group Correspondent Banking Due Diligence Questionnaire (CBDDQ)",
+            "url": "https://wolfsberg-group.org/resources/173/",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Rba-money-or-value-transfer.html",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-BANK-VA-SEGREGATION",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-BANK-VA-SEGREGATION",
+        "pattern_family": "fund_segregation",
+        "jurisdiction": "INTL",
+        "normative_force": "correspondent_banking_standard",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "合作银行隔离 VA / 信托账户 / FBO 托管直清",
+        "applies_when": "业务需要为多个境外买家或商户分配专属收款账号（虚拟账号 VA）、缩短资金在我方停留时间，或防范客户资金留存超期触碰香港储值支付工具（SVF） / 新加坡 Safeguarding 边界及破产混同风险时适用。",
+        "applicable_scenarios": [
+          "多币种全球收款（USD/EUR/SGD/HKD）需为商户开立银行虚拟收款账号",
+          "香港 MSO 需避免客户资金留存形成储值余额或与自有营运资金混同",
+          "大额 B2B 机械/商品电汇要求高银行可信度与资金破产隔离"
+        ],
+        "license_and_account_prerequisites": [
+          "合作商业银行或赞助行（Sponsor Bank）提供隔离客户专户（Safeguarding/Trust/FBO Account）及 VA 分配接口",
+          "账户协议书面明确客户资金归属、银行放弃对客户资金行使抵销权（Waiver of Set-off）以及我方指令触发条件",
+          "我方建立 T+0/T+1 自动归集与直清规则，禁止将汇款通道变成无限期存钱钱包"
+        ],
+        "solves_bottleneck": "通过银行端法律隔离专户与直清指令安排，缓释 MSO 留存客户资金触碰储值工具（SVF）边界、自有资金混同及破产清算风险，同时提升境外买方电汇打款信任度。",
+        "cost_and_side_effects": "银行准入审批周期长且通常要求最低业务量/保证金或高额单笔路由费；合作银行对高敏品类（二奢、旧机电、敏感走廊）风控口径趋严， 一旦单笔触发审查可能连带波及同主户下其他 VA 入账；我方仍需建立子账本对账与异常退汇处置机制。",
+        "failure_boundaries": [
+          "仅在技术系统上拆分虚拟账号（技术子账本），但法律户名、账户性质仍为我方普通营运户且银行未放弃抵销权时，不构成真正客户资金隔离。",
+          "若允许商户在 VA/专户内长期留存余额并用于非指定收款人的任意消费支付，仍可能触碰 SVF 或无牌吸收存款红线。",
+          "未取得合作银行对代理收款/嵌套模式的书面许可即对外分发 VA，极易导致整户关停与在途资金冻结。"
+        ],
+        "business_triggers": [
+          "虚拟账户",
+          "隔离账户",
+          "信托账户",
+          "FBO",
+          "VA",
+          "备付金",
+          "客户资金保障",
+          "储值",
+          "SVF",
+          "直清",
+          "多币种收款"
+        ],
+        "core_rule_and_thresholds": "由合作银行开立法律意义上的客户资金隔离专户/信托户/FBO 托管户，并以银行发放的虚拟账号（VA）对应具体商户或订单， 实现来账自动识别、按真实贸易指令直清划付、不在我方留存超期沉淀余额。 架构设计必须严格区分“技术子账本”与“法律户名及银行放弃抵销权条款”，并向银行如实披露底层商户与品类以换取稳定通道准入。",
+        "distinguishing_boundaries": [
+          "银行 VA 隔离托管解决的是资金隔离与留存边界，不自动豁免我方在买方/卖方所在地的本地受规管牌照义务。",
+          "新加坡（MAS PSA Safeguarding）、香港（SVF/MSO 边界）与欧美对信托/FBO 账户的法定文本要件各异，须逐法域核对银行协议。"
+        ],
+        "sources": [
+          {
+            "title": "MAS Guidelines on Safeguarding of Relevant Money under Payment Services Act",
+            "url": "https://www.mas.gov.sg/regulation/payments",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "Hong Kong Customs Money Service Operators Licensing Guide",
+            "url": "https://eservices.customs.gov.hk/MSOS/index",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.mas.gov.sg/regulation/payments",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-PAYEE-AGENT-EXEMPTION",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-PAYEE-AGENT-EXEMPTION",
+        "pattern_family": "statutory_exemption",
+        "jurisdiction": "INTL",
+        "normative_force": "intergovernmental_soft_law",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "受款人代理（Agent of the Payee）/ 商业代理法定豁免路径",
+        "applies_when": "评估在欧美等明确存在“受款人代理（Agent of the Payee）”或商业代理法定豁免机制的市场中， 是否可在不自持当地完整货币传输/支付牌照的前提下，以卖方书面授权代理身份代收货款时适用（仅作为架构推演选项，须经当地持牌律师书面核验）。",
+        "applicable_scenarios": [
+          "欧美买家向跨境电商/B2B 平台或卖方付款，我方探讨在当地免牌照或轻牌照承接收款的可行空间",
+          "对比自申欧美支付牌照 vs. 合作行/代理豁免的准入周期与成本"
+        ],
+        "license_and_account_prerequisites": [
+          "须由目标法域持牌律师逐州（美国）或逐成员国（欧盟 PSD2 商业代理边界）出具书面法律意见，确认业务完全满足当地法定豁免要件",
+          "我方与卖方（受款人）签署书面代理协议，核心条款须明确：买方将款项支付给代理即在法律上等同于直接向卖方清偿债务（买方债务即刻免除，卖方不得因代理违约向买方二次追索）",
+          "合作收款银行愿意接受基于豁免意见的开户与来账承做"
+        ],
+        "solves_bottleneck": "在不具备当地完整资金传输牌照（MTL/PI）前，为特定单边受托收款场景提供合法评估路径，对比自申牌照的高昂时间与资本代价。",
+        "cost_and_side_effects": "各法域/美国各州对 Agent of the Payee 豁免口径极不统一（部分州不承认或附加严格前提，欧盟 PSD2 商业代理豁免严格限制只能代表单边且不能既代理买方又代理卖方）； 一旦我方承担“收款即免除买方债务”的法律定位，我方需直面资金交割违约、卖方拒付追索与合规误判的无牌经营风险；银行端接受度亦普遍低于持牌机构。",
+        "failure_boundaries": [
+          "若我方同时向买方和卖方提供双向资金路由、提供自由余额钱包或缺乏“付款予代理即免除买方债务”的书面生效条款，豁免立即失效。",
+          "欧盟 PSD2 下“仅代表单边协商或订立买卖合同”的商业代理豁免门槛极窄，单纯处理支付而不参与交易撮合/议价通常无法套用。",
+          "严禁未经当地律师书面意见即自行宣称适用豁免并上线收款。"
+        ],
+        "business_triggers": [
+          "受款人代理",
+          "Agent of the Payee",
+          "商业代理",
+          "法定豁免",
+          "美国收款",
+          "欧洲收款",
+          "欧盟",
+          "不自持牌照",
+          "免牌照",
+          "MTL"
+        ],
+        "core_rule_and_thresholds": "本积木属 overlay_only 架构推演选项：在存在受款人代理或商业代理豁免的法域，若卖方书面授权我方作为其唯一收款代理， 且合同与事实均满足“买方付款予代理即法定免除对卖方之付款债务”，部分辖区可将之排除在货币传输牌照之外。 落地前必须由当地持牌律师核实目标法域/各州成文法要件并取得收款银行书面准入，不得将此豁免泛化为跨国通用免牌方案。",
+        "distinguishing_boundaries": [
+          "标注为 overlay_only：本卡仅提示架构可行方向与核验要点，不构成任何具体欧美辖区的成文法豁免结论。",
+          "即便在个别辖区满足支付牌照豁免，仍不免除适用反洗钱、制裁筛查与银行合作准入义务。"
+        ],
+        "sources": [
+          {
+            "title": "FinCEN Money Services Business (MSB) Regulatory Guidance",
+            "url": "https://www.fincen.gov/money-services-business-msb-information-center",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "EBA Q&A on PSD2 Commercial Agent Exclusion",
+            "url": "https://www.eba.europa.eu/single-rule-book-qa",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.fincen.gov/money-services-business-msb-information-center",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-FUND-GOODS-SEPARATION",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-FUND-GOODS-SEPARATION",
+        "pattern_family": "trade_structure",
+        "jurisdiction": "INTL",
+        "normative_force": "correspondent_banking_standard",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "org_house_view",
+        "title": "资金链与货物链主体分离 + 真实供货闭环",
+        "applies_when": "跨境独立站品牌商、海外电商卖家或境外贸易主体在境外收取终端销售款，再通过支付机构向中国大陆真实供货方/工厂支付采购货款， 而境内供货方以自身名义报关出口并在自身银行账户收汇时适用（衔接已确认的 HOUSE-FUND-GOODS-ENTITY-SEPARATION 口径）。",
+        "applicable_scenarios": [
+          "境外销售主体收款后向境内工厂/供应商分批付采购款，无需零售订单与报关单逐笔一一对应",
+          "多供应商采购或品牌出海架构中，需厘清支付机构核验边界与境内银行收汇边界"
+        ],
+        "license_and_account_prerequisites": [
+          "境外销售主体（付款方）与境内供货方（收款方）之间存在真实采购合同、商业发票与对账单，采购货值与供货规模具备商业合理性",
+          "境内供货方依法以自身名义完成出口报关（或合规委托出口），并在其商业银行结算账户办理涉外收汇与结汇",
+          "我方作为跨境资金编排方具备境外收付及向境内银行汇款/清分通道，并与前端销售主体签妥拒付、退款与争议追索条款"
+        ],
+        "solves_bottleneck": "打破“境外零售订单必须与境内报关单逐笔强绑定”的误区，在真实供货闭环下支持多主体分销、多供应商采购的灵活合规回款。",
+        "cost_and_side_effects": "支付机构的核心风险转为前端零售/销售端拒付追索、境外资金被合作行/收单行冻结以及贸易背景真实性举证（防范借分离架构掩盖无真实贸易的异常资金转移或洗钱）； 若境内供货方缺少真实出口记录或经办银行要求补充上下游关联证明，仍可能发生银行退汇或入账延迟。",
+        "failure_boundaries": [
+          "严禁将“主体分离”扭曲为无真实供货关系的买单配票、虚构采购合同或帮无关联第三方地下转移资金。",
+          "若境内收结汇环节改由中国大陆持牌支付机构（而非供货方银行账户）办理，须另行遵守境内支付机构外汇名录登记子项与限额约束。",
+          "境外销售主体涉及高拒付品类（如二奢、虚拟服务）时，若未设保证金/滚动留存，提前向境内供货方放款将导致我方承担不可追回的拒付资损。"
+        ],
+        "business_triggers": [
+          "主体分离",
+          "资金链",
+          "货物链",
+          "供货方",
+          "采购款",
+          "境外销售主体",
+          "独立站",
+          "多供应商",
+          "分批付款",
+          "自报出口"
+        ],
+        "core_rule_and_thresholds": "资金流与货物流可分属不同关联或合作法人：境外销售主体承接终端买家货款，再经支付机构向境内真实供货方支付采购款； 境内供货方凭真实采购与自报出口在商业银行结算账户收汇。我方风控重心放在核验前端收款合规性、境外付款方与境内供货方的真实供货闭环、 采购金额合理性及拒付/冻户资损隔离，不强求零售订单与报关单逐笔一一对应。",
+        "distinguishing_boundaries": [
+          "衔接已确认机构口径（HOUSE-FUND-GOODS-ENTITY-SEPARATION）：仅在真实供货、真实出口前提下成立。",
+          "与“买单出口/虚假单证”有本质区别：严禁伪造报关或虚构供货关系。"
+        ],
+        "sources": [
+          {
+            "title": "FATF Trade-Based Money Laundering: Trends and Developments",
+            "url": "https://www.fatf-gafi.org/en/publications/Methodsandtrends/Trade-based-money-laundering-trends-and-developments.html",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "国家外汇管理局经常项目外汇业务指引",
+            "url": "https://www.safe.gov.cn/",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.fatf-gafi.org/en/publications/Methodsandtrends/Trade-based-money-laundering-trends-and-developments.html",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-PREFUNDING-CREDIT-SPLIT",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-PREFUNDING-CREDIT-SPLIT",
+        "pattern_family": "credit_split",
+        "jurisdiction": "INTL",
+        "normative_force": "correspondent_banking_standard",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "支付清算通道与 T+0 垫资信贷法人剥离",
+        "applies_when": "商户诉求缩短回款账期、提前回款（T+0/D+0 垫付、未收先付、凭物流/应收账款提前放款）， 而我方支付主体仅持汇款/支付牌照、不具备放债人或信贷牌照时适用。",
+        "applicable_scenarios": [
+          "高客单价货物（如工程机械、B2B 贸易）买家账期长，商户希望支付机构提前垫资缩短回款周期",
+          "跨境电商在途应收款提前回款，需隔离支付通道牌照与信贷融资风险"
+        ],
+        "license_and_account_prerequisites": [
+          "由外部合作商业银行、持牌商业保理公司或集团内另设的合规放债/保理实体独立签署融资/保理协议并提供资金",
+          "支付清算主体仅按真实指令执行资金清分与回款归集（受托扣划/监管回款账户），严禁用客户备付金或 MSO 汇款通道直接做无牌放贷",
+          "评估无追索权/有追索权应收账款买断结构、抵押/保证金安排以及买家违约或拒付时的追索权归属"
+        ],
+        "solves_bottleneck": "回应商户缩短账期诉求的同时，避免支付主体因未收先付/负沉淀触碰香港《放债人条例》（Cap. 163 MLO）或境内非法放贷/无牌信贷红线，并隔离坏账对备付金的冲击。",
+        "cost_and_side_effects": "引入外部银行/保理融资利差成本、三方协议对接周期与风控尽调门槛；高客单价二手商品或长账期 B2B 应收账款可能被保理机构拒收或要求高额折扣/保证金； 若我方为融资提供连带兜底担保，仍将背负实质信用资损敞口。",
+        "failure_boundaries": [
+          "严禁挪用其他商户的在途客户资金或备付金进行错配垫资（触碰挪用客户资金及资金池红线）。",
+          "在缺乏放债人牌照或法定豁免（如符合 Cap. 163 豁免贷款条件）的情况下，以“加急手续费”名义实质收取资金占用利息开展常态化未收先付，仍属无牌放贷风险。",
+          "若未锁定买家回款路径与拒付扣回机制，垫资方将面临买家拒付或商户跑路导致的本金全损。"
+        ],
+        "business_triggers": [
+          "垫资",
+          "提前回款",
+          "缩短账期",
+          "回款账期",
+          "T+0",
+          "未收先付",
+          "负沉淀",
+          "保理",
+          "放债人",
+          "MLO",
+          "融资",
+          "供应链金融"
+        ],
+        "core_rule_and_thresholds": "将“支付清算”与“账期融资/垫资”从法人主体、合同关系和资金来源三层面彻底剥离：支付持牌主体只做收付清分与回款锁控， 提前回款资金由合作银行、持牌保理商或满足属地放债资质/法定豁免的独立融资实体提供，严禁以在途客户资金错配垫资或无牌常态化放贷。",
+        "distinguishing_boundaries": [
+          "区分“真实已到账的 T+0 极速清分”（资金已落入我方隔离户，仅加速出款）与“资金未到账的信用垫资”（本质为短期融资/放贷）。",
+          "香港《放债人条例》（Cap. 163）与境内保理/小贷监管各有明确豁免与持牌门槛，落地前须逐法域确认融资主体资质。"
+        ],
+        "sources": [
+          {
+            "title": "Hong Kong Cap. 163 Money Lenders Ordinance",
+            "url": "https://www.elegislation.gov.hk/hk/cap163",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "HKMA Supervisory Policy Manual on Credit Risk Management",
+            "url": "https://www.hkma.gov.hk/eng/regulatory-resources/regulatory-guides/supervisory-policy-manual/",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.elegislation.gov.hk/hk/cap163",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-DUAL-RAIL-ISOLATION",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-DUAL-RAIL-ISOLATION",
+        "pattern_family": "rail_isolation",
+        "jurisdiction": "INTL",
+        "normative_force": "correspondent_banking_standard",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "高敏走廊/品类本币（CIPS/本地清算）与美元清算轨分流",
+        "applies_when": "业务虽在适用法律下具备合法空间，但因涉及敏感走廊、高敏品类（如工程机械、电子元器件、二手高值货品）或单一美元代理行收紧政策， 面临严重的美元代理行 De-risking 拒收、长周期排查冻户或全通道牵连关停风险时适用。",
+        "applicable_scenarios": [
+          "多币种收款（EUR/SGD/CNH/AED/本地货币）与美元收款并行，需隔离美元代理行连带风险",
+          "高敏品类或新兴市场走廊贸易回款，希望降低对单一美国美元清算代理行的依赖"
+        ],
+        "license_and_account_prerequisites": [
+          "分别开立独立的本币/非美元清算账户（如 CIPS 跨境人民币参与行、欧元 SEPA/本地清算行、新加坡 FAST/MEPS+ 银行账户）与美元清算账户，物理隔离上游代理行",
+          "各清算行均已取得对对应走廊与品类的事前书面准入，且报文（ISO 20022）完整披露汇款人、收款人与贸易用途，严禁剥离报文信息（Wire Stripping）",
+          "不论采用何种币种轨，全量执行统一的实体制裁、最终用户、受控物项与反洗钱筛查"
+        ],
+        "solves_bottleneck": "落实“法律合法性”与“银行通道可行性”双轨解耦，避免单一美元代理行预防性拒收（De-risking）波及我方其他常规美元商户及在途资金。",
+        "cost_and_side_effects": "多轨运维增加银行开户与流动性备付成本、非美币种汇兑点差扩大及清算时效差异； 若买方坚持只付美元，本币分流需同步调整买卖合同计价与结算币种，存在商业谈判阻力。",
+        "failure_boundaries": [
+          "严明底线：切换非美元币种或本币清算（如 CNH/EUR）绝不豁免适用的联合国制裁、属地出口管制及美国二级制裁/美国成分（如含美产受控技术/组件）合规义务。",
+          "严禁通过删改/隐瞒汇款报文（Wire Stripping）或经第三国壳公司中转来规避美元代理行或制裁审查。",
+          "若新开的两家香港/境外银行在底层仍共用同一家上游代理行，则分流形同虚设，未消除共同上游单点故障。"
+        ],
+        "business_triggers": [
+          "本币清算",
+          "CIPS",
+          "美元代理行",
+          "De-risking",
+          "双轨",
+          "分流",
+          "非美币种",
+          "欧元",
+          "新加坡元",
+          "人民币清算",
+          "冻户",
+          "止付"
+        ],
+        "core_rule_and_thresholds": "将高敏走廊或易触发美元代理行预防性拒收的合法贸易，与常规美元通道在账户层和上游代理行层做物理隔离： 优先引导合规交易走跨境人民币（CIPS）或本地货币清算轨（如 EUR/SGD/本地行），同步保留完整 ISO 20022 汇款人/收款人报文。 严守“分流不为规避制裁”红线——任何受制裁主体或受控禁运物项，不论币种一律拦截。",
+        "distinguishing_boundaries": [
+          "银行通道预防性拒收（商业风险偏好）与法律制裁禁令（法定硬阻塞）必须严格区分定性。",
+          "隔离账户须穿透核实上游清算行清单，排除隐性共用同一代理行的单点依赖。"
+        ],
+        "sources": [
+          {
+            "title": "BCBS Sound Management of Risks Related to Money Laundering and Financing of Terrorism (Correspondent Banking)",
+            "url": "https://www.bis.org/bcbs/publ/d505.htm",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "FATF Guidance on Correspondent Banking Services",
+            "url": "https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Correspondent-banking-services.html",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.bis.org/bcbs/publ/d505.htm",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-EXPORT-AGENCY-ALIGNMENT",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-EXPORT-AGENCY-ALIGNMENT",
+        "pattern_family": "export_alignment",
+        "jurisdiction": "INTL",
+        "normative_force": "correspondent_banking_standard",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "外综服 / 1039 市场采购代理出口与指定收款衔接",
+        "applies_when": "境内中小出口商户缺乏进项增值税发票、多主体拼货供货，或现有合作通道不承接一般贸易（0110）而拟通过合规外综服平台或 1039 市场采购贸易方式代理出口并衔接跨境收款时适用。",
+        "applicable_scenarios": [
+          "中小外贸商户、二手商品/机械个人或小微供货方缺少进项票，拟走 1039 市场采购或合规外综服代理出口",
+          "需要打通“联网平台备案出口 → 指定收汇账户/合作行入账 → 境内合法结汇”闭环"
+        ],
+        "license_and_account_prerequisites": [
+          "商户在试点市场采购贸易联网信息平台完成真实主体备案，且出口货品属于 1039 正面允许清单（排除负面清单及需特种许可/禁限类商品）",
+          "提前核对经办商业银行或具备对应外汇业务子项的境内持牌支付机构对 1039 / 外综服代理出口的书面准入口径、单票限额与联网核注要求",
+          "建立报关单与收汇金额防重复核注、货值真实性抽检与异常品名拦截机制"
+        ],
+        "solves_bottleneck": "为缺进项票、小微多源供货的真实出口业务提供合法报关与合规收汇结汇路径，替代违法的“买单出口”与地下换汇。",
+        "cost_and_side_effects": "增加外综服/市场采购代理服务费及试点市场主体注册运维成本；1039 对单票报关限额、负面清单品类（如高税率/受控机电、需特殊检疫或 CITES 许可货品）有刚性限制； 合作银行对 1039 收汇的真实性抽查及退汇门槛正持续收紧。",
+        "failure_boundaries": [
+          "严禁将高单价整机/超限额货物拆分报关以强塞 1039 限额（构成拆单规避红线）。",
+          "严禁借 1039 渠道承接需出口许可证、两用物项管制、濒危物种（CITES）或国家明确列入 1039 负面清单的商品。",
+          "若境内收结汇由中国大陆支付机构而非银行办理，必须核验其外汇业务名录是否包含对应贸易子项及单笔限额，不得超范围承做。"
+        ],
+        "business_triggers": [
+          "1039",
+          "市场采购",
+          "外综服",
+          "代理出口",
+          "缺进项票",
+          "无票出口",
+          "核注",
+          "个体户收汇",
+          "二手机械",
+          "二手商品"
+        ],
+        "core_rule_and_thresholds": "将真实无票/小微出口重构至合法备案的外综服或 1039 市场采购出口框架，使“备案出口主体、出口报关核注数据、跨境收款指定账户”形成可验证闭环。 设计时须区分境内收结汇发生地（供货方/个体户商业银行账户 vs. 大陆持牌支付机构），逐项核对经办行准入口径、1039 负面清单与联网平台防重复核注控制。",
+        "distinguishing_boundaries": [
+          "合规外综服/1039 代理出口有真实联网备案与可追溯货主，本质区别于非法买单配票出口。",
+          "若出口货品单票金额高或涉特殊检验/出口管制（如大型旧工程机械或涉 CITES 材质二奢），须先核查是否被 1039 负面清单排除，不可默认套用。"
+        ],
+        "sources": [
+          {
+            "title": "国家外汇管理局关于支持贸易新业态发展的通知（汇发〔2020〕11号）",
+            "url": "https://www.safe.gov.cn/",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "海关总署市场采购贸易监管方式（1039）公告",
+            "url": "https://www.customs.gov.cn/",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.safe.gov.cn/",
+        "card_role": "arch_pattern"
+      }
+    },
+    {
+      "id": "PAT-GROUP-OUTSOURCING-SPLIT",
+      "kind": "card",
+      "source_file": "arch-patterns-v0.1.0.yaml",
+      "source_tier": "public_core",
+      "original_verified_date": "2026-12-08",
+      "legal_status": "in_force",
+      "transition_notes": "正向架构设计积木（仅用于架构沙盒方案比选，不替代属地成文法许可核验）。",
+      "payload": {
+        "card_id": "PAT-GROUP-OUTSOURCING-SPLIT",
+        "pattern_family": "group_outsourcing",
+        "jurisdiction": "INTL",
+        "normative_force": "intergovernmental_soft_law",
+        "coverage_level": "overlay_only",
+        "evidence_basis": "mixed_with_experience",
+        "title": "境外持牌实体实质履职 + 境内研发风控外包分域",
+        "applies_when": "跨国支付集团以境外持牌实体（如香港 MSO、新加坡 MPI）作为签约与碰钱主体， 同时依托中国大陆关联技术公司承担系统研发、运营初审与客服支持，需界定治理权责与数据出境分域时适用。",
+        "applicable_scenarios": [
+          "香港/新加坡持牌主体负责境外签约收付，境内关联公司提供技术平台与反洗钱初审外包支持",
+          "集团扩张新增海外持牌实体时，规划实质履职人员配置、集团内 SLA 与数据合规边界"
+        ],
+        "license_and_account_prerequisites": [
+          "境外持牌实体配备真实驻地合规负责人（MLRO/合规官）与独立决策权，掌握商户准入终审、可疑交易上报（STR/SAR）终审与资金划拨最终指令权",
+          "境外持牌实体与境内技术/运营外包主体签署书面集团内服务协议（Intra-group Outsourcing SLA），明确外包边界、审计权、业务连续性与转让定价依据",
+          "建立数据分域与出境合规机制：境外客户个人信息/KYC 原件按持牌地法定年限本地留存，向境内回传或境内数据出境均履行法定评估/标准合同/明示同意义务"
+        ],
+        "solves_bottleneck": "兼顾集团境内研发风控成本优势与境外持牌监管对“本地实质履职”的刚性要求，防止持牌实体被认定为空壳“通道公司”或违反外包与数据跨境规定。",
+        "cost_and_side_effects": "需承担境外驻地核心合规人员薪酬与办公实质成本、集团内关联交易转让定价文档成本及两地系统数据脱敏/权限隔离研发投入； 外包管理不善或将 STR 信息不当回传境内团队将触碰“通风报信”与跨境隐私违法红线。",
+        "failure_boundaries": [
+          "若境外持牌主体形同虚设、无本地合规官且商户准入与资金放行全由境内无牌公司直接拍板，将触发监管牌照吊销与属地无牌经营风险。",
+          "严禁将涉及境外监管保密义务的可疑交易报告（STR/SAR）未脱敏回传给无权知悉的境内业务/客服人员。",
+          "境内收集的商户及个人身份资料未经法定数据出境机制（评估/标准合同/认证及单独同意）即批量传输境外，将触碰中国《个人信息保护法》与《数据安全法》红线。"
+        ],
+        "business_triggers": [
+          "集团外包",
+          "研发外包",
+          "实质履职",
+          "境内团队",
+          "境外持牌",
+          "数据出境",
+          "回传",
+          "SLA",
+          "终审权",
+          "新加坡",
+          "扩张"
+        ],
+        "core_rule_and_thresholds": "坚持“持牌主体实质履职、外包主体辅助执行、敏感数据按域隔离”三原则：签约、资金控制、合规终审与 STR 报送必须留在境外持牌实体； 境内研发与初审团队通过书面集团 SLA 承担非终审辅助任务；两地 KYC 与交易数据流转遵守各自留存年限与数据出境法定路径。",
+        "distinguishing_boundaries": [
+          "香港海关（MSO）、新加坡金管局（MAS Guidelines on Outsourcing）均强调外包不转移持牌主体的法定最终责任。",
+          "需同步区分“研发系统运维权限”与“直接接触明文客户身份/可疑交易信息权限”，后者须最小化授权并留痕。",
+          "须严格区分两地反洗钱敏感资料跨境提供与留存规则：中国大陆《反洗钱法》对向境外提供反洗钱敏感资料设有明确审批与监管限制，且两地法定记录留存年限存在差异（大陆反洗钱客户身份资料与交易记录至少保存 10 年 vs. 香港 AMLO 至少保存 5 年），分域存储须按从严口径设计。"
+        ],
+        "sources": [
+          {
+            "title": "MAS Guidelines on Outsourcing (Financial Institutions)",
+            "url": "https://www.mas.gov.sg/regulation/guidelines/guidelines-on-outsourcing",
+            "verified_date": "2026-12-08"
+          },
+          {
+            "title": "Office of the Privacy Commissioner for Personal Data (Hong Kong) Guidance",
+            "url": "https://www.pcpd.org.hk/",
+            "verified_date": "2026-12-08"
+          }
+        ],
+        "source_url": "https://www.mas.gov.sg/regulation/guidelines/guidelines-on-outsourcing",
+        "card_role": "arch_pattern"
+      }
+    }
+  ]
+}

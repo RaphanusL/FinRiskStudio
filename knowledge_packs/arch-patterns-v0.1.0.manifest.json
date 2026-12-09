@@ -1,0 +1,12 @@
+{
+  "pack_version": "0.1.0",
+  "original_verified_date": "2026-12-08",
+  "counts": {
+    "card": 8
+  },
+  "sha256": "a24d1dfd8498b0f4e090e7e8634652eba2aab6f3ac2ef774df0b82cb54d8e317",
+  "artifacts": {
+    "arch-patterns-v0.1.0.yaml": "b971a700510e7bba1f0e1381afa94f3352737c14ec4bc32762c59590b8c31180",
+    "arch-patterns-v0.1.0.json": "a24d1dfd8498b0f4e090e7e8634652eba2aab6f3ac2ef774df0b82cb54d8e317"
+  }
+}

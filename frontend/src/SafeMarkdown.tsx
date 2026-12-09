@@ -328,7 +328,10 @@ function renderBlocks(lines: string[], keyPrefix = "md"): ReactNode[] {
                   <tr key={rIdx}>
                     {Array.from({ length: colCount }, (_, col) => (
                       <td key={col} style={aligns[col] ? { textAlign: aligns[col] } : undefined}>
-                        {renderInline(cells[col] || "", `${tableKey}-td-${rIdx}-${col}`)}
+                        {renderLinesWithBreaks(
+                          (cells[col] || "").split(/<br\s*\/?>/i),
+                          `${tableKey}-td-${rIdx}-${col}`,
+                        )}
                       </td>
                     ))}
                   </tr>

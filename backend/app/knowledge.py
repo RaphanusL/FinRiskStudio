@@ -43,7 +43,8 @@ TOPICS = (
 NOTICE_STATUSES = ("consultation", "upcoming", "pending", "pending_effective")
 PACK_FILES = (("cn-hk-v0.1.0.json", "manifest.json"),
               ("psp-intl-v0.2.1.json", "psp-intl-v0.2.1.manifest.json"),
-              ("category-risks-v0.1.1.json", "category-risks-v0.1.1.manifest.json"))
+              ("category-risks-v0.1.1.json", "category-risks-v0.1.1.manifest.json"),
+              ("arch-patterns-v0.1.0.json", "arch-patterns-v0.1.0.manifest.json"))
 
 # These are search routes, never assertions of domestic law. EU-EBA is a
 # comparative framework for GB, not the UK regulator.
@@ -259,7 +260,7 @@ def load_pack(conn, directory=PACK):
 
 def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", limit=8,
              legal_status=None, expand=True, balanced=True,
-             exclude_ids=None, ignore_excludes_for=None):
+             exclude_ids=None, ignore_excludes_for=None, include_arch_patterns=False):
     day = date.fromisoformat(assessment_date).isoformat()
     if not query.strip() or limit < 1:
         return []
@@ -307,6 +308,8 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
     ranked = []
     for row in rows:
         key = row["id"]
+        if not include_arch_patterns and key.startswith("PAT-"):
+            continue
         if row["jurisdiction"] not in areas or key not in scores:
             continue
         if exclude_ids and key in exclude_ids:
@@ -379,3 +382,90 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
         if data.get("evidence_basis"):
             output[-1]["evidence_basis"] = data["evidence_basis"]
     return output
+
+
+def retrieve_arch_patterns(conn, query, *, assessment_date, profile="", overlay=None, limit=5):
+    """Retrieve positive PSP architecture pattern cards exclusively for design_sandbox mode."""
+    day = date.fromisoformat(assessment_date).isoformat()
+    if limit < 1:
+        return []
+    overlay = overlay if isinstance(overlay, dict) else {}
+    disallowed_families = set()
+    if overlay.get("allow_partner_psp") is False:
+        disallowed_families.add("partner_split")
+    if overlay.get("allow_bank_va_trust") is False:
+        disallowed_families.add("fund_segregation")
+    if overlay.get("allow_trade_contract_restructure") is False:
+        disallowed_families.update({"trade_structure", "export_alignment"})
+
+    text = (query or "").casefold()
+    profile_text = profile if isinstance(profile, str) else json.dumps(profile, ensure_ascii=False)
+    profile_text = profile_text.casefold()
+    concepts = [group for group in TOPICS if any(term in text for term in group)]
+
+    def matches(words):
+        terms = list(dict.fromkeys(grams(words)))[:240]
+        if not terms:
+            return {}
+        expression = " OR ".join('"' + t + '"' for t in terms)
+        return dict(conn.execute(
+            "SELECT id, -bm25(knowledge_fts, 0, 3, 5, 1) FROM knowledge_fts "
+            "WHERE id LIKE 'PAT-%' AND knowledge_fts MATCH ?",
+            (expression,),
+        ))
+
+    scores = matches(query or "")
+    if concepts:
+        extra = matches(" ".join(term for group in concepts for term in group))
+        for key, value in extra.items():
+            scores[key] = scores.get(key, 0.0) + 0.65 * value
+    if profile_text.strip():
+        for key, value in matches(profile_text).items():
+            scores[key] = scores.get(key, 0.0) + 0.2 * value
+
+    rows = conn.execute(
+        "SELECT * FROM knowledge_items WHERE id LIKE 'PAT-%' AND source_tier='public_core' "
+        "AND legal_status='in_force' "
+        "AND (pack_as_of IS NULL OR pack_as_of <= ?) "
+        "AND (effective_to IS NULL OR effective_to > ?)",
+        (day, day),
+    )
+    ranked = []
+    combined = text + "\n" + profile_text
+    for row in rows:
+        item = json.loads(row["payload_json"])
+        data = item["payload"]
+        if data.get("pattern_family") in disallowed_families:
+            continue
+        score = float(scores.get(row["id"], 0.0))
+        trigger_hits = sum(
+            1 for term in data.get("business_triggers", []) if term.casefold() in combined
+        )
+        score += trigger_hits * 2.5
+        ranked.append((score, row["id"], row, data))
+    ranked.sort(key=lambda r: (-r[0], r[1]))
+    chosen = [r for r in ranked if r[0] > 0][:limit]
+    if len(chosen) < min(3, len(ranked)):
+        seen = {r[1] for r in chosen}
+        for entry in ranked:
+            if entry[1] not in seen:
+                chosen.append(entry)
+                seen.add(entry[1])
+            if len(chosen) >= min(3, len(ranked)):
+                break
+    return [
+        dict(
+            id=row["id"],
+            title=data["title"],
+            pattern_family=data.get("pattern_family"),
+            coverage_level=row["coverage_level"],
+            applies_when=data.get("applies_when"),
+            applicable_scenarios=data.get("applicable_scenarios", []),
+            license_and_account_prerequisites=data.get("license_and_account_prerequisites", []),
+            solves_bottleneck=data.get("solves_bottleneck", ""),
+            cost_and_side_effects=data.get("cost_and_side_effects", ""),
+            failure_boundaries=data.get("failure_boundaries", []),
+            content=data.get("core_rule_and_thresholds", ""),
+        )
+        for _, _, row, data in chosen
+    ]

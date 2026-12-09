@@ -2,10 +2,20 @@
 
 import os
 from pathlib import Path
+import re
 import tempfile
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from .config import DEFAULT_DATA, Settings, endpoint_type
+
+_CHAT_COMPLETIONS_SUFFIX = re.compile(r"(?i)(?:/chat/completions)+$")
+
+
+def normalize_endpoint(url: str) -> str:
+    cleaned = (url or "").strip().rstrip("/")
+    while cleaned and _CHAT_COMPLETIONS_SUFFIX.search(cleaned):
+        cleaned = _CHAT_COMPLETIONS_SUFFIX.sub("", cleaned).rstrip("/")
+    return cleaned
 
 
 class ModelInput(BaseModel):
@@ -13,6 +23,13 @@ class ModelInput(BaseModel):
     endpoint: str = Field(min_length=1, max_length=2048)
     model: str = Field(min_length=1, max_length=256)
     api_key: SecretStr | None = None
+
+    @field_validator("endpoint", mode="before")
+    @classmethod
+    def _clean_endpoint(cls, value):
+        if isinstance(value, str):
+            return normalize_endpoint(value)
+        return value
 
 
 class ModelStore:
@@ -38,8 +55,8 @@ class ModelStore:
 
     def settings(self, form=None):
         values = self.values()
-        old = values.get("FINRISK_ENDPOINT", "").rstrip("/")
-        endpoint = form.endpoint.rstrip("/") if form else old
+        old = normalize_endpoint(values.get("FINRISK_ENDPOINT", ""))
+        endpoint = normalize_endpoint(form.endpoint) if form else old
         kind = endpoint_type(endpoint)
         key = values.get("FINRISK_API_KEY", "") if endpoint == old else ""
         if form and form.api_key and form.api_key.get_secret_value():
