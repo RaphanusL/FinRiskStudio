@@ -433,14 +433,93 @@ function renderBlocks(lines: string[], keyPrefix = "md"): ReactNode[] {
   return blocks
 }
 
+const STRUCTURED_MD_CUE = /(?:^|\n)\s*(?:#{1,4}\s+|>\s+|[-*+]\s+|\d+[.)]\s+|\|.+\|)/
+
+function autoSegmentWallOfText(rawText: string): string {
+  const trimmed = rawText.trim()
+  if (trimmed.length < 150 || STRUCTURED_MD_CUE.test(trimmed)) {
+    return rawText
+  }
+  const paragraphs = trimmed.split(/\n{2,}/).filter((p) => p.trim())
+  if (paragraphs.length >= 3) {
+    return rawText
+  }
+
+  const sentences = trimmed
+    .split(/(?<=[。！？!?])\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (sentences.length < 3) {
+    return rawText
+  }
+
+  let verdict = ""
+  const risks: string[] = []
+  const checks: string[] = []
+  const questions: string[] = []
+
+  sentences.forEach((sent, idx) => {
+    if (idx === 0) {
+      const cleanedLead = sent.replace(/^(?:核心结论|定性结论|结论)[：:]\s*/, "")
+      verdict = `> **定性结论**：${cleanedLead}`
+      return
+    }
+    if (/[？?]$/.test(sent) || /^(?:请补充|请确认|待确认|需进一步确认)/.test(sent)) {
+      questions.push(sent)
+      return
+    }
+    if (
+      /^(?:上线前核对|逐笔核对|办理时核对|常规核对|核对|须先|需先|前提是)/.test(
+        sent,
+      )
+    ) {
+      checks.push(`- ${sent}`)
+      return
+    }
+    if (
+      /主要风险|核心风险|风险是|风险在于|垫资|退汇|追索|止付|冻结|不得代签|不得经手|承做边界/.test(
+        sent,
+      )
+    ) {
+      risks.push(`- ${sent}`)
+      return
+    }
+    if (checks.length > 0 && risks.length === 0) {
+      checks.push(`- ${sent}`)
+    } else {
+      risks.push(`- ${sent}`)
+    }
+  })
+
+  const out: string[] = []
+  if (verdict) out.push(verdict)
+  if (risks.length > 0) {
+    out.push("### 承做边界与主要风险\n" + risks.join("\n"))
+  }
+  if (checks.length > 0) {
+    out.push("### 办理核对要点\n" + checks.join("\n"))
+  }
+  if (questions.length > 0) {
+    out.push(
+      "### 待确认关键问题\n" + questions.map((q) => `- ${q}`).join("\n"),
+    )
+  }
+  return out.length >= 2 ? out.join("\n\n") : rawText
+}
+
 export function SafeMarkdown({
   text,
   className = "prose-answer",
+  autoStructure = false,
 }: {
   text: string
   className?: string
+  autoStructure?: boolean
 }) {
   if (!text) return <div className={className} />
   const normalized = text.replace(/\r\n?/g, "\n")
-  return <div className={className}>{renderBlocks(normalized.split("\n"))}</div>
+  const prepared = autoStructure
+    ? autoSegmentWallOfText(normalized)
+    : normalized
+  return <div className={className}>{renderBlocks(prepared.split("\n"))}</div>
 }

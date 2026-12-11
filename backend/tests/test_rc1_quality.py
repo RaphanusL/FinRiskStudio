@@ -134,7 +134,7 @@ def test_rc1_prompt_contracts_and_frontend_sync():
 def test_version_sync_and_runtime_identity(tmp_path):
     from backend.app import __version__
 
-    assert __version__ == "0.3.0"
+    assert __version__ == "0.4.0"
     assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["version"] == __version__
     store = ModelStore(tmp_path)

@@ -28,6 +28,7 @@ export type Knowledge = {
   review_overdue: boolean
 }
 export function knowledgeFields(records: Records, row: Partial<Knowledge> = {}): Field[] {
+  const activeEntities = (records.entities || []).filter((e) => Number(e.is_active ?? 1) === 1)
   const fields: Field[] = [
     { key: "source_tier", label: "类别", options: row.id ? [[row.source_tier!, tiers[row.source_tier!]]] : Object.entries(tiers), required: true },
     { key: "title", label: "标题", required: true },
@@ -35,8 +36,8 @@ export function knowledgeFields(records: Records, row: Partial<Knowledge> = {}):
     { key: "applicability_conditions", label: "适用前提与事实边界", type: "textarea", required: true },
     { key: "review_due_date", label: "复核日", type: "date", required: true },
     { key: "jurisdiction", label: "适用法域", required: true },
-    { key: "entity_id", label: "关联主体", options: items(records.entities) },
-    { key: "corridor_id", label: "关联走廊", options: items(records.corridors) },
+    { key: "entity_id", label: "关联主体", options: items(activeEntities) },
+    { key: "corridor_id", label: "关联存量业务路径", options: items(records.corridors) },
     { key: "effective_from", label: "生效日", type: "date" },
     { key: "effective_to", label: "失效日", type: "date" },
     { key: "sensitivity", label: "密级", options: [
@@ -55,7 +56,15 @@ export function knowledgeBody(values: Row) {
   return body
 }
 
-export function PrivateKnowledge({ wid, records }: { wid: string; records: Records }) {
+export function PrivateKnowledge({
+  wid,
+  records,
+  heading = "机构内部审单口径",
+}: {
+  wid: string
+  records: Records
+  heading?: string
+}) {
   const path = "workspaces/" + wid + "/private-knowledge"
   const [rows, list] = useState<Knowledge[] | null>(null),
     [editor, edit] = useState<Editor | null>(null),
@@ -83,8 +92,8 @@ export function PrivateKnowledge({ wid, records }: { wid: string; records: Recor
   return (
     <section>
       <div className="gov-heading">
-        <h2>口径记录{rows ? " · " + rows.length : ""}</h2>
-        <Button onClick={() => modify()}>新增私有口径</Button>
+        <h2>{heading}{rows ? " · " + rows.length : ""}</h2>
+        <Button onClick={() => modify()}>新增内部口径</Button>
       </div>
       {error && <p role="alert" className="gov-alert">{error}</p>}
       {rows?.length ? <div className="gov-table policy-table"><table>

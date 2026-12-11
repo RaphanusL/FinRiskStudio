@@ -61,7 +61,7 @@ try {
     if (path === "/api/runtime-identity") {
       return json({
         app: "FinRisk Studio",
-        version: "0.3.0",
+        version: "0.4.0",
         instance: "test",
         isolated_data_dir: true,
         data_dir_name: "audit-endpoint",

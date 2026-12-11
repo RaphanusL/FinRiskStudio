@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Modal } from "./components/ui/dialog"
 import { Button } from "./components/ui/button"
+import { DatePicker } from "./components/ui/date-picker"
 import { api, errText, words, type Row } from "./studio-api"
 
 export type Records = Record<string, Row[]>
@@ -54,6 +55,13 @@ export function EditDialog({
         onSubmit={async (e) => {
           e.preventDefault()
           if (busy) return
+          const missing = editor.fields.find(
+            (f) => f.required && !String(values[f.key] ?? "").trim(),
+          )
+          if (missing) {
+            fail(`请填写「${missing.label}」`)
+            return
+          }
           wait(true)
           try {
             await editor.save(values)
@@ -112,6 +120,13 @@ export function EditDialog({
                 </select>
               ) : f.type === "textarea" ? (
                 <textarea rows={4} {...props} />
+              ) : f.type === "date" ? (
+                <DatePicker
+                  ariaLabel={f.label}
+                  value={values[f.key] || ""}
+                  required={f.required}
+                  onChange={(next) => set({ ...values, [f.key]: next })}
+                />
               ) : (
                 <input
                   type={f.type || "text"}

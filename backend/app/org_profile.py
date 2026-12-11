@@ -204,6 +204,7 @@ class ProfileCommitInput(ProfileDraftPayload):
     change_basis: str
     effective_date: DateText | None = None
     create_review_actions: bool = False
+    source_proposal_id: Text | None = None
 
     @field_validator("change_basis")
     @classmethod
@@ -472,11 +473,11 @@ def get_onboarding_presets() -> list[dict]:
                         "ref": "@lic_cn",
                         "entity_id": "@ent_cn",
                         "license_kind": "CN_PSP",
-                        "scope_desc": "非银行支付机构及跨境外汇名录登记业务",
+                        "scope_desc": "支付交易处理Ⅰ类；外汇名录登记：已登记（货物贸易-跨境电商、服务贸易）；跨境人民币备案：待核实",
                         "valid_from": None,
                         "valid_to": None,
                         "renewal_due_date": None,
-                        "volume_cap_note": None,
+                        "volume_cap_note": "外汇名录单笔上限等值 5 万美元（与合作银行核定限额取孰低）",
                         "is_active": True,
                     },
                     {
@@ -599,17 +600,21 @@ def _deterministic_parse_draft(raw_text: str) -> dict:
             "volume_cap_note": None,
             "is_active": True,
         })
-    if re.search(r"境内支付牌照|非银行支付机构|外汇业务名录|境内持牌支付", raw):
+    if re.search(r"境内支付牌照|非银行支付机构|支付业务许可证|外汇业务名录|境内持牌支付", raw):
         ref = add_entity("CN_PSP", "境内持牌支付子公司", "licensed_psp", "CN", "licensed_operating")
+        has_fx = bool(re.search(r"外汇(?:业务)?名录|跨境外汇", raw))
+        has_rmb = bool(re.search(r"跨境人民币|139号", raw))
+        fx_part = "已登记（具体核准子项待核对）" if has_fx else "待核实"
+        rmb_part = "已通过合作银行备案" if has_rmb else "待核实"
         licenses.append({
             "ref": f"@lic_{len(licenses) + 1}",
             "entity_id": ref,
             "license_kind": "CN_PSP",
-            "scope_desc": "境内非银行支付及跨境外汇名录业务",
+            "scope_desc": f"支付交易处理Ⅰ类；外汇名录登记：{fx_part}；跨境人民币备案：{rmb_part}",
             "valid_from": None,
             "valid_to": None,
             "renewal_due_date": None,
-            "volume_cap_note": None,
+            "volume_cap_note": "外汇名录单笔上限等值 5 万美元（与合作银行核定限额取孰低）" if has_fx else None,
             "is_active": True,
         })
     if re.search(r"技术支持|研发外包|运营支持|境内技术|集团技术", raw):
@@ -1500,6 +1505,28 @@ def commit_profile_snapshot(db, wid: str, payload: ProfileCommitInput) -> dict:
             (snapshot_id, 1 if plan["unlicensed_elsewhere_declared"] else 0, wid),
         )
 
+        confirmed_proposal_id: str | None = None
+        if payload.source_proposal_id:
+            prop_row = db.execute(
+                """SELECT p.id, p.status, p.proposal_route, s.workspace_id
+                   FROM fact_proposals p JOIN sessions s ON s.id = p.session_id
+                   WHERE p.id=?""",
+                (payload.source_proposal_id,),
+            ).fetchone()
+            if (
+                prop_row is None
+                or prop_row["workspace_id"] != wid
+                or prop_row["proposal_route"] != "profile_unknown_fill"
+                or prop_row["status"] == "ignored"
+            ):
+                raise HTTPException(409, "所关联的待确认提案无效或不属于当前机构档案")
+            if prop_row["status"] == "pending":
+                db.execute(
+                    "UPDATE fact_proposals SET status='confirmed', resolved_refs_json=? WHERE id=?",
+                    (json.dumps({"snapshot_id": snapshot_id}, ensure_ascii=False), payload.source_proposal_id),
+                )
+            confirmed_proposal_id = payload.source_proposal_id
+
         # 5. Flag impacted finalized assessments & optionally create review actions
         created_action_ids: list[str] = []
         affected_assessments = plan["impact_summary"]["affected_assessments"]
@@ -1536,6 +1563,7 @@ def commit_profile_snapshot(db, wid: str, payload: ProfileCommitInput) -> dict:
         "expiry_reminders": plan["expiry_reminders"],
         "impact_summary": plan["impact_summary"],
         "created_action_ids": created_action_ids,
+        "confirmed_proposal_id": confirmed_proposal_id,
     }
 
 

@@ -177,7 +177,7 @@ export const cases: Record<CaseId, Scenario> = {
       prop(
         "P-032",
         "Control",
-        "乙行同品类热备",
+        "乙行同品类已验证备用通道",
         "热测待核",
         "未做生产热测",
         "备用路径核查（合成）",

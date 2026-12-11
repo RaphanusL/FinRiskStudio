@@ -2,6 +2,17 @@
 
 本文件记录 FinRisk Studio 的阶段性版本变更。版本号遵循语义化版本约定（`MAJOR.MINOR.PATCH`）。
 
+## [0.4.0] - 2026-12-11
+
+### 新增
+- **多方案架构沙盒（Design Sandbox）**：新增数据库迁移 `0009_design_sandbox.sql` 与合规架构模式知识包 `arch-patterns-v0.1.0.json`（8 张模式卡）；支持按架构推演边界条件正向推演 2–3 套异构可落地资金编排方案，提供横向方案对比表、假设条件标示、内存拓扑图预览及四路待确认变更分流（核对并更新机构档案 / 转为待办事项 / 归入内部口径 / 归入存量业务路径）。
+- **机构档案双分区治理与变更复核快照**：新增数据库迁移 `0010_org_profile_separation.sql` 与 `backend/app/org_profile.py`，将机构档案拆分为只读加锁的「主体、牌照与通道」与开放维护的「风控规则与存量业务」；前端新增四步《机构档案初始配置》向导（`OnboardingWizard.tsx`）、4 套中性预设草稿（`regulatory-presets.ts`）、《资质与通道变更复核》差异对比弹窗（`ProfileDiffModal.tsx`）与只读锁定/历史生效快照溯源（`ProfileFormCards.tsx`、`WorkspaceData.tsx`）。
+- **隔离沙盒试用入口 `start-sandbox-trial.cmd`**：将 `FINRISK_DATA_DIR` 指向同级独立目录 `..\data-trial` 并在端口 `18765` 启动，与正式库 `..\data\finrisk.db` 物理隔离，仅在试用目录缺少 `.env.local` 时只读复用模型连接参数。
+
+### 优化与修复
+- **工作台机构隔离与保密边界强化**：顶栏改用极简机构标识胶囊与只读摘要浮层（支持共用底层清算行与证照续期提醒），左栏仅保留当前机构专属会话列表与搜索；涉疑事项/协助调查场景自动切换“涉疑事项保密限制”并锁止对客提示；命中机构内部审单口径支持单轮“本轮不适用”豁免测算并保留首行豁免声明。
+- **全端版本同步至 `0.4.0`**：统一更新 `pyproject.toml`、`backend/app/__init__.py`、`frontend/package.json`、`frontend/package-lock.json`、前端顶栏默认显示及端到端测试断言。
+
 ## [0.3.0] - 2026-12-08
 
 ### 新增

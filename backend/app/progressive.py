@@ -306,32 +306,268 @@ def _infer_node_role(label: str) -> str:
 
 
 def _clean_chain_token(raw: str) -> str:
-    text = re.sub(r"[`*_~]", "", raw or "").strip()
+    text = re.sub(r"[`*~]", "", raw or "").strip()
     text = re.sub(r"^[（(【\[]?\d+[）)】\]\.、]\s*", "", text)
     text = re.split(r"[。；;\n]", text, maxsplit=1)[0].strip()
+    # Strip top-level comma-separated trade mode / commentary tails outside parentheses (e.g. "欧盟，0110 一般贸易")
+    top_comma = re.split(r"[，,](?![^（(]*[）)])", text, maxsplit=1)
+    if len(top_comma) == 2:
+        head, tail = top_comma
+        if head.strip() and (
+            re.search(r"0110|1039|9610|9710|9810|一般贸易|市场采购|跨境电商|转口|报关|货物流|资金|结汇|直发|海运|空运", tail)
+            or len(head.strip()) >= 2
+        ):
+            text = head.strip()
+    # Strip action/commentary parentheticals that pollute node names
+    text = re.sub(
+        r"[（(][^()（）]{0,28}(?:自行结汇|银行端结汇|原币入账|原币留存|待核实|未核实|代收代付|直付|收汇结汇)[^()（）]{0,16}[）)]",
+        "",
+        text,
+    ).strip()
     text = re.sub(r"[（(][^()（）]{16,}[）)]", "", text).strip()
-    return text[:32].strip(" ：:，,、-")
+    # Collapse verbose "同名商业银行外汇账户" phrasing into concise readable label (idempotent, never double-wraps parens)
+    text = re.sub(
+        r"[（(]?\s*同名(?:商业)?(?:银行)?外汇(?:结算)?(?:账户|户)\s*[）)]?",
+        "（同名银行外汇户）",
+        text,
+    )
+    text = re.sub(r"（+([^（）]+)）+", r"（\1）", text)
+    return text[:28].strip(" ：:，,、-")
+
+
+_NON_PARTY_ONLY_RE = re.compile(
+    r"^(?:0110|1039|9610|9710|9810)?\s*(?:一般贸易|市场采购(?:贸易)?|跨境电商|离岸转口|转口贸易|货物贸易|服务贸易|自行结汇|银行结汇|报关出口|海运直发|空运直发)$"
+)
+_PURE_REGION_LABELS = {
+    "欧盟": ("EU", "欧盟买方"),
+    "欧洲": ("EU", "欧洲买方"),
+    "东南亚": ("SEA", "东南亚买方"),
+    "美国": ("US", "美国买方"),
+    "英国": ("GB", "英国买方"),
+    "阿联酋": ("AE", "中东买方"),
+    "中东": ("AE", "中东买方"),
+    "德国": ("EU", "德国买方"),
+    "法国": ("EU", "法国买方"),
+    "海外": (None, "境外买方"),
+    "境外": (None, "境外买方"),
+}
+
+
+def _extract_edge_qualifier(raw_segment: str, full_expr: str = "") -> str:
+    combined = f"{raw_segment} {full_expr}"
+    if "0110" in combined or "一般贸易" in combined:
+        return "0110 一般贸易直发"
+    if "1039" in combined or "市场采购" in combined:
+        return "1039 市场采购货流"
+    if "9710" in combined:
+        return "9710 跨境电商货流"
+    if "9810" in combined:
+        return "9810 海外仓货流"
+    if re.search(r"转口|转运", combined):
+        return "跨境转运交付"
+    return ""
+
+
+def _resolve_archived_match(label: str, workspace_baseline: dict | None) -> tuple[bool, str | None]:
+    """Check whether label matches an archived entity/account; return (is_archived, concise_display_name)."""
+    if not workspace_baseline or not label:
+        return False, None
+    low = label.casefold()
+    entities = workspace_baseline.get("entities") or []
+    accounts = workspace_baseline.get("accounts") or []
+    # Exact match first (preserves names like "香港持牌主体（MSO）")
+    for group in (entities, accounts):
+        for item in group:
+            name = str(item.get("name") or "").strip()
+            if name and name.casefold() == low:
+                return True, name
+    # Substring match on archived account (only when not already qualified with its holder entity name)
+    has_entity_sub = any(
+        str(e.get("name") or "").strip() and str(e.get("name") or "").strip().casefold() in low
+        for e in entities
+    )
+    if not has_entity_sub:
+        for acc in accounts:
+            aname = str(acc.get("name") or "").strip()
+            if aname and (aname.casefold() in low or (len(low) >= 4 and low in aname.casefold())):
+                return True, aname
+    # Substring match on archived entity (e.g. "香港持牌 MSO（SCT_HK，HK_MSO）收款账户" -> "SCT_HK（MSO 收款户）" or entity name)
+    for ent in entities:
+        ename = str(ent.get("name") or "").strip()
+        if not ename:
+            continue
+        elow = ename.casefold()
+        if elow in low or low in elow:
+            if re.search(r"账户|结算户|收款户|专户|\bVA\b", label, re.I):
+                ent_id = ent.get("id") or ent.get("ref")
+                linked_acc = next(
+                    (
+                        str(a.get("name") or "").strip()
+                        for a in accounts
+                        if ent_id and a.get("legal_holder_entity_id") == ent_id and str(a.get("name") or "").strip()
+                    ),
+                    "",
+                )
+                if linked_acc and len(ename) + len(linked_acc) <= 18:
+                    return True, f"{ename}（{linked_acc}）"
+                if len(ename) <= 12:
+                    return True, f"{ename}（收款账户）"
+            return True, ename
+        if "mso" in elow and "mso" in low:
+            return True, ename if len(label) > 18 else label
+        if "mpi" in elow and "mpi" in low:
+            return True, ename if len(label) > 18 else label
+        if "香港" in elow and "持牌" in elow and ("香港" in low and ("持牌" in low or "mso" in low)):
+            return True, ename if len(label) > 18 else label
+    return False, None
 
 
 def _is_archived_node(label: str, workspace_baseline: dict | None) -> bool:
-    if not workspace_baseline or not label:
-        return False
-    low = label.casefold()
-    for group in ("entities", "accounts"):
-        for item in workspace_baseline.get(group) or []:
-            name = str(item.get("name") or "").strip()
-            if not name:
+    matched, _ = _resolve_archived_match(label, workspace_baseline)
+    return matched
+
+
+def _match_canonical_node(
+    name: str,
+    role: str,
+    jur: str | None,
+    nodes: list[dict],
+) -> dict | None:
+    """Match cross-chain references to the same party (e.g. '境内出口商' <-> '境内出口商（同名银行外汇户）', '欧盟' <-> '欧盟买方')."""
+    low = name.casefold()
+    for n in nodes:
+        if n["name"].casefold() == low:
+            return n
+    # Pure region token matching existing buyer node (e.g. "欧盟" -> "欧盟买方")
+    if name in _PURE_REGION_LABELS or "买方" in role or re.search(r"买方|买家|采购商", name):
+        target_jur = jur or _PURE_REGION_LABELS.get(name, (None, ""))[0]
+        for n in nodes:
+            if "买方" in n["role"] or re.search(r"买方|买家|采购商", n["name"]):
+                if not target_jur or not n.get("jurisdiction") or target_jur == n.get("jurisdiction"):
+                    return n
+    # Exporter / Supplier entity matching its own self-named bank account node
+    is_exporter_like = bool(re.search(r"出口商|出口贸易商|供货商|供货方|境内商户|卖家|工厂", name))
+    has_third_party_psp = bool(re.search(r"MSO|MPI|SPI|支付机构|隔离专户|\bVA\b", name, re.I))
+    if is_exporter_like and not has_third_party_psp:
+        base_actor = re.sub(r"（[^（）]*）|\([^()]*\)|同名.*|(?:商业)?银行.*|外汇.*|收款.*|结算.*", "", name).strip()
+        for n in nodes:
+            if re.search(r"MSO|MPI|SPI|支付机构|合作银行结算账户|香港合作银行", n["name"], re.I):
                 continue
-            nlow = name.casefold()
-            if nlow in low or low in nlow:
-                return True
-            if "mso" in nlow and "mso" in low:
-                return True
-            if "mpi" in nlow and "mpi" in low:
-                return True
-            if "香港" in nlow and "持牌" in nlow and ("香港" in low and ("持牌" in low or "mso" in low)):
-                return True
-    return False
+            n_base = re.sub(r"（[^（）]*）|\([^()]*\)|同名.*|(?:商业)?银行.*|外汇.*|收款.*|结算.*", "", n["name"]).strip()
+            if base_actor and n_base and (base_actor == n_base or base_actor in n_base or n_base in base_actor):
+                # Keep the richer display name (e.g. "境内出口商（同名银行外汇户）")
+                if len(name) > len(n["name"]) and "（" in name:
+                    n["name"] = name
+                return n
+    return None
+
+
+def _derive_fund_edge_label(src_node: dict | None, dst_node: dict | None, raw_hint: str = "") -> str:
+    s_role = (src_node or {}).get("role") or ""
+    d_role = (dst_node or {}).get("role") or ""
+    s_name = (src_node or {}).get("name") or ""
+    d_name = (dst_node or {}).get("name") or ""
+    if "买方" in s_role or "买方" in s_name:
+        return "买方电汇货款" if "电汇" in raw_hint else "买方支付货款"
+    if "持牌" in s_role and "银行/结算账户" in d_role and not re.search(r"出口商|供货|商户", d_name):
+        return "入账合作结算户"
+    if re.search(r"同名.*户|出口商|供货|商户", d_name) or "商户" in d_role:
+        if "同名" in d_name or "自行结汇" in raw_hint or "银行" in d_name:
+            return "代收直付同名外汇户"
+        return "划付商户结算款"
+    if "持牌" in d_role and "持牌" in s_role:
+        return "跨境分段清分"
+    return "跨境资金划付"
+
+
+def normalize_turn_topology(raw_topo: dict | None, workspace_baseline: dict | None = None) -> dict:
+    """Clean pseudo-nodes, merge duplicate buyer/exporter islands, and verify archived flags on any topology."""
+    if not isinstance(raw_topo, dict):
+        return {"nodes": [], "edges": []}
+    nodes: list[dict] = []
+    id_remap: dict[str, str] = {}
+
+    for raw_n in raw_topo.get("nodes") or []:
+        if not isinstance(raw_n, dict):
+            continue
+        orig_id = str(raw_n.get("id") or "").strip()
+        cleaned_name = _clean_chain_token(str(raw_n.get("name") or ""))
+        if not orig_id or not cleaned_name or len(cleaned_name) < 2 or _NON_PARTY_ONLY_RE.match(cleaned_name):
+            continue
+        archived, canonical_archived_name = _resolve_archived_match(cleaned_name, workspace_baseline)
+        if canonical_archived_name:
+            cleaned_name = canonical_archived_name
+        if cleaned_name in _PURE_REGION_LABELS and not archived:
+            jur_hint, upgraded_buyer = _PURE_REGION_LABELS[cleaned_name]
+            role = "境外买方/付款方"
+            jur = raw_n.get("jurisdiction") or jur_hint
+            existing = _match_canonical_node(cleaned_name, role, jur, nodes)
+            if existing:
+                id_remap[orig_id] = existing["id"]
+                continue
+            cleaned_name = upgraded_buyer
+        else:
+            role = str(raw_n.get("role") or "").strip() or _infer_node_role(cleaned_name)
+            jur = raw_n.get("jurisdiction") or _infer_jurisdiction(cleaned_name)
+            existing = _match_canonical_node(cleaned_name, role, jur, nodes)
+            if existing:
+                if archived:
+                    existing["is_hypothetical"] = False
+                id_remap[orig_id] = existing["id"]
+                continue
+
+        if len(nodes) >= 7:
+            continue
+        nid = f"tn-{len(nodes) + 1}"
+        is_hyp = False if archived else bool(raw_n.get("is_hypothetical", True))
+        nodes.append({
+            "id": nid,
+            "name": cleaned_name[:28],
+            "role": role[:48],
+            "jurisdiction": jur,
+            "is_hypothetical": is_hyp,
+        })
+        id_remap[orig_id] = nid
+
+    node_by_id = {n["id"]: n for n in nodes}
+    edges: list[dict] = []
+    for raw_e in raw_topo.get("edges") or []:
+        if not isinstance(raw_e, dict) or len(edges) >= 8:
+            continue
+        src = id_remap.get(str(raw_e.get("source") or "").strip())
+        dst = id_remap.get(str(raw_e.get("target") or "").strip())
+        if not src or not dst or src == dst:
+            continue
+        fk = str(raw_e.get("flow_kind") or "fund_flow").strip()
+        if fk not in VALID_FLOW_KINDS:
+            fk = "fund_flow"
+        if any(e["source"] == src and e["target"] == dst and e["flow_kind"] == fk for e in edges):
+            continue
+        src_node = node_by_id.get(src)
+        dst_node = node_by_id.get(dst)
+        raw_label = str(raw_e.get("label") or "").strip()
+        if not raw_label or raw_label in ("资金划付", "跨境资金流", "资金流"):
+            label = _derive_fund_edge_label(src_node, dst_node, raw_label) if fk == "fund_flow" else raw_label
+        elif raw_label in ("货物流向", "货物流") and fk == "goods_flow":
+            label = "跨境货物交付"
+        else:
+            label = raw_label
+        is_hyp = bool(
+            raw_e.get("is_hypothetical", False)
+            or (src_node and src_node["is_hypothetical"])
+            or (dst_node and dst_node["is_hypothetical"])
+        )
+        edges.append({
+            "id": f"te-{len(edges) + 1}",
+            "source": src,
+            "target": dst,
+            "flow_kind": fk,
+            "label": (label or ("跨境货物交付" if fk == "goods_flow" else "跨境资金划付"))[:48],
+            "is_hypothetical": is_hyp,
+        })
+
+    validated = PreviewTopology.model_validate({"nodes": nodes, "edges": edges})
+    return validated.model_dump()
 
 
 def extract_turn_topology(
@@ -339,52 +575,41 @@ def extract_turn_topology(
     user_text: str = "",
     workspace_baseline: dict | None = None,
 ) -> dict:
-    """Deterministically build a lightweight PreviewTopology (3–7 nodes, 2–8 edges) for the current turn."""
+    """Deterministically build a closed-loop PreviewTopology (3–7 nodes, 2–8 edges) for the current turn."""
     facts = parse_stage1_facts(stage1_text)
-    nodes: list[dict] = []
-    edges: list[dict] = []
-    name_to_id: dict[str, str] = {}
+    combined = f"{user_text}\n{stage1_text}"
+    raw_nodes: list[dict] = []
+    raw_edges: list[dict] = []
 
-    def add_node(raw_name: str, *, role: str | None = None, force_existing: bool = False) -> str | None:
-        name = _clean_chain_token(raw_name)
-        if not name or len(name) < 2:
+    def push_raw_node(raw_token: str, role: str | None = None) -> str | None:
+        cleaned = _clean_chain_token(raw_token)
+        if not cleaned or len(cleaned) < 2 or _NON_PARTY_ONLY_RE.match(cleaned):
             return None
-        key = name.casefold()
-        if key in name_to_id:
-            return name_to_id[key]
-        if len(nodes) >= 7:
-            return None
-        nid = f"tn-{len(nodes) + 1}"
-        archived = force_existing or _is_archived_node(name, workspace_baseline)
-        nodes.append({
+        nid = f"raw-{len(raw_nodes) + 1}"
+        archived, canonical_name = _resolve_archived_match(cleaned, workspace_baseline)
+        final_name = canonical_name or cleaned
+        raw_nodes.append({
             "id": nid,
-            "name": name,
-            "role": role or _infer_node_role(name),
-            "jurisdiction": _infer_jurisdiction(name),
+            "name": final_name,
+            "role": role or _infer_node_role(final_name),
+            "jurisdiction": _infer_jurisdiction(final_name),
             "is_hypothetical": not archived,
         })
-        name_to_id[key] = nid
         return nid
 
-    def add_edge(src_id: str | None, dst_id: str | None, flow_kind: str, label: str):
-        if not src_id or not dst_id or src_id == dst_id or len(edges) >= 8:
+    def push_raw_edge(src_id: str | None, dst_id: str | None, flow_kind: str, label: str):
+        if not src_id or not dst_id or src_id == dst_id:
             return
-        if any(e["source"] == src_id and e["target"] == dst_id and e["flow_kind"] == flow_kind for e in edges):
-            return
-        src_node = next((n for n in nodes if n["id"] == src_id), None)
-        dst_node = next((n for n in nodes if n["id"] == dst_id), None)
-        is_hyp = bool((src_node and src_node["is_hypothetical"]) or (dst_node and dst_node["is_hypothetical"]))
-        edges.append({
-            "id": f"te-{len(edges) + 1}",
+        raw_edges.append({
+            "id": f"re-{len(raw_edges) + 1}",
             "source": src_id,
             "target": dst_id,
-            "flow_kind": flow_kind if flow_kind in VALID_FLOW_KINDS else "fund_flow",
-            "label": label[:48],
-            "is_hypothetical": is_hyp,
+            "flow_kind": flow_kind,
+            "label": label,
         })
 
-    # 1. Extract fund flow chain from Stage-1 summary or any arrow-delimited line.
-    chain_candidates = []
+    # 1. Extract fund flow & goods flow chains from Stage-1 summary or arrow-delimited lines.
+    chain_candidates: list[tuple[str, str]] = []
     if facts["fund_chain"]:
         chain_candidates.append(("fund_flow", facts["fund_chain"]))
     if facts["goods_and_trade"] and _ARROW_SPLIT_RE.search(facts["goods_and_trade"]):
@@ -393,24 +618,41 @@ def extract_turn_topology(
         for line in (stage1_text or "").splitlines():
             if _ARROW_SPLIT_RE.search(line):
                 fk = "goods_flow" if re.search(r"货物流|发货|转运|海运|空运|出口至", line) else "fund_flow"
-                cleaned = re.sub(r"^[^：:]{1,18}[：:]", "", line.replace("**", "")).strip()
-                chain_candidates.append((fk, cleaned))
+                cleaned_line = re.sub(r"^[^：:]{1,18}[：:]", "", line.replace("**", "")).strip()
+                chain_candidates.append((fk, cleaned_line))
 
     for flow_kind, expr in chain_candidates:
-        parts = [_clean_chain_token(p) for p in _ARROW_SPLIT_RE.split(expr) if _clean_chain_token(p)]
-        if len(parts) < 2:
+        # Stop chain before semicolon commentary sentences
+        primary_chain = re.split(r"[；;。]", expr, maxsplit=1)[0]
+        raw_parts = [p.strip() for p in _ARROW_SPLIT_RE.split(primary_chain) if p.strip()]
+        if len(raw_parts) < 2:
             continue
+        goods_qualifier = _extract_edge_qualifier(primary_chain, expr) if flow_kind == "goods_flow" else ""
         prev_id = None
-        for token in parts[:5]:
-            cur_id = add_node(token)
-            if prev_id and cur_id:
-                edge_label = "货物流向" if flow_kind == "goods_flow" else "资金划付"
-                add_edge(prev_id, cur_id, flow_kind, edge_label)
+        prev_raw = ""
+        for part in raw_parts[:5]:
+            cur_id = push_raw_node(part)
+            if not cur_id:
+                continue
+            if prev_id:
+                if flow_kind == "goods_flow":
+                    edge_label = goods_qualifier or _extract_edge_qualifier(part, combined) or "跨境货物交付"
+                else:
+                    src_n = next((n for n in raw_nodes if n["id"] == prev_id), None)
+                    dst_n = next((n for n in raw_nodes if n["id"] == cur_id), None)
+                    edge_label = _derive_fund_edge_label(src_n, dst_n, f"{prev_raw} {part} {combined}")
+                push_raw_edge(prev_id, cur_id, flow_kind, edge_label)
             prev_id = cur_id
+            prev_raw = part
 
-    # 2. Fallback heuristic from user_text + stage1_text when no explicit arrow chain is present.
-    combined = f"{user_text}\n{stage1_text}"
+    normalized = normalize_turn_topology({"nodes": raw_nodes, "edges": raw_edges}, workspace_baseline)
+    nodes = normalized["nodes"]
+    edges = normalized["edges"]
+
+    # 2. Fallback heuristic from user_text + stage1_text when no explicit arrow chain produced >= 2 nodes.
     if len(nodes) < 2:
+        raw_nodes.clear()
+        raw_edges.clear()
         detected: list[tuple[str, str]] = []
         if re.search(r"境外买方|海外买方|欧洲|欧盟|东南亚|中东|美国|海外客户|买方|买家", combined):
             jur_prefix = (
@@ -434,7 +676,7 @@ def extract_turn_topology(
             detected.append(("境内持牌支付机构", "持牌支付主体"))
         if re.search(r"境内出口商|供货商|供货方|境内商户|个体户|工厂|卖家|出口贸易商|境内收汇|结汇", combined):
             target_name = (
-                "境内出口商银行外汇户"
+                "境内出口商（同名银行外汇户）"
                 if re.search(r"出口商|出口贸易商|0110", combined)
                 else "境内供货方收款账户"
             )
@@ -443,29 +685,58 @@ def extract_turn_topology(
         if len(detected) >= 2:
             prev_id = None
             for label, role in detected[:5]:
-                cur_id = add_node(label, role=role)
+                cur_id = push_raw_node(label, role=role)
                 if prev_id and cur_id:
-                    add_edge(prev_id, cur_id, "fund_flow", "跨境资金流")
+                    src_n = next((n for n in raw_nodes if n["id"] == prev_id), None)
+                    dst_n = next((n for n in raw_nodes if n["id"] == cur_id), None)
+                    push_raw_edge(prev_id, cur_id, "fund_flow", _derive_fund_edge_label(src_n, dst_n, combined))
                 prev_id = cur_id
+            normalized = normalize_turn_topology({"nodes": raw_nodes, "edges": raw_edges}, workspace_baseline)
+            nodes = normalized["nodes"]
+            edges = normalized["edges"]
 
-    # 3. Enrich with goods flow if trade/goods cues exist and endpoints are present.
+    # 3. Enrich with closed-loop goods flow if trade/goods cues exist and endpoints are present.
     if len(nodes) >= 2 and not any(e["flow_kind"] == "goods_flow" for e in edges):
         if re.search(r"0110|1039|9710|9810|一般贸易|市场采购|出口|提单|报关单|海运|转运|货物流|机械|家电|货物", combined):
             buyer_node = next((n for n in nodes if "买方" in n["role"] or "买方" in n["name"] or "买家" in n["name"]), None)
             seller_node = next((n for n in nodes if "商户" in n["role"] or "出口" in n["name"] or "供货" in n["name"]), None)
-            if seller_node and buyer_node:
-                if re.search(r"香港转运|经香港.*转运|转口", combined):
-                    trans_id = add_node("香港转运节点", role="货运/贸易节点")
-                    if trans_id:
-                        add_edge(seller_node["id"], trans_id, "goods_flow", "出口转运")
-                        add_edge(trans_id, buyer_node["id"], "goods_flow", "转运交付")
+            if seller_node and buyer_node and seller_node["id"] != buyer_node["id"]:
+                if re.search(r"香港转运|经香港.*转运|在港卸载", combined):
+                    trans_nid = f"tn-{len(nodes) + 1}"
+                    if len(nodes) < 7:
+                        nodes.append({
+                            "id": trans_nid,
+                            "name": "香港转运节点",
+                            "role": "货运/贸易节点",
+                            "jurisdiction": "HK",
+                            "is_hypothetical": True,
+                        })
+                        edges.append({
+                            "id": f"te-{len(edges) + 1}",
+                            "source": seller_node["id"],
+                            "target": trans_nid,
+                            "flow_kind": "goods_flow",
+                            "label": "出口转运至港",
+                            "is_hypothetical": True,
+                        })
+                        edges.append({
+                            "id": f"te-{len(edges) + 1}",
+                            "source": trans_nid,
+                            "target": buyer_node["id"],
+                            "flow_kind": "goods_flow",
+                            "label": "经港转运交付",
+                            "is_hypothetical": True,
+                        })
                 else:
-                    trade_tag = (
-                        "0110 一般贸易货流" if "0110" in combined
-                        else "1039 市场采购货流" if "1039" in combined
-                        else "跨境货物交付"
-                    )
-                    add_edge(seller_node["id"], buyer_node["id"], "goods_flow", trade_tag)
+                    trade_tag = _extract_edge_qualifier(combined) or "跨境货物交付"
+                    edges.append({
+                        "id": f"te-{len(edges) + 1}",
+                        "source": seller_node["id"],
+                        "target": buyer_node["id"],
+                        "flow_kind": "goods_flow",
+                        "label": trade_tag,
+                        "is_hypothetical": bool(seller_node["is_hypothetical"] or buyer_node["is_hypothetical"]),
+                    })
 
     validated = PreviewTopology.model_validate({"nodes": nodes, "edges": edges})
     return validated.model_dump()
@@ -928,7 +1199,7 @@ def count_followup_questions(text: str) -> int:
 
 
 _PASS_OPENING_CUES = re.compile(
-    r"(?:^|[：:\s，,。/])(?:可以|能做|能办|可办|可承做|正常办理|正常受理|直接办理|直接承做|可直接办理|可直接承做|直接放行)"
+    r"(?:^|[：:\s，,。/—-])(?:可以|能做|能办|可办|可承做|可正常承做|正常办理|正常受理|直接办理|直接承做|可直接办理|可直接承做|直接放行)"
 )
 _BLOCK_OR_CONDITIONAL_OPENING_CUES = re.compile(
     r"不能|不可|不得|不予|不承做|不建议|无法|拒做|拒绝|暂停|暂缓|严禁|禁止|"
@@ -942,7 +1213,10 @@ def is_unconditional_pass_answer(answer: str) -> bool:
     cleaned = re.sub(r"[#*`>]+", "", (answer or "").strip())
     if not cleaned:
         return False
-    first_para = next((p.strip() for p in re.split(r"\n\s*\n|\n", cleaned) if p.strip()), "")
+    paras = [p.strip() for p in re.split(r"\n\s*\n|\n", cleaned) if p.strip()]
+    while len(paras) > 1 and re.match(r"^(?:核心结论|定性结论|审单结论|结论)[：:]?$", paras[0]):
+        paras.pop(0)
+    first_para = paras[0] if paras else ""
     lead = first_para[:160]
     return bool(_PASS_OPENING_CUES.search(lead)) and not bool(_BLOCK_OR_CONDITIONAL_OPENING_CUES.search(lead))
 
@@ -991,9 +1265,25 @@ _PREREQ_CLAUSE_RE = re.compile(
 )
 _LICENSE_CUES = (
     ("HK_MSO", re.compile(r"香港\s*MSO|HK[\s_-]*MSO", re.I)),
+    ("HK_SVF", re.compile(r"香港\s*SVF|储值支付工具牌照|HK[\s_-]*SVF", re.I)),
     ("SG_MPI", re.compile(r"新加坡\s*MPI|SG[\s_-]*MPI|\bMPI\b", re.I)),
     ("SG_SPI", re.compile(r"新加坡\s*SPI|SG[\s_-]*SPI|\bSPI\b", re.I)),
-    ("CN_PSP", re.compile(r"境内(?:持牌)?支付(?:机构|牌照)|非银行支付机构牌照|CN[\s_-]*PSP", re.I)),
+    ("CN_PSP", re.compile(r"境内(?:持牌)?支付(?:机构|牌照)|非银行支付(?:机构牌照|业务许可证)|CN[\s_-]*PSP", re.I)),
+)
+_LICENSE_DISPLAY_NAMES = {
+    "HK_MSO": "香港金钱服务经营者牌照（MSO）",
+    "HK_SVF": "香港储值支付工具牌照（SVF）",
+    "SG_MPI": "新加坡大型支付机构牌照（MPI）",
+    "SG_SPI": "新加坡标准支付机构牌照（SPI）",
+    "CN_PSP": "境内非银行支付业务许可证",
+}
+_POSITIVE_LICENSE_ADOPTION_RE = re.compile(
+    r"假设|假如|假定|通过引入|引入|接入|新开|增开|新申请|先申请|拟引入|拟接入|拟申请|"
+    r"外部(?:境内|持牌)?[^，。！？；\n]{0,10}持牌|先取得|待取得|若引入|若接入"
+)
+_HYPOTHESIS_EXCLUSION_CLAUSE_RE = re.compile(
+    r"不触发|不涉及|不适用|无需|不需要|不依赖|不属于|未涉及|不在[^，,。；\n]{0,14}范围|"
+    r"不得|严禁|禁止|银行端完成|自行结汇|同名商业银行|同名银行|(?:如|若)实际由[^。！？；\n]{0,22}另核"
 )
 
 
@@ -1005,6 +1295,7 @@ def detect_hypothesis_conditions(
     *,
     baseline: dict | None = None,
     overlay: SandboxOverlay | dict | None = None,
+    settlement_locus: str | None = None,
 ) -> tuple[bool, list[str]]:
     """Detect whether this turn's conclusion relies on licenses or channels not yet held in the org profile."""
     prerequisites: list[str] = []
@@ -1043,16 +1334,39 @@ def detect_hypothesis_conditions(
         has_hyp = True
         add_prereq("需先行落实假设前提：" + m.group(0).strip())
 
-    # Check if user/answer invokes a license not present in active baseline while unlicensed_elsewhere_declared=True
+    # Sentence-level check for unheld licenses (avoids false positives on negated / bank-locus exclusion sentences)
     if baseline and baseline.get("unlicensed_elsewhere_declared", True):
         held = {str(l.get("license_kind") or "").upper() for l in (baseline.get("licenses") or [])}
-        combined = f"{user_text or ''}\n{answer_text or ''}"
-        adoption_cue = re.compile(r"假设|假如|引入|接入|新开|增开|申请|拟|外部.*持牌|先取得|待取得|若.*持牌")
-        if adoption_cue.search(combined):
-            for lic_code, pat in _LICENSE_CUES:
-                if lic_code not in held and pat.search(combined):
-                    has_hyp = True
-                    add_prereq(f"机构档案当前未登记 {lic_code} 牌照，须先落实对应法域持牌资质或外部持牌机构显名分段合作协议")
+        sentences = [
+            s.strip()
+            for s in re.split(r"[。！？；\n]", f"{user_text or ''}\n{answer_text or ''}")
+            if s.strip()
+        ]
+        user_explicitly_adopts_cn_psp = bool(
+            _POSITIVE_LICENSE_ADOPTION_RE.search(user_text or "")
+            and any(code == "CN_PSP" and pat.search(user_text or "") for code, pat in _LICENSE_CUES)
+        )
+        for lic_code, pat in _LICENSE_CUES:
+            if lic_code in held:
+                continue
+            if lic_code == "CN_PSP" and settlement_locus in ("bank", "offshore_only") and not user_explicitly_adopts_cn_psp:
+                continue
+            adopted_in_clause = False
+            for sent in sentences:
+                for sub in re.split(r"[，,]", sent):
+                    if _HYPOTHESIS_EXCLUSION_CLAUSE_RE.search(sub) or _HYPOTHESIS_EXCLUSION_CLAUSE_RE.search(sent):
+                        continue
+                    if pat.search(sent) and _POSITIVE_LICENSE_ADOPTION_RE.search(sent):
+                        # Verify the adoption verb and license cue aren't separated into an exclusion tail
+                        if pat.search(sub) or _POSITIVE_LICENSE_ADOPTION_RE.search(sub):
+                            adopted_in_clause = True
+                            break
+                if adopted_in_clause:
+                    break
+            if adopted_in_clause:
+                has_hyp = True
+                lic_label = _LICENSE_DISPLAY_NAMES.get(lic_code, lic_code)
+                add_prereq(f"机构档案当前未登记「{lic_label}」，须先落实对应法域持牌资质或外部持牌机构显名分段合作协议")
 
     if has_hyp:
         for m in _PREREQ_CLAUSE_RE.finditer(answer_text or ""):
@@ -1299,6 +1613,9 @@ class Transport:
             "对事实清楚、结构常见、结论为“可以 / 正常办理”的低风险交易，常规核对项必须用非阻塞的 routine_check（办理核对），严禁使用 verify_before_launch（上线前补证）等阻塞性状态；只有有条件承做或不能承做时，才允许使用 verify_before_launch 或 hard_block。不得把“没有材料就拒做/先不入账”作默认阻断，不得把普通国家的例行制裁筛查列为核心风险。"
             "仅披露单一法域牌照不等于明示缺少其他授权。许可状态未披露时一律先补证，不得推断无牌；"
             "法定硬阻塞（hard_block）须填写 prohibition_basis 并在 evidence_refs 中注明触发事实与具体法规或知识卡来源。"
+            "若填写 turn_topology（3–6 个节点、2–7 条边）：节点仅限真实参与主体或结算专户（严禁把 0110/1039 等贸易方式或纯地名拆成独立节点），"
+            "资金流起点买方与货物流终点买方必须共用同一节点 id，出口商与其同名银行户若无第三方分段则合并为同一节点（如“境内出口商（同名银行外汇户）”），"
+            "每条边 label 写具体动作（如“买方电汇货款”“代收直付同名外汇户”“0110 一般贸易直发”），节点名精简在 14 字以内。"
             + json.dumps(SourcedCards.model_json_schema(), ensure_ascii=False)
         )
         raw = await self.completion(

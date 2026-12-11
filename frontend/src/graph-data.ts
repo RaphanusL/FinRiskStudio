@@ -5,6 +5,9 @@ export interface Party {
   name: string
   code: string
   hypothetical?: boolean
+  variant?: "default" | "external_affiliate"
+  badge?: string
+  badgeTone?: "ok" | "warn" | "neutral"
   detail: GraphDetail
 }
 export interface Link {
@@ -13,8 +16,11 @@ export interface Link {
   to: string
   layer: Layer
   title: string
+  actionLabel?: string
+  routeLabel?: string
   evidence: string
   hypothetical?: boolean
+  edgeStyle?: "solid" | "dashed"
 }
 export const layers: Layer[] = ["资金", "货流", "控制"]
 export const colors: Record<Layer, string> = {
@@ -159,8 +165,8 @@ export const graphData: Record<CaseId, { nodes: Party[]; links: Link[] }> = {
         "COR-B",
         "香港收款主体（合成）",
         "开户条款待核",
-        "备用通道开户行",
-        "缺生产热测",
+        "已验证备用通道开户行",
+        "缺生产验证",
         "乙行同品类书面回执",
       ),
       party(
@@ -192,8 +198,8 @@ export const graphData: Record<CaseId, { nodes: Party[]; links: Link[] }> = {
         "b",
         "u",
         "控制",
-        "热备验证",
-        "乙行尚无电子品类生产热测回执。",
+        "备用通道验证",
+        "乙行尚无电子品类生产验证回执。",
       ),
     ],
   },

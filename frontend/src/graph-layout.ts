@@ -4,6 +4,8 @@ import type { Layer } from "./data"
 export const baseline = false
 export const width = 188,
   height = 74
+export const liveWidth = 216,
+  liveHeight = 68
 export const defaultLayers = (id: string): Layer[] => [
   id === "B04" ? "控制" : "资金",
 ]
@@ -11,7 +13,13 @@ export function positions(
   nodes: Party[],
   links: Link[],
   rankdir: "TB" | "LR" = "TB",
+  dims: { w: number; h: number; ranksep?: number; nodesep?: number } = {
+    w: width,
+    h: height,
+  },
 ) {
+  const nodeW = dims.w
+  const nodeH = dims.h
   const connectedIds = new Set<string>()
   for (const e of links) {
     connectedIds.add(e.from)
@@ -26,15 +34,20 @@ export function positions(
     const g = new dagre.graphlib.Graph()
       .setGraph({
         rankdir,
-        ranksep: rankdir === "LR" ? 64 : 68,
-        nodesep: rankdir === "LR" ? 36 : 32,
+        ranksep: dims.ranksep ?? (rankdir === "LR" ? 64 : 68),
+        nodesep: dims.nodesep ?? (rankdir === "LR" ? 36 : 32),
         marginx: 20,
         marginy: 20,
       })
       .setDefaultEdgeLabel(() => ({}))
-    connected.forEach((n) => g.setNode(n.id, { width, height }))
+    connected.forEach((n) => g.setNode(n.id, { width: nodeW, height: nodeH }))
+    // Prioritize fund_flow edges first so primary fund spine dictates top-to-bottom / left-to-right rank order
+    const orderedLinks = [...links].sort((a, b) => {
+      const rank = (l: Link) => (l.layer === "资金" ? 0 : l.layer === "控制" ? 1 : 2)
+      return rank(a) - rank(b)
+    })
     const seen = new Set<string>()
-    links.forEach((e) => {
+    orderedLinks.forEach((e) => {
       if (!connectedIds.has(e.from) || !connectedIds.has(e.to)) return
       const pair = [e.from, e.to].sort().join("/")
       if (!seen.has(pair)) {
@@ -46,10 +59,10 @@ export function positions(
     let maxBottom = 0
     for (const n of connected) {
       const p = g.node(n.id)
-      const x = p.x - width / 2
-      const y = p.y - height / 2
+      const x = p.x - nodeW / 2
+      const y = p.y - nodeH / 2
       result[n.id] = { x, y }
-      if (y + height > maxBottom) maxBottom = y + height
+      if (y + nodeH > maxBottom) maxBottom = y + nodeH
     }
     nextY = maxBottom + 56
   }
@@ -62,8 +75,8 @@ export function positions(
       const col = idx % cols
       const row = Math.floor(idx / cols)
       result[n.id] = {
-        x: 20 + col * (width + gapX),
-        y: nextY + row * (height + gapY),
+        x: 20 + col * (nodeW + gapX),
+        y: nextY + row * (nodeH + gapY),
       }
     })
   }

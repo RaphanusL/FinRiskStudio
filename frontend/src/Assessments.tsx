@@ -18,6 +18,10 @@ type Assessment = {
   assessment_date: string
   verified: boolean
   prev_assessment_id: string | null
+  profile_snapshot_id?: string | null
+  profile_snapshot_label?: string | null
+  contains_policy_waiver?: number
+  profile_updated_since_finalized?: number
 }
 type Detail = Assessment & {
   issues: Row[]
@@ -164,25 +168,37 @@ export function Assessments({
   }
   function decide(i: Row) {
     const candidate = record?.candidate_decisions[i.id]
+    const hasPolicyWaiver = Number(record?.contains_policy_waiver) === 1
+    let allowedDecisions = decisions
+    if (i.gate_effect === "hard_block") {
+      allowedDecisions = decisions.filter(
+        ([k]) =>
+          ![
+            "accept_lawful_residual_risk",
+            "approve_internal_policy_exception",
+          ].includes(k),
+      )
+    } else if (hasPolicyWaiver) {
+      allowedDecisions = decisions.filter(
+        ([k]) => k !== "accept_lawful_residual_risk",
+      )
+    }
     edit({
       title: "录入正式决策",
+      description: hasPolicyWaiver
+        ? "本评估包含内部口径豁免测算，放行须按「批准内部制度例外」审批，或选择「暂缓或拒绝承做」。"
+        : undefined,
       fields: [
         {
           key: "decision_kind",
           label: "决策类型",
-          options:
-            i.gate_effect === "hard_block"
-              ? decisions.filter(
-                  ([k]) =>
-                    ![
-                      "accept_lawful_residual_risk",
-                      "approve_internal_policy_exception",
-                    ].includes(k),
-                )
-              : decisions,
+          options: allowedDecisions,
           required: true,
-          value:
-            candidate && i.gate_effect === "commercial_mitigation"
+          value: hasPolicyWaiver
+            ? i.gate_effect === "hard_block"
+              ? "defer_or_reject_business"
+              : "approve_internal_policy_exception"
+            : candidate && i.gate_effect === "commercial_mitigation"
               ? "accept_lawful_residual_risk"
               : "",
         },
@@ -315,6 +331,23 @@ export function Assessments({
       )}
       {record && (
         <>
+          {Number(record.profile_updated_since_finalized) === 1 && (
+            <div className="assessment-stale-banner" role="alert">
+              提示：本评估所涉牌照或通道配置此后已更新，请结合现行配置复核存量业务。
+            </div>
+          )}
+          <div className="assessment-meta-strip">
+            <span className="assessment-snapshot-ref">
+              评估依据：定稿时机构档案快照（
+              {record.profile_snapshot_label || `${record.assessment_date} 生效版`}
+              ）
+            </span>
+            {Number(record.contains_policy_waiver) === 1 && (
+              <span className="assessment-waiver-pill">
+                含内部口径豁免测算 · 须按「批准内部制度例外」或「暂缓或拒绝承做」录入审批结论
+              </span>
+            )}
+          </div>
           <div className="gov-heading">
             <h2>
               {draft

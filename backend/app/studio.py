@@ -49,10 +49,19 @@ from .progressive import (
     extract_turn_topology,
     instruct,
     normalize_staged_package,
+    normalize_turn_topology,
     parse_sandbox_overlay,
     parse_stage1_facts,
 )
-from .proposals import Closed, check_proposal_confirm_allowed, confirm_package, ignore_package, stage_package
+from .proposals import (
+    Closed,
+    check_proposal_confirm_allowed,
+    confirm_package,
+    ignore_package,
+    route_proposal_to_internal_policy,
+    route_proposal_to_todo,
+    stage_package,
+)
 
 
 class SessionInput(BaseModel):
@@ -82,6 +91,16 @@ class Question(BaseModel):
 
 class Decision(BaseModel):
     rationale: str = Field(min_length=1, max_length=2048)
+
+
+class ProposalRouteInput(Closed):
+    action: Literal["to_todo", "to_internal_policy"]
+    note: str | None = Field(default=None, max_length=2000)
+    title: str | None = Field(default=None, max_length=200)
+    body: str | None = Field(default=None, max_length=4000)
+    applicability_conditions: str | None = Field(default=None, max_length=1000)
+    jurisdiction: str | None = Field(default=None, max_length=32)
+    review_due_date: date | None = None
 
 
 def _merge_scope(scope, earlier):
@@ -474,6 +493,20 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
             WHERE t.session_id=?""",
                 (sid,),
             ),
+        )
+
+    @app.post("/api/proposals/{pid}/route")
+    async def route_proposal(pid: str, form: ProposalRouteInput):
+        if form.action == "to_todo":
+            return route_proposal_to_todo(db(), pid, note=form.note)
+        return route_proposal_to_internal_policy(
+            db(),
+            pid,
+            title=form.title,
+            body=form.body,
+            applicability_conditions=form.applicability_conditions,
+            jurisdiction=form.jurisdiction,
+            review_due_date=form.review_due_date.isoformat() if form.review_due_date else None,
         )
 
     @app.post("/api/proposals/{pid}/{action}")
@@ -1000,11 +1033,16 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                     event("stage2_done", **sandbox_cards)
                 else:
                     review_rule = (
-                        "站在支付机构风控负责人视角，直接向业务负责人输出精炼的正式判断结论（不重复阶段一已列出的基础背景）。\n"
-                        "1. 锐度优先与低风险比例原则：第一句直接回答“能不能做”。对事实清楚、结构常见的低风险交易，"
+                        "站在支付机构风控负责人视角，直接向业务负责人输出结构清晰、重点突出的正式判断结论（不重复阶段一已列出的基础背景，严禁输出一整块无换行长段落）。\n"
+                        "0. 强制视觉分段结构（使用标准 Markdown，按以下 3–4 个区块分段输出）：\n"
+                        "   - 首段单独一行引用块作为【定性结论卡】：`> **定性结论：可以 / 正常办理** —— 一句话点明经办持牌主体与核心成立依据`（或 `> **定性结论：附条件可承做** —— ...` / `> **定性结论：暂缓开放（待补关键前提）** —— ...` / `> **定性结论：禁止推进** —— ...`）。\n"
+                        "   - `### 承做边界与主要风险`：用 2–3 条带加粗小标题的无序列表（`- **牌照与集团隔离边界**：...`、`- **在途资金与通道风险**：...`），每条 1–2 句，聚焦实质风险。\n"
+                        "   - `### 办理核对要点`（若存在上线阻塞则写 `### 上线前置补证`）：用 1–3 条有序列表（`1. ...`）写清可执行核对动作与责任边界。\n"
+                        "   - `### 待确认关键问题`（按需输出）：仅当存在“答案不同、结论即翻盘”的缺失事实时单列 1–2 个问题；若题干与机构档案要素已齐备，直接省略本节，绝不凑问题。\n"
+                        "1. 锐度优先与低风险比例原则：首行定性结论直接回答“能不能做”。对事实清楚、结构常见的低风险交易，"
                         "直接给“可以 / 正常办理”，加 1–2 个常规核对点；不得把“没有材料就拒做 / 先不入账”作为默认分支，"
                         "不得把普通非敏感国家的例行制裁筛查写成核心风险。对存在关键分歧或高风险结构的交易，"
-                        "明确给出有条件的“能”或“不能”，写明 2–3 个决定性条件及成立与不成立时的动作。"
+                        "明确给出“附条件可承做”或“暂缓开放 / 禁止推进”，写明 2–3 个决定性条件及成立与不成立时的动作。"
                         "严禁用“暂缓核证”“需进一步核实”“视具体情况而定”替代明确结论。\n"
                         "2. 特异性与支付机构自身风险优先：判断时优先关注支付机构自身可能遭受的风险，其中资金层面最严峻"
                         "（资金被冻结或止付、被追索或被要求退款、拒付损失、垫资损失、在途资金无法结算、通道被关停），"
@@ -1012,14 +1050,15 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         "常规客户尽调、普通国家例行制裁筛查、银行一般同意这类普适控制最多一句带过，不得写成核心风险。\n"
                         "3. 先判路径再用卡、严守机构档案边界、不把未披露事实当已知、严守红线：援引知识前先判断本案资金路径与收结汇发生地（银行还是支付机构、境外还是境内），"
                         "再对照 applies_when 决定援引哪些卡片，不适用本案路径的规则不得套用。"
+                        "若机构档案已载明该牌照许可业务范围（如香港 MSO 已载明含跨境汇款服务），直接作为已知前提使用，不再反问牌照是否含该范围。"
                         "除非用户在当前提问中显式提出假设前提，否则严禁自行引入机构档案中不存在的牌照或银行通道。"
                         "用户没有说明的我方资质、名录登记子项、核定限额、资金存放位置等未披露事实，只能以条件句表述（“若……则……”），严禁断言“我方子项不含 / 已含”。"
                         "严禁输出拆单、对敲、改品名、低报货值、倒签、虚拟币绕道等规避方案；法定禁令不可商业豁免；"
                         "未经证实不得定性违法，缺乏任何事实依据时不得宣称已核实或已合规；法定阻断须引用具体法规或来源。\n"
-                        "4. 追问规范：非低风险问题在结尾给 1–3 个会改变结论的追问（每条只问 1 个“答案不同、结论就不同”的本案关键事实，全篇问号不超过 3 个）；"
-                        "低风险问题给 0–1 个追问（事实充分时可给 0 个，无需凑问题）；不重复问已陈述的事实，不在追问中索要整批单证。\n"
+                        "4. 追问规范：非低风险问题在 `### 待确认关键问题` 中给 1–3 个会改变结论的追问（优先收敛为 1–2 个决定性问题，全篇问号不超过 3 个）；"
+                        "低风险问题给 0–1 个追问（要素齐备时直接省略本节，无需凑问题）；不重复问已陈述的事实或机构档案已载明的范围，不在追问中索要整批单证。\n"
                         "5. 篇幅与风格：正式判断结论控制在 350–650 字（事实清楚的低风险简单交易 200–400 字，两阶段合计不超过 1,000 字）；"
-                        "结论先行、直截了当，不铺垫背景、不重复阶段一已列出的基础背景；引用法规写正式名称，勿暴露内部知识卡英文编号，不刷免责声明，不说教，不堆砌通用审查清单。"
+                        "结论先行、直截了当，不重复阶段一背景；引用法规写正式中文名称，严禁裸露内部知识卡英文编号或英文下划线枚举码，不刷免责声明。"
                         + str_prompt_guard
                     )
                     if locus_state["locus"] == "unclear":
@@ -1037,7 +1076,11 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         effective_answer = waiver_banner + "\n\n" + effective_answer
                     if waiver_banner and final_answer and not final_answer.startswith(waiver_banner):
                         final_answer = waiver_banner + "\n\n" + final_answer
-                    card_topology = cards.get("turn_topology")
+                    card_topology = (
+                        normalize_turn_topology(cards.get("turn_topology"), baseline)
+                        if isinstance(cards.get("turn_topology"), dict)
+                        else None
+                    )
                     effective_topology = (
                         card_topology
                         if isinstance(card_topology, dict) and len(card_topology.get("nodes") or []) >= 2
@@ -1049,6 +1092,7 @@ def create_app(db_path=DEFAULT_DATA / "finrisk.db", store=None, adapter=None):
                         effective_answer,
                         cards,
                         baseline=baseline,
+                        settlement_locus=locus_state["locus"],
                     )
                     align_cards_with_answer(
                         effective_answer,

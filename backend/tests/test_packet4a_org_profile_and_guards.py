@@ -561,6 +561,20 @@ def test_5_hypothesis_condition_guard_blocks_unconditional_routine_check(tmp_pat
         assert turn["has_hypothesis_conditions"] == 1
         assert json.loads(turn["hypothesis_prerequisites_json"])
 
+        # Regression: bank-side settlement mentioning "不触发我方境内支付机构外汇名录子项" must NOT falsely trigger CN_PSP hypothesis
+        from backend.app.progressive import detect_hypothesis_conditions
+
+        false_hyp, false_prereqs = detect_hypothesis_conditions(
+            "review",
+            "某境内出口商以一般贸易（0110）向欧盟买方出口家电，由香港 MSO 主体代收买方电汇货款后直付境内出口商同名商业银行外汇账户并由出口商自行结汇。",
+            "结论：可以有条件承做；境内收结汇在出口商银行端完成，按现有事实不触发我方境内支付机构外汇名录子项，如实际由我方境内主体办理结汇则另核。",
+            {"assessment_issues": []},
+            baseline={"unlicensed_elsewhere_declared": True, "licenses": [{"license_kind": "HK_MSO"}]},
+            settlement_locus="bank",
+        )
+        assert false_hyp is False
+        assert false_prereqs == []
+
 
 def test_6_single_turn_policy_waiver_banner_and_exception_approval_lock(tmp_path):
     stage1_text = (
@@ -939,3 +953,154 @@ def test_8b_merchant_authorizer_denies_new_tables_and_proposal_route_guards(tmp_
         assert route_new == "planned_todo"
         assert client.post(f"/api/proposals/{pid_new}/confirm").status_code == 409
         assert len(client.get(f"/api/workspaces/{wid}/records").json()["entities"]) == 1
+
+
+def test_10_four_way_proposal_routing_persistence_bridges(tmp_path):
+    async def handler(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+
+    app = _make_app(tmp_path, "proposal-bridges", handler)
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        wid = client.post("/api/workspaces", json={"name": "机构丙"}).json()["id"]
+        preset = next(p for p in client.get("/api/onboarding/presets").json()["presets"] if p["preset_id"] == "hk_mso")
+        commit_r = client.post(
+            f"/api/workspaces/{wid}/profile-snapshot/commit",
+            json={**preset["draft"], "change_basis": "机构档案初始配置核对启用"},
+        )
+        assert commit_r.status_code == 200
+        recs = client.get(f"/api/workspaces/{wid}/records").json()
+        eid = recs["entities"][0]["id"]
+        acc_id = recs["accounts"][0]["id"]
+
+        sid = client.post("/api/sessions", json={"title": "四路提案持久化", "workspace_id": wid}).json()["id"]
+        db = app.state.db
+        with atomic(db):
+            db.execute("INSERT INTO messages(id,session_id,role,body) VALUES ('m-b1',?,'user','补全与归类')", (sid,))
+
+        # 1. profile_unknown_fill -> snapshot commit with source_proposal_id marks proposal confirmed
+        pid_fill = stage_package(
+            db,
+            sid,
+            {
+                "objects": [
+                    {
+                        "ref": "@f_setoff",
+                        "kind": "fact",
+                        "fields": {
+                            "account_id": acc_id,
+                            "field_name": "setoff_waived_status",
+                            "value": "waived",
+                            "state_layer": "observed",
+                            "epistemic_status": "claimed",
+                        },
+                    }
+                ]
+            },
+            "m-b1",
+            turn_mode="review",
+        )
+        acc_row = recs["accounts"][0]
+        snap_r = client.post(
+            f"/api/workspaces/{wid}/profile-snapshot/commit",
+            json={
+                "mode": "patch",
+                "accounts": [
+                    {
+                        "id": acc_id,
+                        "name": acc_row["name"],
+                        "account_kind": acc_row["account_kind"],
+                        "legal_holder_entity_id": acc_row["legal_holder_entity_id"],
+                        "instruction_controller_entity_id": acc_row["instruction_controller_entity_id"],
+                        "legal_ownership_status": acc_row["legal_ownership_status"],
+                        "setoff_waived_status": "waived",
+                        "channel_status": acc_row["channel_status"],
+                        "correspondent_bank": acc_row["correspondent_bank"],
+                        "is_active": True,
+                    }
+                ],
+                "change_basis": "核对开户协议补全银行抵销权放弃状态",
+                "source_proposal_id": pid_fill,
+            },
+        )
+        assert snap_r.status_code == 200
+        assert snap_r.json()["confirmed_proposal_id"] == pid_fill
+        assert db.execute("SELECT status FROM fact_proposals WHERE id=?", (pid_fill,)).fetchone()[0] == "confirmed"
+        assert db.execute("SELECT setoff_waived_status FROM accounts WHERE id=?", (acc_id,)).fetchone()[0] == "waived"
+
+        # 2. planned_todo -> POST /api/proposals/{pid}/route (to_todo) writes planned fact without polluting Layer 1
+        pid_todo = stage_package(
+            db,
+            sid,
+            {
+                "objects": [
+                    {
+                        "ref": "@ent_sg",
+                        "kind": "entity",
+                        "fields": {"name": "拟筹备新加坡合作机构", "entity_kind": "licensed_psp", "jurisdiction": "SG"},
+                    }
+                ]
+            },
+            "m-b1",
+            turn_mode="design_sandbox",
+        )
+        todo_r = client.post(
+            f"/api/proposals/{pid_todo}/route",
+            json={"action": "to_todo", "note": "待法务评估合作协议"},
+        )
+        assert todo_r.status_code == 200
+        assert todo_r.json()["planned_fact_id"]
+        assert db.execute("SELECT status FROM fact_proposals WHERE id=?", (pid_todo,)).fetchone()[0] == "confirmed"
+        recs_after_todo = client.get(f"/api/workspaces/{wid}/records").json()
+        assert len(recs_after_todo["entities"]) == 1  # Layer 1 untouched
+        assert any(f["field_name"] == "planned_todo" and f["state_layer"] == "planned" for f in recs_after_todo["facts"])
+
+        # 3. internal_policy -> POST /api/proposals/{pid}/route (to_internal_policy) writes private_knowledge
+        pid_policy = stage_package(
+            db,
+            sid,
+            {
+                "objects": [
+                    {
+                        "ref": "@ctrl_1",
+                        "kind": "control",
+                        "fields": {
+                            "name": "二手机械单笔超额人工复核",
+                            "scope_desc": "二手机械单笔超过五万美元须提交人工审单复核",
+                            "implementation_status": "designed",
+                        },
+                    }
+                ]
+            },
+            "m-b1",
+            turn_mode="review",
+        )
+        pol_r = client.post(
+            f"/api/proposals/{pid_policy}/route",
+            json={"action": "to_internal_policy", "jurisdiction": "HK"},
+        )
+        assert pol_r.status_code == 200
+        assert pol_r.json()["private_knowledge_id"]
+        assert db.execute("SELECT status FROM fact_proposals WHERE id=?", (pid_policy,)).fetchone()[0] == "confirmed"
+        pk_rows = client.get(f"/api/workspaces/{wid}/private-knowledge").json()
+        assert any(r["id"] == pol_r.json()["private_knowledge_id"] and r["source_tier"] == "org_house_view" for r in pk_rows)
+
+        # 4. active_corridor -> POST /api/proposals/{pid}/confirm writes corridor cleanly
+        pid_corr = stage_package(
+            db,
+            sid,
+            {
+                "objects": [
+                    {
+                        "ref": "@cor_1",
+                        "kind": "corridor",
+                        "fields": {"name": "欧盟至香港货款直付路径", "owner_entity_id": eid},
+                    }
+                ]
+            },
+            "m-b1",
+            turn_mode="review",
+        )
+        corr_r = client.post(f"/api/proposals/{pid_corr}/confirm")
+        assert corr_r.status_code == 200
+        assert db.execute("SELECT status FROM fact_proposals WHERE id=?", (pid_corr,)).fetchone()[0] == "confirmed"
+        assert len(client.get(f"/api/workspaces/{wid}/records").json()["corridors"]) == 1

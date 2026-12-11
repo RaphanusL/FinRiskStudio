@@ -195,6 +195,31 @@ def test_2_review_mode_auto_topology_extraction_without_arrows():
     assert any(n["is_hypothetical"] is False for n in topo["nodes"])
     assert any(n["is_hypothetical"] is True for n in topo["nodes"])
 
+    # Screenshot 4/5 regression: arrow goods chain "境内出口商 → 欧盟，0110 一般贸易" must merge into closed loop
+    # without creating a pseudo-node "欧盟，0110 一般贸易" or splitting exporter from its self-named bank account.
+    closed_topo = extract_turn_topology(
+        "- **交易角色与资金链路**：欧盟买方 → 香港持牌 MSO（SCT_HK，HK_MSO）收款账户 → 境内出口商同名商业银行外汇账户（出口商自行结汇）\n"
+        "- **货物流与贸易方式**：境内出口商 → 欧盟，0110 一般贸易；报关、合同、收汇主体均为该境内出口商\n"
+        "- **已核实前提**：SCT_HK 持有 HK_MSO 牌照\n"
+        "- **待厘清关键变量**：核心要素齐备",
+        "某境内出口贸易商以一般贸易（0110）方式向欧盟买方出口家用电器，由香港 MSO 主体代收后直付境内出口商同名商业银行外汇账户并由出口商自行结汇。",
+        {
+            "entities": [{"id": "e_hk", "name": "SCT_HK"}],
+            "accounts": [{"id": "a_hk", "name": "ocbc", "legal_holder_entity_id": "e_hk"}],
+        },
+    )
+    closed_names = [n["name"] for n in closed_topo["nodes"]]
+    assert not any("0110" in nm for nm in closed_names)
+    assert len(closed_topo["nodes"]) == 3
+    assert any(not n["is_hypothetical"] and "SCT_HK" in n["name"] for n in closed_topo["nodes"])
+    goods_edges = [e for e in closed_topo["edges"] if e["flow_kind"] == "goods_flow"]
+    fund_edges = [e for e in closed_topo["edges"] if e["flow_kind"] == "fund_flow"]
+    assert len(goods_edges) == 1 and "0110" in goods_edges[0]["label"]
+    assert len(fund_edges) == 2 and len({e["label"] for e in fund_edges}) == 2
+    # Every node participates in the single connected loop
+    connected_ids = {e["source"] for e in closed_topo["edges"]} | {e["target"] for e in closed_topo["edges"]}
+    assert connected_ids == {n["id"] for n in closed_topo["nodes"]}
+
 
 def test_3_simplified_rail_and_frontend_ux_contracts():
     studio_src = (ROOT / "frontend" / "src" / "Studio.tsx").read_text(encoding="utf-8")
@@ -223,10 +248,14 @@ def test_3_simplified_rail_and_frontend_ux_contracts():
     assert "prefers-reduced-motion: no-preference" in css_src
     assert "studio-shimmer" in css_src
 
-    # 2-layer progressive archive
-    assert "一句话描述自动建档" in archive_src
-    assert "高级审计与控制明细（按需展开）" in archive_src
-    assert "主体与注册地" in archive_src and "牌照与监管备案" in archive_src and "合作银行与结算币种" in archive_src
+    # Dual-partition org profile & 4-step onboarding wizard (Packet 4B)
+    wizard_src = (ROOT / "frontend" / "src" / "OnboardingWizard.tsx").read_text(encoding="utf-8")
+    assert "机构档案初始配置" in wizard_src
+    assert "粘贴机构与通道概况，生成配置草稿" in wizard_src
+    assert "主体、牌照与通道" in archive_src
+    assert "风控规则与存量业务" in archive_src
+    assert "集团股权、外包与担保关系" in archive_src
+    assert "风控控制能力现状" in archive_src
 
 
 def test_4_templates_default_topology_and_two_layer_quick_extract(tmp_path):

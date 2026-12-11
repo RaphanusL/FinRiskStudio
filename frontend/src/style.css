@@ -479,14 +479,24 @@ a,
   box-shadow: 0 2px 7px #382d2010;
 }
 .composer textarea {
-  resize: none;
+  resize: vertical;
+  field-sizing: content;
   display: block;
   width: 100%;
+  min-block-size: 4lh;
+  max-block-size: 34vh;
+  overflow-y: auto;
   border: 0;
   outline: 0;
   padding: 0;
-  line-height: 1.5;
-  font-size: 13px;
+  line-height: 1.55;
+  font-size: 13.5px;
+}
+@supports not (field-sizing: content) {
+  .composer textarea {
+    min-height: 84px;
+    max-height: 34vh;
+  }
 }
 .composer textarea:focus-visible {
   outline: 0;
@@ -494,12 +504,12 @@ a,
 .composer:focus-within {
   border-color: #b46c4e;
 }
-.composer > div {
+.composer:not(.studio-composer) > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.composer span {
+.composer:not(.studio-composer) span {
   display: flex;
   align-items: center;
   gap: 6px;

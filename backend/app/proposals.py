@@ -1,6 +1,6 @@
 """Human-reviewed, transactionally committed packages with package-local @ references."""
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal, Self
 from uuid import uuid4
 
@@ -440,3 +440,124 @@ def ignore_package(db, proposal_id):
             raise ValueError("No reviewable proposal")
         if row["status"] == "pending":
             db.execute("UPDATE fact_proposals SET status='ignored' WHERE id=?", (proposal_id,))
+
+
+def _summarize_package_objects(objects: list[dict]) -> str:
+    parts: list[str] = []
+    for obj in objects:
+        fields = obj.get("fields") or {}
+        kind = obj.get("kind") or ""
+        label = (
+            fields.get("name")
+            or fields.get("license_kind")
+            or fields.get("field_name")
+            or fields.get("description")
+            or fields.get("flow_kind")
+            or kind
+        )
+        val = fields.get("value")
+        if val is not None:
+            val_text = val if isinstance(val, str) else json.dumps(val, ensure_ascii=False)
+            parts.append(f"{label}：{val_text}")
+        else:
+            parts.append(str(label))
+    return "；".join(p for p in parts if p) or "待办筹备事项"
+
+
+def route_proposal_to_todo(db, proposal_id: str, *, note: str | None = None) -> dict:
+    """Persist a planned_todo proposal as a Layer 2 planned fact without touching Layer 1 profile tables."""
+    with atomic(db):
+        row = db.execute(
+            """SELECT p.*, s.workspace_id, s.title
+               FROM fact_proposals p JOIN sessions s ON s.id = p.session_id
+               WHERE p.id=?""",
+            (proposal_id,),
+        ).fetchone()
+        if row is None or row["status"] == "ignored":
+            raise ValueError("No reviewable proposal")
+        if row["proposal_route"] != "planned_todo":
+            raise ValueError("Proposal route is not planned_todo")
+        if row["status"] == "confirmed":
+            return json.loads(row["resolved_refs_json"])
+        workspace_id = row["workspace_id"]
+        if not workspace_id:
+            raise ValueError("Session is not bound to a workspace")
+        package = json.loads(row["package_json"])
+        objects = package.get("objects") or []
+        summary = _summarize_package_objects(objects)
+        fid = uuid4().hex
+        payload = {
+            "summary": summary,
+            "note": (note or "").strip(),
+            "objects": objects,
+            "proposal_id": proposal_id,
+            "session_title": row["title"] or "",
+        }
+        db.execute(
+            """INSERT INTO facts(id, workspace_id, field_name, value_json, state_layer, epistemic_status)
+               VALUES (?, ?, 'planned_todo', ?, 'planned', 'claimed')""",
+            (fid, workspace_id, _json(payload)),
+        )
+        resolved = {"planned_fact_id": fid, "summary": summary}
+        db.execute(
+            "UPDATE fact_proposals SET status='confirmed', resolved_refs_json=? WHERE id=?",
+            (_json(resolved), proposal_id),
+        )
+        return resolved
+
+
+def route_proposal_to_internal_policy(
+    db,
+    proposal_id: str,
+    *,
+    title: str | None = None,
+    body: str | None = None,
+    applicability_conditions: str | None = None,
+    jurisdiction: str | None = None,
+    review_due_date: str | None = None,
+) -> dict:
+    """Persist an internal_policy proposal into workspace private_knowledge (org_house_view)."""
+    from .private_knowledge import PrivateInput, create_private
+
+    with atomic(db):
+        row = db.execute(
+            """SELECT p.*, s.workspace_id, s.title
+               FROM fact_proposals p JOIN sessions s ON s.id = p.session_id
+               WHERE p.id=?""",
+            (proposal_id,),
+        ).fetchone()
+        if row is None or row["status"] == "ignored":
+            raise ValueError("No reviewable proposal")
+        if row["proposal_route"] != "internal_policy":
+            raise ValueError("Proposal route is not internal_policy")
+        if row["status"] == "confirmed":
+            return json.loads(row["resolved_refs_json"])
+        workspace_id = row["workspace_id"]
+        if not workspace_id:
+            raise ValueError("Session is not bound to a workspace")
+        package = json.loads(row["package_json"])
+        objects = package.get("objects") or []
+        ctrl = next((o.get("fields") or {} for o in objects if o.get("kind") == "control"), {})
+        summary = _summarize_package_objects(objects)
+        eff_title = (title or ctrl.get("name") or summary)[:120].strip() or "内部审单口径"
+        eff_body = (body or ctrl.get("scope_desc") or summary).strip() or eff_title
+        eff_cond = (applicability_conditions or f"来源于工作台审单沉淀（{row['title'] or '当前会话'}）").strip()
+        eff_jur = (jurisdiction or "INTL").strip()
+        eff_due = review_due_date or (date.today() + timedelta(days=180)).isoformat()
+        form = PrivateInput(
+            source_tier="org_house_view",
+            title=eff_title,
+            body=eff_body,
+            applicability_conditions=eff_cond,
+            jurisdiction=eff_jur,
+            review_due_date=eff_due,
+            sensitivity="internal",
+            provenance="local_only",
+        )
+        created = create_private(db, workspace_id, form)
+        resolved = {"private_knowledge_id": created["id"], "title": created["title"]}
+        db.execute(
+            "UPDATE fact_proposals SET status='confirmed', resolved_refs_json=? WHERE id=?",
+            (_json(resolved), proposal_id),
+        )
+        return resolved
