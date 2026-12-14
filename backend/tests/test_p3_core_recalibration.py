@@ -137,7 +137,7 @@ def test_psp_pack_version_bump_preserves_v020():
     assert all(item["payload"].get("applies_when") for item in current["items"])
 
 
-def test_category_pack_integrity_sources_and_selective_retrieval():
+def test_category_pack_integrity_sources_and_selective_retrieval(category_day):
     source = (PACK_DIR / (CAT_NAME + ".yaml")).read_bytes()
     compiled, manifest = compile_pack(source)
     assert compiled == (PACK_DIR / (CAT_NAME + ".json")).read_bytes()
@@ -169,7 +169,7 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
                 db,
                 "商户出口二手奢侈品箱包给美国买家，走1039市场采购，个体户以自身名义在银行收汇。",
                 workspace_id="none",
-                assessment_date="2026-12-07",
+                assessment_date=category_day,
             ).split("\n本地只读资料\n", 1)[1]
         )
         lux_ids = {c["id"] for c in lux_ctx["public_sources"]}
@@ -184,7 +184,7 @@ def test_category_pack_integrity_sources_and_selective_retrieval():
                 db,
                 "出口二手工程机械挖掘机到海外，个体户以自身名义在银行收1039货款。",
                 workspace_id="none",
-                assessment_date="2026-12-07",
+                assessment_date=category_day,
             ).split("\n本地只读资料\n", 1)[1]
         )
         mach_ids = {c["id"] for c in mach_ctx["public_sources"]}

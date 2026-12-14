@@ -140,6 +140,8 @@ try {
         const identity = await json("runtime-identity")
         assert.equal(identity.instance, "test")
         assert.equal(identity.db_name, "packet-b.db")
+        assert.equal(identity.version, "0.5.0")
+        assert.ok(identity.knowledge_packs.includes("category-risks-v0.1.2.json"))
         report.identity = identity
         break
       } catch (e) { if (e.name !== "TypeError") throw e }
@@ -250,10 +252,13 @@ try {
   assert.equal(afterWire.active_business.flows[0].via_account_name, "银行B")
   check("场景 3a · 四行摘要、路径编辑、模型实收请求由银行A切换到银行B")
   const signedId = await promote(owner)
+  await shown(page.getByRole("columnheader", { name: "责任与主体（现名）", exact: true }))
   await finalize()
   await shown(page.locator(".verdict-line").getByText("已归档 · 尚未录入决策", { exact: true }))
   const archived = await json("assessments/" + signedId)
   assert.equal(archived.corridor_id, cid)
+  assert.equal(archived.frozen_entities[owner], "甲方旧名")
+  assert.equal(await page.getByRole("cell").filter({ hasText: "现名：" }).count(), 0)
   assert.equal(archived.decision_status, "no_decisions")
   const firstText = await download("内部备忘录")
   await click("派生修订版")
@@ -310,6 +315,8 @@ try {
   await tab("评估与决策").click()
   await label("评估记录").selectOption(signedId)
   await shown(page.locator(".verdict-line").getByText("已归档 · 尚未录入决策", { exact: true }))
+  await shown(page.getByRole("columnheader", { name: "责任与主体", exact: true }))
+  await shown(page.getByRole("cell").filter({ hasText: "甲方旧名（现名：甲方新名）" }))
   const frozen = await download("内部备忘录")
   const archive = (s) => s.split("截至导出日")[0]
   assert.equal(archive(frozen), archive(firstText))
@@ -318,7 +325,7 @@ try {
   assert.doesNotMatch(archive(frozen), /甲方新名/)
   assert.equal((await json("assessments/" + signedId)).snapshot_sha256, archived.snapshot_sha256)
   await snap("frozen")
-  check("场景 3c · 差异复核更名后旧定稿内部备忘录仍保留甲方旧名和银行B，冻结段与摘要值不变")
+  check("场景 3c · 旧定稿议题表显示甲方旧名（现名：甲方新名），内部备忘录保留旧名和银行B，冻结段与摘要值不变")
 
   await click("未归属业务 / 快问评估（1）")
   await shown(button("内部备忘录"))

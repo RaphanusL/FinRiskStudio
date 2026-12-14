@@ -43,7 +43,7 @@ TOPICS = (
 NOTICE_STATUSES = ("consultation", "upcoming", "pending", "pending_effective")
 PACK_FILES = (("cn-hk-v0.1.0.json", "manifest.json"),
               ("psp-intl-v0.2.1.json", "psp-intl-v0.2.1.manifest.json"),
-              ("category-risks-v0.1.1.json", "category-risks-v0.1.1.manifest.json"),
+              ("category-risks-v0.1.2.json", "category-risks-v0.1.2.manifest.json"),
               ("arch-patterns-v0.1.0.json", "arch-patterns-v0.1.0.manifest.json"))
 
 # These are search routes, never assertions of domestic law. EU-EBA is a
@@ -213,6 +213,16 @@ def _is_excluded(rules, disclosed):
     return False
 
 
+def _mentions_material(text, terms):
+    # Ignore only the explicitly excluded materials, not other goods in the same order.
+    material = "(?:" + "|".join(re.escape(term.casefold()) for term in terms) + ")"
+    # "没有黄金准许证" is a missing document, not a denial of the goods.
+    excluded = (r"(?:不含有?|不涉及?|没有|无)(?![^，。；\n]{0,12}(?:准许证|许可|证书|鉴定|准入))"
+                + r"\s*(?:任何|指明)?" + material
+                + r"(?:\s*(?:、|或|和|及|/)\s*" + material + ")*")
+    return re.search(material, re.sub(excluded, "", text)) is not None
+
+
 def load_pack(conn, directory=PACK):
     directory = Path(directory)
     records = []
@@ -328,6 +338,8 @@ def retrieve(conn, query, *, assessment_date, jurisdictions=None, profile="", li
         else:
             required = None
         if required is not None:
+            continue
+        if data.get("material_triggers") and not _mentions_material(disclosed, data["material_triggers"]):
             continue
         if not (ignore_excludes_for and key in ignore_excludes_for) and _is_excluded(data.get("excludes_when"), disclosed):
             continue

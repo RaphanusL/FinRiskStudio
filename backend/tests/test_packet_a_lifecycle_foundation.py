@@ -10,6 +10,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.assessments import detail as assessment_detail
 from backend.app.db import MIGRATIONS, atomic, finalize_assessment, open_db, revise_assessment, verify_snapshot
 from backend.app.export import Export, export_text
 from backend.app.model_settings import ModelStore
@@ -256,6 +257,7 @@ def test_5_signed_memo_freezes_organization_parties_path_and_control_baseline(st
     turn, _ = s.ask(s.session())
     aid = s.promote(turn)
     route = "assessments/" + aid
+    assert "frozen_entities" not in s.req("GET", route)
     digest = s.req("POST", route + "/finalize")["sha256"]
     before = s.req("POST", route + "/export", MEMO)["text"]
     frozen = json.loads(s.db.execute("SELECT snapshot_json FROM assessments WHERE id=?", (aid,)).fetchone()[0])[
@@ -275,9 +277,12 @@ def test_5_signed_memo_freezes_organization_parties_path_and_control_baseline(st
     assert archive == before.split(heading)[0] and "当前控制" in latest and "曾用控制" not in latest
     assert "承受主体：甲方旧名" in archive and "经由账户：银行A" in archive and "工作区：合成机构" in archive
     assert "甲方新名" not in archive and "银行B" not in archive
+    assert s.req("GET", route)["frozen_entities"] == {s.owner: "甲方旧名", s.other: "乙方"}
     assert s.req("GET", route)["snapshot_sha256"] == digest and verify_snapshot(s.db, aid)
     revision = "assessments/" + s.req("POST", route + "/revise")["id"]
+    assert "frozen_entities" not in s.req("GET", revision)
     s.req("POST", revision + "/finalize")
+    assert s.req("GET", revision)["frozen_entities"][s.owner] == "甲方新名"
     new_memo = s.req("POST", revision + "/export", MEMO)["text"]
     assert "承受主体：甲方新名" in new_memo and "银行B" in new_memo and "机构新名" in new_memo
     brief = s.req("POST", route + "/export", {"audience": "merchant_brief"})["text"]
@@ -350,6 +355,7 @@ def test_7_v10_upgrade_preserves_real_old_digest_and_protects_new_column(tmp_pat
         assert db.execute("SELECT working_brief_json FROM sessions").fetchone()[0] == "[]"
         assert db.execute("SELECT snapshot_sha256 FROM assessments").fetchone()[0] == digest
         assert verify_snapshot(db, "archive")
+        assert "frozen_entities" not in assessment_detail(db, "archive")
         assert "（历史归档未冻结名称，按当前档案回显）" in export_text(db, "archive", Export(**MEMO))
         assert get_risk_controls(db, "w")["control_capabilities"]["sanctions_screening"] == "live_unverified"
         raw = json.loads(db.execute("SELECT control_capabilities_json FROM workspace_risk_controls").fetchone()[0])

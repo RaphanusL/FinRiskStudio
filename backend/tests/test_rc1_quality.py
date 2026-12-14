@@ -134,9 +134,11 @@ def test_rc1_prompt_contracts_and_frontend_sync():
 def test_version_sync_and_runtime_identity(tmp_path):
     from backend.app import __version__
 
-    assert __version__ == "0.4.0"
+    assert __version__ == "0.5.0"
     assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["version"] == __version__
+    lock = json.loads((ROOT / "frontend" / "package-lock.json").read_bytes())
+    assert lock["version"] == lock["packages"][""]["version"] == __version__
     store = ModelStore(tmp_path)
     app = create_app(tmp_path / "identity.db", store)
     assert app.version == __version__
@@ -149,5 +151,5 @@ def test_version_sync_and_runtime_identity(tmp_path):
         assert info["db_name"] == "identity.db"
         assert "data_dir" not in info and "db_path" not in info
         assert "psp-intl-v0.2.1.json" in info["knowledge_packs"]
-        assert "category-risks-v0.1.1.json" in info["knowledge_packs"]
+        assert "category-risks-v0.1.2.json" in info["knowledge_packs"]
 

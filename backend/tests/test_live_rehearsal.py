@@ -16,6 +16,37 @@ from evals.stage0_blind_eval import mock_model
 from scripts.compare_contracts import SAMPLE
 
 
+def test_v05_mock_cli_isolated_offline(tmp_path, monkeypatch):
+    for key in ("TMP", "TEMP", "TMPDIR", "FINRISK_DATA_DIR"):
+        monkeypatch.setenv(key, str(tmp_path))
+    result = subprocess.run([sys.executable, "-X", "utf8", "-B", "scripts/live_v05_smoke.py", "--mock"],
+                            cwd=ROOT, capture_output=True, encoding="utf-8", timeout=90)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    report = json.loads(result.stdout)
+    path = Path(report["directory"])
+    assert path.parent == tmp_path and not list(tmp_path.rglob("*.db*"))
+    assert json.loads((path / "report.json").read_bytes()) == report
+    assert "离线模拟" in (path / "简报.md").read_text(encoding="utf-8")
+    assert report["mode"] == "mock" and report["ok"] and report["turns"] == 13
+    assert [s["sent"] for s in report["M1"]["stages"]] == [["银行A"] * 2, ["银行B"] * 2]
+    assert report["M2"]["turns"] == 10 and report["M2"]["history_pairs"] == 8
+    assert report["M2"]["isolated_recall"] and report["M2"]["brief_in_both"]
+    assert report["M3"]["hit_in_both"] and report["M3"]["synthetic_guard_probe"]
+    assert report["M3"]["effective_verdict"]["overridden_from_prose"]
+    assert report["M3"]["effective_verdict"]["gate_effect"] == "verify_before_launch"
+    assert "正常办理" not in report["M3"]["answer"]
+
+
+def test_v05_rejects_stale_route_and_repeated_question():
+    from scripts.live_v05_smoke import matches_route, recalls_brief
+
+    assert not matches_route("经由银行A，银行B待开立。", "银行B")
+    assert not matches_route("当前不是银行B。", "银行B")
+    assert not matches_route("银行B尚未启用。", "银行B")
+    assert not recalls_brief("松柏七号仍然只收欧元吗？")
+    assert not recalls_brief("松柏七号仅收欧元。请确认收款币种。")
+
+
 @pytest.mark.parametrize("parallel", [False, True])
 def test_live_cli_and_rate_limit_resume(tmp_path, monkeypatch, parallel):
     benchmark = mock_model(cases())

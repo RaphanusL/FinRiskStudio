@@ -13,7 +13,7 @@ from backend.app.context_assembler import (
     has_psp_settlement_candidates,
 )
 from backend.app.db import open_db
-from backend.app.knowledge import PACK, PACK_FILES, load_pack
+from backend.app.knowledge import PACK, PACK_FILES, load_pack, retrieve
 from backend.app.model_settings import ModelStore
 from backend.app.progressive import detect_evasion_schemes, detect_red_line_conflicts
 from backend.app.studio import create_app
@@ -33,11 +33,11 @@ class _OneChunk(httpx.AsyncByteStream):
         yield b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
 
 
-def test_house_view_fund_goods_card_pack_version_and_retrieval():
-    assert ("category-risks-v0.1.1.json", "category-risks-v0.1.1.manifest.json") in PACK_FILES
+def test_house_view_fund_goods_card_pack_version_and_retrieval(category_day):
+    assert ("category-risks-v0.1.2.json", "category-risks-v0.1.2.manifest.json") in PACK_FILES
     assert (PACK / "category-risks-v0.1.0.json").exists()
-    pack = json.loads((PACK / "category-risks-v0.1.1.json").read_bytes())
-    assert pack["pack_version"] == "0.1.1"
+    pack = json.loads((PACK / "category-risks-v0.1.2.json").read_bytes())
+    assert pack["pack_version"] == "0.1.2"
     payload = next(i for i in pack["items"] if i["id"] == "HOUSE-FUND-GOODS-ENTITY-SEPARATION")["payload"]
     assert payload["evidence_basis"] == "org_house_view"
     note, = payload["experience_notes"]
@@ -49,16 +49,59 @@ def test_house_view_fund_goods_card_pack_version_and_retrieval():
         load_pack(db)
         sep_q = "境外独立站品牌商收到销售款后经支付机构向境内供货方付采购款，境内供货方自报出口并在自己银行结算账户收汇。"
         sep_ids = {c["id"] for c in json.loads(
-            assemble_context(db, sep_q, workspace_id="none", assessment_date="2026-12-07", settlement_locus="bank")
+            assemble_context(db, sep_q, workspace_id="none", assessment_date=category_day, settlement_locus="bank")
             .split("\n本地只读资料\n", 1)[1]
         )["public_sources"]}
         assert "HOUSE-FUND-GOODS-ENTITY-SEPARATION" in sep_ids and not (sep_ids & PSP_SETTLEMENT_CARD_IDS)
         plain_q = "国内工厂一般贸易出口普通纺织品至德国，企业对公欧元电汇单笔两万美元。"
         plain_ids = {c["id"] for c in json.loads(
-            assemble_context(db, plain_q, workspace_id="none", assessment_date="2026-12-07")
+            assemble_context(db, plain_q, workspace_id="none", assessment_date=category_day)
             .split("\n本地只读资料\n", 1)[1]
         )["public_sources"]}
         assert "HOUSE-FUND-GOODS-ENTITY-SEPARATION" not in plain_ids
+    finally:
+        db.close()
+
+
+def test_category_confirmations_and_special_goods_scope():
+    from scripts.build_category_pack import compile_pack
+
+    old = PACK / "category-risks-v0.1.1"
+    compiled, manifest = compile_pack(Path(f"{old}.yaml").read_bytes())
+    assert (compiled, manifest) == (Path(f"{old}.json").read_bytes(), Path(f"{old}.manifest.json").read_bytes())
+    current = json.loads((PACK / "category-risks-v0.1.2.json").read_bytes())
+    items = {i["id"]: i["payload"] for i in current["items"]}
+    assert len(items) == 8 and current["original_verified_date"] == "2026-12-14"
+    assert all(n["needs_owner_confirmation"] is False for p in items.values() for n in p["experience_notes"])
+    changed = 0
+    for row in json.loads(compiled)["items"]:
+        new = items[row["id"]]
+        for before, after in zip(row["payload"]["experience_notes"], new["experience_notes"], strict=True):
+            if before["needs_owner_confirmation"]:
+                changed += 1
+                assert after == dict(before, needs_owner_confirmation=False, confirmed_by="产品负责人",
+                                     confirmed_date="2026-12-14")
+                assert "产品负责人 2026-12-14 确认" in new["core_rule_and_thresholds"]
+            else:
+                assert before == after
+    assert changed == 7
+    card = "CAT-LUXURY-JEWELRY-AND-GOLD"
+    original = (PACK / "cn-hk-v0.1.0.json").read_text(encoding="utf-8")
+    assert all(src["url"] in original for src in items[card]["sources"])
+    db = open_db()
+    try:
+        load_pack(db)
+        def hits(text, day="2026-12-14"):
+            return card in {item["id"] for item in retrieve(db, text, assessment_date=day)}
+
+        assert hits("二手奢侈品 黄金 珠宝") and hits("铂金高端腕表")
+        assert not hits("二手奢侈品 黄金 珠宝", "2026-12-13")
+        assert not hits("二手牛皮箱包") and not hits("二手奢侈品普通皮具，不含贵金属/宝石")
+        assert not hits("二奢纯牛皮包，不含黄金")
+        assert hits("二奢，黄金珠宝，箱包不含贵金属和宝石。")
+        assert hits("二奢皮包不含贵金属和宝石，另有钻石名表")
+        assert hits("二手奢侈品商户没有黄金准许证可以吗")
+        assert not hits("工业用黄金原材料进出口")
     finally:
         db.close()
 

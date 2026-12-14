@@ -61,7 +61,7 @@ try {
     if (path === "/api/runtime-identity") {
       return json({
         app: "FinRisk Studio",
-        version: "0.4.0",
+        version: "0.5.0",
         instance: "test",
         isolated_data_dir: true,
         data_dir_name: "audit-endpoint",
@@ -69,7 +69,7 @@ try {
         knowledge_packs: [
           "cn-hk-v0.1.0.json",
           "psp-intl-v0.2.1.json",
-          "category-risks-v0.1.1.json",
+          "category-risks-v0.1.2.json",
         ],
       })
     }

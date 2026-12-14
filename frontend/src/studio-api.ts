@@ -255,6 +255,16 @@ export type AssessmentSummary = {
   effective_verdict: EffectiveVerdict
 }
 
+export type AssessmentDetail = Omit<AssessmentSummary, "title" | "finalized_at"> & {
+  verified: boolean
+  issues: Row[]
+  actions: Row[]
+  decisions: Row[]
+  candidate_decisions: Record<string, string>
+  merchant_doc_requests: string[]
+  frozen_entities?: Record<string, string>
+}
+
 export type BusinessFlow = {
   id: string
   corridor_id: string

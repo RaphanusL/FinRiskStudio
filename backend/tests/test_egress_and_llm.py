@@ -48,6 +48,60 @@ def test_no_external_egress(text, flags, code):
     assert text not in json.dumps(row, ensure_ascii=False)
 
 
+@pytest.mark.parametrize("digits", range(16, 20))
+@pytest.mark.parametrize("length", [32, 64])
+def test_hex_identifiers_are_not_bank_cards(digits, length):
+    token = ("a" + "1234567890123456789"[:digits] + "b0c1d2e3f4a5").ljust(length, "f")
+    assert len(token) == length
+    conn = open_db()
+    try:
+        for value in (token, token.upper(), token[1:] + "e", token[digits + 1:] + token[:digits + 1]):
+            codes = EgressGate(conn).inspect("https://synthetic.invalid/v1",
+                {"messages": [{"content": f"标识：{value}。"}]}, provenance="synthetic")
+            assert not codes
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("suffix", ["4", "X"])
+def test_hex_id_does_not_mask_separate_id_number_or_short_hex_fragment(suffix):
+    number = "11010119900101123" + suffix
+    token = "a110101199001011234b".ljust(32, "f")
+    conn, api = client(unexpected)
+    try:
+        for text in (f"{token}，身份证号{number}。", f"a{number}b", f"g{token}"):
+            result = api.chat([{"role": "user", "content": text}], provenance="synthetic")
+            assert result.calls == 0 and "cn_id_18" in result.reason
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("digits", range(16, 20))
+@pytest.mark.parametrize("separator", ["", " ", "-"])
+def test_standalone_bank_cards_still_blocked(digits, separator):
+    number = "6222021001123456789"[:digits]
+    value = separator.join(number[i:i+4] for i in range(0, digits, 4))
+    conn, api = client(unexpected)
+    try:
+        for text in (value, f"卡号{value}", f"（{value}），请核查", f"card{value}", f"{value}ABC",
+                     f"a1234567890123456789b0c1d2e3f4a5，ID{value}"):
+            result = api.chat([{"role": "user", "content": text}], provenance="synthetic")
+            assert result.calls == 0 and "bank_card_16_19" in result.reason
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("length", [21, 31, 33, 63, 65])
+def test_only_complete_hex_identifiers_are_exempt(length):
+    token = "a6222021001123456789b".ljust(length, "f")
+    conn, api = client(unexpected)
+    try:
+        result = api.chat([{"role": "user", "content": token}], provenance="synthetic")
+        assert result.calls == 0 and "bank_card_16_19" in result.reason
+    finally:
+        conn.close()
+
+
 def test_b06b_all_codes_no_change():
     conn, api = client(unexpected)
     before = tuple(conn.iterdump())

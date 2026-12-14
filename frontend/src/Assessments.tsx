@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
-import { api, decisionLabels, errText, gateTitles, words, type AssessmentSummary, type Row } from "./studio-api"
+import { api, decisionLabels, errText, gateTitles, words, type AssessmentDetail, type AssessmentSummary, type Row } from "./studio-api"
 import {
   choices,
   EditDialog,
@@ -11,14 +11,6 @@ import {
   type Records,
 } from "./Governance"
 
-type Detail = Omit<AssessmentSummary, "title" | "finalized_at"> & {
-  verified: boolean
-  issues: Row[]
-  actions: Row[]
-  decisions: Row[]
-  candidate_decisions: Record<string, string>
-  merchant_doc_requests: string[]
-}
 type Difference = {
   key: string
   before: Row | string[] | null
@@ -109,7 +101,7 @@ export function Assessments({
 }) {
   const list = assessments.filter((a) => a.corridor_id === corridorId)
   const id = list.find((a) => a.id === initial)?.id || list[0]?.id || ""
-  const [record, show] = useState<Detail | null>(null)
+  const [record, show] = useState<AssessmentDetail | null>(null)
   const [editor, edit] = useState<Editor | null>(null),
     [diff, compare] = useState<Difference[] | null>(null)
   const [notice, report] = useState(""),
@@ -122,7 +114,7 @@ export function Assessments({
     let current = true
     show(null)
     if (id)
-      api<Detail>("assessments/" + id)
+      api<AssessmentDetail>("assessments/" + id)
         .then((r) => {
           if (current) show(r)
         })
@@ -267,6 +259,18 @@ export function Assessments({
         ? "（无）"
         : words[String(v)] || names[String(v)] || String(v)
   const draft = record?.status === "draft"
+  const frozen = record?.status === "finalized" ? record.frozen_entities : undefined
+  function entityName(entityId: string) {
+    const current = names[entityId]
+    const archived = frozen?.[entityId]
+    if (!archived) return current || "待核"
+    return (
+      <>
+        {archived}
+        {current && current !== archived && <small style={{ display: "inline" }}>（现名：{current}）</small>}
+      </>
+    )
+  }
   return (
     <>
       <div className="gov-heading">
@@ -414,7 +418,7 @@ export function Assessments({
             <table>
               <thead>
                 <tr>
-                  {["风险议题", draft ? "责任与主体" : "责任与主体（现名）", "门控与决策", "操作"].map((n) => (
+                  {["风险议题", frozen ? "责任与主体" : "责任与主体（现名）", "门控与决策", "操作"].map((n) => (
                     <th key={n}>{n}</th>
                   ))}
                 </tr>
@@ -427,7 +431,7 @@ export function Assessments({
                       <small>{words[i.risk_domain]}</small>
                     </td>
                     <td>
-                      {names[i.entity_id]}
+                      {entityName(i.entity_id)}
                       <small>
                         {words[i.liability_bearer]} · {words[i.owner_role]}
                       </small>

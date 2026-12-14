@@ -77,6 +77,10 @@ def save_snapshot(db, aid, snapshot):
 def detail(db, aid):
     result = assessment(db, aid)
     snap = snapshot_data(result.pop("snapshot_json"))
+    if archive := snap.get("frozen_archive"):
+        result["frozen_entities"] = {
+            eid: entity["name"] for eid, entity in archive["entities"].items()
+        }
     result.update(
         verified=verify_snapshot(db, aid),
         merchant_doc_requests=snap.get("merchant_doc_requests", []),

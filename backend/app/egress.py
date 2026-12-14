@@ -8,6 +8,7 @@ from .config import endpoint_type
 from .db import atomic
 
 
+HEX_IDENTIFIER = re.compile(r"(?<![a-z0-9])(?:[0-9a-f]{32}|[0-9a-f]{64})(?![a-z0-9])")
 MERCHANT_BLOCK = re.compile(
     r"(?<![a-z])(?:str|sar)(?![a-z])|可疑交易|制裁命中|冻结义务|ofac\s*冻结|名单命中|"
     r"tipping|通风报信|我方无牌|超牌照|借牌|无牌经营|牌照缺口|内部控制缺陷|代理行黑名单",
@@ -56,9 +57,11 @@ class EgressGate:
             if confidential_tag or (merchant and re.search(r"(?<![a-z])confidential(?![a-z])", text)) or sensitivity not in {"public", "internal", "restricted_str"} or any(
                     e.get("sensitivity") not in {"public", "internal", "restricted_str"} for e in evidence):
                 codes.append("confidential")
-            if re.search(r"(?<!\d)\d{17}[\dx](?!\d)", text):
+            # Only mask whole UUID/SHA tokens. A hex letter in a label like "card" is not an exemption.
+            number_text = HEX_IDENTIFIER.sub("#", text)
+            if re.search(r"(?<!\d)\d{17}[\dx](?!\d)", number_text):
                 codes.append("cn_id_18")
-            if re.search(r"(?<!\d)\d{16,19}(?!\d)|(?<!\d)\d{4}(?:[ -]\d{4}){3}(?:[ -]?\d{1,3})?(?!\d)", text):
+            if re.search(r"(?<!\d)\d{16,19}(?!\d)|(?<!\d)\d{4}(?:[ -]\d{4}){3}(?:[ -]?\d{1,3})?(?!\d)", number_text):
                 codes.append("bank_card_16_19")
             if any(unicodedata.normalize("NFKC", word).casefold() in text for word in blacklist if word):
                 codes.append("sensitive_entity")
