@@ -1373,12 +1373,46 @@ def detect_hypothesis_conditions(
             add_prereq(m.group(0))
         if isinstance(cards, dict):
             for iss in cards.get("assessment_issues") or []:
-                if isinstance(iss, dict) and iss.get("summary"):
+                if isinstance(iss, dict) and iss.get("summary") and iss.get("gate_effect") == "verify_before_launch":
                     add_prereq(iss["summary"])
         if not prerequisites:
             add_prereq("先行落实本轮假设前提中涉及的未具备牌照、外部合作方准入或银行通道开立条件")
 
     return has_hyp, prerequisites
+
+
+DECISION_LABELS = {
+    "no_decisions": "尚未录入有权人决策",
+    "partially_decided": "部分议题已决策",
+    "fully_decided": "全部议题已决策",
+}
+
+
+def decision_status(issue_count, decided_count):
+    if not decided_count:
+        return "no_decisions"
+    return "fully_decided" if decided_count == issue_count else "partially_decided"
+
+
+def effective_verdict(issues, *, hypothesis=False, overridden=False, prerequisites=()):
+    gates = [i.get("gate_effect") or ("hard_block" if i.get("statutory_block") else "routine_check")
+             for i in issues]
+    if hypothesis:
+        gates.append("verify_before_launch")
+    gate = min(gates, key=GATE_ORDER.get, default="routine_check")
+    label = {
+        "hard_block": "禁止推进",
+        "verify_before_launch": "上线前补证（含未落实前提）" if hypothesis else "上线前补证",
+        "commercial_mitigation": "商业缓释后推进",
+        "routine_check": "常规办理核对",
+    }[gate]
+    return {
+        "gate_effect": gate,
+        "label": label,
+        "overridden_from_prose": overridden,
+        "override_reason": f"模型初答过早放行，本案含未落实的假设前提，系统已降级为“{label}”。" if overridden else "",
+        "prerequisites": list(prerequisites),
+    }
 
 
 def align_cards_with_answer(
@@ -1396,20 +1430,26 @@ def align_cards_with_answer(
         issues = []
         cards["assessment_issues"] = issues
 
+    passed = is_unconditional_pass_answer(answer)
+    prereqs = []
     if has_hypothesis_conditions:
-        prereqs = list(hypothesis_prerequisites or [])
+        prereqs = [p for p in hypothesis_prerequisites or [] if not is_unconditional_pass_answer(p)
+                   and not re.search(r"常规.{0,10}即可|核对.{0,12}即可", p)]
+        if not prereqs:
+            prereqs = ["核实本案假设条件并补齐相应的落实凭证"]
         cards["has_hypothesis_conditions"] = True
         cards["hypothesis_tag"] = HYPOTHESIS_TAG
         cards["hypothesis_prerequisites"] = prereqs
         for issue in issues:
             if isinstance(issue, dict) and issue.get("gate_effect") == "routine_check":
+                issue["original_summary"] = issue.get("summary", "")
+                issue["summary"] = "含未落实前提（须上线前补证）：" + prereqs[0]
                 issue["gate_effect"] = "verify_before_launch"
                 issue["statutory_block"] = False
-        if not issues:
-            top_prereq = prereqs[0] if prereqs else "先行落实假设条件中涉及的未具备资质或通道前提"
+        if not any(i["gate_effect"] in ("hard_block", "verify_before_launch") for i in issues):
             issues.append(
                 {
-                    "summary": f"含假设条件：{top_prereq[:52]}",
+                    "summary": "含未落实前提（须上线前补证）：" + prereqs[0],
                     "issue_category": "假设前提补证",
                     "risk_domain": "licensing_and_statutory",
                     "liability_bearer": "our_licensed_entity",
@@ -1419,16 +1459,22 @@ def align_cards_with_answer(
                     "evidence_refs": ["机构档案假设条件守卫"],
                 }
             )
-        issues.sort(key=lambda item: GATE_ORDER.get(item.get("gate_effect"), 9))
-        return cards
-
-    if not is_unconditional_pass_answer(answer):
-        return cards
-    for issue in issues:
-        if isinstance(issue, dict) and issue.get("gate_effect") == "verify_before_launch":
-            issue["gate_effect"] = "routine_check"
-            issue["statutory_block"] = False
+    elif passed:
+        for issue in issues:
+            # Retain the legacy correction for explicit routine checks only. An
+            # unconditional opening cannot remove an actual evidence requirement.
+            if (issue.get("gate_effect") == "verify_before_launch"
+                    and "常规核对" in (issue.get("issue_category", "") + issue.get("summary", ""))):
+                issue["gate_effect"] = "routine_check"
+                issue["statutory_block"] = False
     issues.sort(key=lambda item: GATE_ORDER.get(item.get("gate_effect"), 9))
+    if not has_hypothesis_conditions:
+        prereqs = [i["summary"] for i in issues if i.get("summary")
+                   and i.get("gate_effect") in ("verify_before_launch", "commercial_mitigation")]
+    cards["effective_verdict"] = effective_verdict(
+        issues, hypothesis=has_hypothesis_conditions, overridden=has_hypothesis_conditions and passed,
+        prerequisites=prereqs,
+    )
     return cards
 
 

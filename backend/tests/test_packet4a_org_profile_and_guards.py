@@ -112,7 +112,7 @@ def test_1_v0009_to_0010_migration_backfill_and_zero_digest_corruption(tmp_path)
     digest_before = _seed_legacy_v0009_db(legacy)
 
     with closing(open_db(legacy)) as db:
-        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 10
+        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 11
         assert db.execute("PRAGMA foreign_key_check").fetchone() is None
 
         # Existing populated workspace receives initial snapshot and onboarding_completed=1
@@ -426,11 +426,14 @@ def test_3_preview_diff_commit_impact_risk_controls_and_active_ref_guards(tmp_pa
         assert bad_flow.status_code == 409
 
         # 6. Layer 2 risk controls update immediately WITHOUT creating a new profile snapshot
+        assert client.put(f"/api/workspaces/{wid}/risk-controls", json={
+            "control_capabilities": {"sanctions_screening": "verified_effective"}
+        }).status_code == 422
         rc_put = client.put(
             f"/api/workspaces/{wid}/risk-controls",
             json={
                 "control_capabilities": {
-                    "sanctions_screening": "verified_effective",
+                    "sanctions_screening": "live_unverified",
                     "shipping_doc_screening": "not_equipped",
                     "cross_merchant_linkage": "manual_review",
                     "post_tx_category_drift": "not_equipped",
@@ -445,6 +448,7 @@ def test_3_preview_diff_commit_impact_risk_controls_and_active_ref_guards(tmp_pa
         )
         assert rc_put.status_code == 200
         rc_get = client.get(f"/api/workspaces/{wid}/risk-controls").json()
+        assert rc_get["control_capabilities"]["sanctions_screening"] == "live_unverified"
         assert rc_get["control_capabilities"]["shipping_doc_screening"] == "not_equipped"
         assert rc_get["allow_prefunding"] == "prohibited"
         assert rc_get["max_float_days_limit"] == 2
@@ -523,11 +527,14 @@ def test_5_hypothesis_condition_guard_blocks_unconditional_routine_check(tmp_pat
             f"/api/workspaces/{wid}/profile-snapshot/commit",
             json={**presets["hk_mso"], "change_basis": "单持牌初始化"},
         )
-        client.put(
+        assert client.put(f"/api/workspaces/{wid}/risk-controls", json={
+            "control_capabilities": {"sanctions_screening": "verified_effective"}
+        }).status_code == 422
+        rc_put = client.put(
             f"/api/workspaces/{wid}/risk-controls",
             json={
                 "control_capabilities": {
-                    "sanctions_screening": "verified_effective",
+                    "sanctions_screening": "live_unverified",
                     "shipping_doc_screening": "not_equipped",
                     "cross_merchant_linkage": "live_unverified",
                     "post_tx_category_drift": "live_unverified",
@@ -535,6 +542,7 @@ def test_5_hypothesis_condition_guard_blocks_unconditional_routine_check(tmp_pat
                 }
             },
         )
+        assert rc_put.status_code == 200
         sid = client.post("/api/sessions", json={"title": "假设前提测试", "workspace_id": wid}).json()["id"]
 
         resp = client.post(
@@ -848,11 +856,14 @@ def test_8b_merchant_authorizer_denies_new_tables_and_proposal_route_guards(tmp_
             f"/api/workspaces/{wid}/profile-snapshot/commit",
             json={**presets["hk_mso"], "change_basis": "白名单验证建档"},
         )
-        client.put(
+        assert client.put(f"/api/workspaces/{wid}/risk-controls", json={
+            "control_capabilities": {"sanctions_screening": "verified_effective"}
+        }).status_code == 422
+        rc_put = client.put(
             f"/api/workspaces/{wid}/risk-controls",
             json={
                 "control_capabilities": {
-                    "sanctions_screening": "verified_effective",
+                    "sanctions_screening": "live_unverified",
                     "shipping_doc_screening": "live_unverified",
                     "cross_merchant_linkage": "live_unverified",
                     "post_tx_category_drift": "live_unverified",
@@ -860,6 +871,7 @@ def test_8b_merchant_authorizer_denies_new_tables_and_proposal_route_guards(tmp_
                 }
             },
         )
+        assert rc_put.status_code == 200
         recs = client.get(f"/api/workspaces/{wid}/records").json()
         eid = recs["entities"][0]["id"]
         acc_id = recs["accounts"][0]["id"]

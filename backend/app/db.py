@@ -65,6 +65,25 @@ def _migrate(db):
             db.execute("INSERT INTO schema_migrations(version) VALUES (?)", (version,))
             if version == 10:
                 _backfill_v10(db)
+            if version == 11:
+                _backfill_v11(db)
+
+
+def normalize_capabilities(value):
+    if isinstance(value, dict):
+        return {key: normalize_capabilities(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [normalize_capabilities(item) for item in value]
+    return "live_unverified" if value == "verified_effective" else value
+
+
+def _backfill_v11(db):
+    for wid, raw in db.execute("SELECT workspace_id,control_capabilities_json FROM workspace_risk_controls").fetchall():
+        before = json.loads(raw)
+        after = normalize_capabilities(before)
+        if after != before:
+            db.execute("UPDATE workspace_risk_controls SET control_capabilities_json=? WHERE workspace_id=?",
+                       (json.dumps(after, ensure_ascii=False), wid))
 
 
 def _backfill_v10(db):
@@ -247,6 +266,8 @@ def _snapshot_digest(db, row):
     archive = dict(row)
     for field in ("status", "snapshot_sha256", "profile_updated_since_finalized"):
         archive.pop(field, None)
+    if archive.get("corridor_id") is None:
+        archive.pop("corridor_id", None)
     v10_meta = ("profile_snapshot_id", "profile_snapshot_label", "contains_policy_waiver")
     if (
         archive.get("profile_snapshot_id") is None
@@ -268,6 +289,46 @@ def _snapshot_digest(db, row):
         archive["issues"].append(fields)
     payload = json.dumps(archive, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def _freeze_archive(db, row):
+    from .impact import business_entities, business_paths
+
+    wid = row["workspace_id"]
+    paths = business_paths(db, wid)
+    path = paths.get(row["corridor_id"])
+    entity_ids = business_entities(path) if path else set()
+    issues = db.execute("SELECT entity_id,flow_id FROM assessment_issues WHERE assessment_id=?",
+                        (row["id"],)).fetchall()
+    entity_ids.update(issue["entity_id"] for issue in issues)
+    flow_ids = {issue["flow_id"] for issue in issues if issue["flow_id"]}
+    issue_flows = []
+    for other in paths.values():
+        if other is path:
+            continue
+        flows = [flow for flow in other["flows"] if flow["id"] in flow_ids]
+        if flows:
+            issue_flows.extend(flows)
+            entity_ids.update(business_entities(dict(other, flows=flows)))
+    entities = {}
+    for r in db.execute("""
+        SELECT id,name,jurisdiction,entity_role FROM entities WHERE workspace_id=?
+    """, (wid,)):
+        if r["id"] in entity_ids:
+            entities[r["id"]] = {key: r[key] for key in ("name", "jurisdiction", "entity_role")}
+    controls = [dict(r) for r in db.execute("""
+        SELECT id,name,scope_desc,implementation_status,verification_conclusion,
+               last_verified_at,review_due_date,evidence_id
+        FROM controls WHERE workspace_id=? ORDER BY id
+    """, (wid,))]
+    return {
+        "workspace_name": db.execute("SELECT name FROM workspaces WHERE id=?", (wid,)).fetchone()[0],
+        "entities": entities,
+        "corridor": path,
+        "issue_flows": issue_flows,
+        "controls": controls,
+        "finalized_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+    }
 
 
 def finalize_assessment(db, assessment_id):
@@ -295,6 +356,8 @@ def finalize_assessment(db, assessment_id):
             snapshot["formal_decisions"] = [dict(d) for d in db.execute("""
                 SELECT d.* FROM decisions d JOIN assessment_issues i ON d.issue_id=i.id
                 WHERE i.assessment_id=? ORDER BY d.rowid""", (assessment_id,))]
+            if "corridor_id" in row.keys():
+                snapshot["frozen_archive"] = _freeze_archive(db, row)
             db.execute("UPDATE assessments SET snapshot_json=? WHERE id=?",
                        (json.dumps(snapshot, ensure_ascii=False), assessment_id))
             row = db.execute("SELECT * FROM assessments WHERE id=?", (assessment_id,)).fetchone()
@@ -315,23 +378,14 @@ def revise_assessment(db, previous_id):
         if not verify_snapshot(db, previous_id):
             raise ValueError("A verified finalized predecessor is required")
         revision_id = uuid4().hex
-        has_v10 = db.execute("SELECT 1 FROM schema_migrations WHERE version=10").fetchone()
-        if has_v10:
-            db.execute("""
-                INSERT INTO assessments(id, workspace_id, session_id, prev_assessment_id,
-                                        assessment_date, snapshot_json,
-                                        profile_snapshot_id, profile_snapshot_label, contains_policy_waiver)
-                SELECT ?, workspace_id, session_id, id, assessment_date, snapshot_json,
-                       profile_snapshot_id, profile_snapshot_label, contains_policy_waiver
-                FROM assessments WHERE id=?
-            """, (revision_id, previous_id))
-        else:
-            db.execute("""
-                INSERT INTO assessments(id, workspace_id, session_id, prev_assessment_id,
-                                        assessment_date, snapshot_json)
-                SELECT ?, workspace_id, session_id, id, assessment_date, snapshot_json
-                FROM assessments WHERE id=?
-            """, (revision_id, previous_id))
+        version = db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0]
+        copied = "workspace_id,session_id,assessment_date,snapshot_json"
+        if version >= 10:
+            copied += ",profile_snapshot_id,profile_snapshot_label,contains_policy_waiver"
+        if version >= 11:
+            copied += ",corridor_id"
+        db.execute(f"""INSERT INTO assessments(id,prev_assessment_id,{copied})
+                       SELECT ?,id,{copied} FROM assessments WHERE id=?""", (revision_id, previous_id))
         before = db.execute("SELECT snapshot_json FROM assessments WHERE id=?", (previous_id,)).fetchone()
         snapshot = snapshot_data(before[0])
         origins = snapshot.get("issue_origins", {})
@@ -351,6 +405,7 @@ def revise_assessment(db, previous_id):
                 SELECT lower(hex(randomblob(16))),workspace_id,?,decision_kind,rationale,recorded_at
                 FROM decisions WHERE issue_id=?""", (new_id, original_id))
         snapshot.pop("formal_decisions", None)
+        snapshot.pop("frozen_archive", None)
         db.execute("UPDATE assessments SET snapshot_json=? WHERE id=?",
                    (json.dumps(snapshot, ensure_ascii=False), revision_id))
     return revision_id

@@ -379,8 +379,20 @@ def check_proposal_confirm_allowed(db, proposal_id):
             raise ValueError("planned_todo_forbids_direct_profile_write")
 
 
+PROFILE_WRITE_CONFLICT = "主体、牌照与通道变更须通过机构档案差异复核与快照提交接口完成，禁止绕过版本链直接修改"
+
+
+def guard_profile_write(db, workspace_id, *, editing=False):
+    if editing or db.execute(
+        "SELECT 1 FROM workspaces WHERE id=? AND active_snapshot_id IS NOT NULL", (workspace_id,)
+    ).fetchone():
+        raise ValueError(PROFILE_WRITE_CONFLICT)
+
+
 def _insert_object(db, workspace_id, obj, ids):
     kind = obj["kind"]
+    if kind in ("entity", "license", "account"):
+        guard_profile_write(db, workspace_id)
     object_id = ids[obj["ref"]]
     row = {"id": object_id, "workspace_id": workspace_id}
     links = []
@@ -464,11 +476,18 @@ def _summarize_package_objects(objects: list[dict]) -> str:
     return "；".join(p for p in parts if p) or "待办筹备事项"
 
 
+def proposal_corridors(package, session_corridor):
+    explicit = {package.get("corridor_id")}
+    explicit.update(obj["fields"].get("corridor_id") for obj in package.get("objects", []))
+    existing = {cid for cid in explicit if cid and not cid.startswith("@")}
+    return sorted(existing) or ([session_corridor] if session_corridor else [])
+
+
 def route_proposal_to_todo(db, proposal_id: str, *, note: str | None = None) -> dict:
     """Persist a planned_todo proposal as a Layer 2 planned fact without touching Layer 1 profile tables."""
     with atomic(db):
         row = db.execute(
-            """SELECT p.*, s.workspace_id, s.title
+            """SELECT p.*, s.workspace_id, s.title, s.corridor_id
                FROM fact_proposals p JOIN sessions s ON s.id = p.session_id
                WHERE p.id=?""",
             (proposal_id,),
@@ -484,6 +503,10 @@ def route_proposal_to_todo(db, proposal_id: str, *, note: str | None = None) -> 
             raise ValueError("Session is not bound to a workspace")
         package = json.loads(row["package_json"])
         objects = package.get("objects") or []
+        corridors = proposal_corridors(package, row["corridor_id"])
+        if len(corridors) > 1:
+            raise ValueError("计划待办涉及多个业务，请拆分提议")
+        cid = corridors[0] if corridors else None
         summary = _summarize_package_objects(objects)
         fid = uuid4().hex
         payload = {
@@ -494,9 +517,9 @@ def route_proposal_to_todo(db, proposal_id: str, *, note: str | None = None) -> 
             "session_title": row["title"] or "",
         }
         db.execute(
-            """INSERT INTO facts(id, workspace_id, field_name, value_json, state_layer, epistemic_status)
-               VALUES (?, ?, 'planned_todo', ?, 'planned', 'claimed')""",
-            (fid, workspace_id, _json(payload)),
+            """INSERT INTO facts(id, workspace_id, corridor_id, field_name, value_json, state_layer, epistemic_status)
+               VALUES (?, ?, ?, 'planned_todo', ?, 'planned', 'claimed')""",
+            (fid, workspace_id, cid, _json(payload)),
         )
         resolved = {"planned_fact_id": fid, "summary": summary}
         db.execute(

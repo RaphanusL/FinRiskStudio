@@ -10,7 +10,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import Field, field_validator, model_validator
 
-from .db import atomic
+from .db import atomic, normalize_capabilities
 from .egress import EgressGate
 from .llm_client import unframe
 from .progressive import Transport
@@ -25,7 +25,6 @@ CONTROL_CAPABILITY_KEYS = (
 )
 
 ControlCapabilityStatus = Literal[
-    "verified_effective",
     "live_unverified",
     "manual_review",
     "not_equipped",
@@ -44,7 +43,6 @@ CAPABILITY_LABELS = {
 }
 
 CAPABILITY_STATUS_LABELS = {
-    "verified_effective": "已验证有效",
     "live_unverified": "已上线待验证",
     "manual_review": "人工审核",
     "not_equipped": "尚未具备",
@@ -1567,6 +1565,20 @@ def commit_profile_snapshot(db, wid: str, payload: ProfileCommitInput) -> dict:
     }
 
 
+def read_capabilities(raw):
+    caps = dict(DEFAULT_CONTROL_CAPABILITIES)
+    try:
+        parsed = normalize_capabilities(json.loads(raw or "{}"))
+    except ValueError:
+        return caps
+    if isinstance(parsed, dict):
+        for key in CONTROL_CAPABILITY_KEYS:
+            value = parsed.get(key)
+            if isinstance(value, str) and value in CAPABILITY_STATUS_LABELS:
+                caps[key] = value
+    return caps
+
+
 def get_risk_controls(db, wid: str) -> dict:
     if db.execute("SELECT 1 FROM workspaces WHERE id=?", (wid,)).fetchone() is None:
         raise HTTPException(404, "工作区不存在")
@@ -1583,18 +1595,9 @@ def get_risk_controls(db, wid: str) -> dict:
             "updated_at": None,
         }
     record = dict(row)
-    caps = dict(DEFAULT_CONTROL_CAPABILITIES)
-    try:
-        parsed = json.loads(record["control_capabilities_json"] or "{}")
-        if isinstance(parsed, dict):
-            for k in CONTROL_CAPABILITY_KEYS:
-                if k in parsed:
-                    caps[k] = parsed[k]
-    except ValueError:
-        pass
     return {
         "workspace_id": wid,
-        "control_capabilities": caps,
+        "control_capabilities": read_capabilities(record["control_capabilities_json"]),
         "allow_prefunding": record["allow_prefunding"],
         "max_float_days_limit": record["max_float_days_limit"],
         "daily_ledger_reconciliation": record["daily_ledger_reconciliation"],

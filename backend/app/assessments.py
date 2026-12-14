@@ -12,6 +12,7 @@ from .db import atomic, finalize_assessment, hot_backup, revise_assessment, snap
 from .export import Export, export_text
 from .governance import insert, now, one, rows
 from .llm_client import Issue
+from .progressive import decision_status, effective_verdict
 from .proposals import Closed, DateText, Text
 
 
@@ -20,6 +21,7 @@ class Docs(Closed):
 
 
 class Promotion(Closed):
+    corridor_id: Text | None = None
     entity_ids: list[Text] | None = None
     merchant_doc_requests: list[Text] = []
 
@@ -92,7 +94,32 @@ def detail(db, aid):
             "WHERE i.assessment_id=? ORDER BY t.rowid",
             (aid,),
         )
+    result["decision_status"] = decision_status(
+        len(result["issues"]), len({d["issue_id"] for d in result["decisions"]})
+    )
+    result["effective_verdict"] = snap.get("effective_verdict") or effective_verdict(result["issues"])
     return result
+
+
+def assessment_summaries(db, wid):
+    found = rows(db, """
+        SELECT a.id,a.status,a.session_id,a.corridor_id,a.prev_assessment_id,a.assessment_date,
+               a.profile_snapshot_id,a.profile_snapshot_label,a.contains_policy_waiver,
+               a.profile_updated_since_finalized,
+               json_extract(a.snapshot_json,'$.question') title,
+               json_extract(a.snapshot_json,'$.frozen_archive.finalized_at') finalized_at,
+               json_extract(a.snapshot_json,'$.effective_verdict') verdict,
+               count(DISTINCT i.id) issue_count,count(DISTINCT d.issue_id) decided_count,
+               json_group_array(json_object('gate_effect',i.gate_effect,'statutory_block',i.statutory_block))
+                   FILTER (WHERE i.id IS NOT NULL) gates
+        FROM assessments a LEFT JOIN assessment_issues i ON i.assessment_id=a.id
+        LEFT JOIN decisions d ON d.issue_id=i.id
+        WHERE a.workspace_id=? GROUP BY a.id ORDER BY a.rowid DESC""", (wid,))
+    for item in found:
+        item["decision_status"] = decision_status(item.pop("issue_count"), item.pop("decided_count"))
+        verdict, gates = item.pop("verdict"), item.pop("gates")
+        item["effective_verdict"] = json.loads(verdict) if verdict else effective_verdict(json.loads(gates))
+    return found
 
 
 def comparable(db, aid):
@@ -118,7 +145,7 @@ def register_assessments(db, database_path, store):
         with atomic(db()):
             turn = one(
                 db(),
-                """SELECT t.*,s.workspace_id,q.body question,a.body answer,
+                """SELECT t.*,s.workspace_id,s.corridor_id,q.body question,a.body answer,
                 q.degraded_mode user_degraded,a.degraded_mode answer_degraded FROM chat_turns t
                 JOIN sessions s ON s.id=t.session_id JOIN messages q ON q.id=t.id AND q.session_id=s.id
                 JOIN messages a ON a.id=t.answer_id AND a.session_id=s.id WHERE t.id=?""",
@@ -135,6 +162,11 @@ def register_assessments(db, database_path, store):
                 or not turn["review_json"]
             ):
                 raise HTTPException(409, "请先绑定工作区，并选择已健康完成复核的轮次")
+            cid = form.corridor_id or turn["corridor_id"]
+            if cid and not db().execute(
+                "SELECT 1 FROM corridors WHERE id=? AND workspace_id=?", (cid, wid)
+            ).fetchone():
+                raise HTTPException(409, "请选择本工作区的业务")
             previous = (
                 db()
                 .execute(
@@ -147,7 +179,9 @@ def register_assessments(db, database_path, store):
             if previous:
                 return {"id": previous[0]}
             review = json.loads(turn["review_json"])
-            issues = [Issue.model_validate(i) for i in review["assessment_issues"]]
+            # Audit-only original_summary stays in source_issues, outside the strict issue schema.
+            issues = [Issue.model_validate({k: v for k, v in i.items() if k != "original_summary"})
+                      for i in review["assessment_issues"]]
             entities = [r[0] for r in db().execute("SELECT id FROM entities WHERE workspace_id=?", (wid,))]
             ids = form.entity_ids
             if ids is None:
@@ -170,6 +204,10 @@ def register_assessments(db, database_path, store):
                 source_turn_id=tid,
                 question=turn["question"],
                 answer=turn["answer"],
+                original_answer=review.get("original_answer"),
+                effective_verdict=review.get("effective_verdict") or effective_verdict(review["assessment_issues"]),
+                verification_status=review.get("verification_status"),
+                has_hypothesis_conditions=bool(turn["has_hypothesis_conditions"]),
                 turn_context=review.get("turn_context"),
                 source_issues=review["assessment_issues"],
                 review_notes=review.get("review_notes", []),
@@ -186,6 +224,7 @@ def register_assessments(db, database_path, store):
                     id=aid,
                     session_id=turn["session_id"],
                     workspace_id=wid,
+                    corridor_id=cid,
                     assessment_date=date.today().isoformat(),
                     profile_snapshot_id=snap_id,
                     profile_snapshot_label=snap_label,
@@ -223,14 +262,7 @@ def register_assessments(db, database_path, store):
 
     @api.get("/workspaces/{wid}/assessments")
     async def listing(wid: str):
-        found = rows(
-            db(),
-            """SELECT id,status,prev_assessment_id,assessment_date,
-            profile_snapshot_id,profile_snapshot_label,contains_policy_waiver,
-            profile_updated_since_finalized,
-            json_extract(snapshot_json,'$.question') title FROM assessments WHERE workspace_id=? ORDER BY rowid DESC""",
-            (wid,),
-        )
+        found = assessment_summaries(db(), wid)
         return [dict(r, verified=verify_snapshot(db(), r["id"])) for r in found]
 
     @api.get("/assessments/{aid}")
@@ -248,7 +280,7 @@ def register_assessments(db, database_path, store):
     @api.patch("/issues/{iid}")
     async def change_issue(iid: str, form: EditIssue):
         with atomic(db()):
-            issue_record(db(), iid)
+            aid = issue_record(db(), iid)["assessment_id"]
             fields = form.model_dump(exclude_none=True)
             if "gate_effect" in fields:
                 fields["statutory_block"] = int(form.gate_effect == "hard_block")
@@ -257,6 +289,18 @@ def register_assessments(db, database_path, store):
                     "UPDATE assessment_issues SET " + ",".join(k + "=?" for k in fields) + " WHERE id=?",
                     (*fields.values(), iid),
                 )
+            if "gate_effect" in fields or "summary" in fields:
+                snap = snapshot_data(assessment(db(), aid)["snapshot_json"])
+                old = snap.get("effective_verdict") or {}
+                issues = rows(db(), "SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY rowid", (aid,))
+                hypothesis = bool(snap.get("has_hypothesis_conditions"))
+                snap["effective_verdict"] = effective_verdict(
+                    issues, hypothesis=hypothesis, overridden=old.get("overridden_from_prose", False),
+                    prerequisites=old.get("prerequisites", []) if hypothesis else [
+                        i["summary"] for i in issues if i["summary"] and
+                        i["gate_effect"] in ("verify_before_launch", "commercial_mitigation")],
+                )
+                save_snapshot(db(), aid, snap)
         return {"id": iid}
 
     @api.post("/issues/{iid}/decisions")

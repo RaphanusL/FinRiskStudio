@@ -5,7 +5,7 @@ from datetime import date
 
 from . import impact
 from .knowledge import NOTICE_STATUSES, OVERLAYS, jurisdiction_scope, retrieve, retrieve_arch_patterns
-from .org_profile import CAPABILITY_LABELS, CAPABILITY_STATUS_LABELS, CONTROL_CAPABILITY_KEYS, DEFAULT_CONTROL_CAPABILITIES
+from .org_profile import CAPABILITY_LABELS, CAPABILITY_STATUS_LABELS, CONTROL_CAPABILITY_KEYS, read_capabilities
 from .private_knowledge import externally_allowed, recall_private
 
 PSP_SETTLEMENT_CARD_IDS = frozenset({
@@ -109,7 +109,7 @@ def linked_evidence(conn, workspace_id, fact_ids, control_ids):
     """, (workspace_id, json.dumps(list(fact_ids)), workspace_id, json.dumps(list(control_ids)), workspace_id))]
 
 
-def _workspace_baseline(conn, workspace_id):
+def _workspace_baseline(conn, workspace_id, *, paths=None):
     if not workspace_id:
         return None
     ws = conn.execute(
@@ -158,13 +158,9 @@ def _workspace_baseline(conn, workspace_id):
         item = dict(r)
         item["negative_redlines"] = json.loads(item.pop("negative_redlines_json") or "[]")
         accounts.append(item)
-    corridors = [
-        dict(r)
-        for r in conn.execute(
-            "SELECT id, name, owner_entity_id FROM corridors WHERE workspace_id=? ORDER BY rowid",
-            (workspace_id,),
-        )
-    ]
+    if paths is None:
+        paths = impact.business_paths(conn, workspace_id)
+    corridors = [{k: v for k, v in path.items() if k != "flows"} for path in paths.values()]
     if not (entities or licenses or accounts or corridors or snap):
         return None
     return {
@@ -176,6 +172,7 @@ def _workspace_baseline(conn, workspace_id):
         "licenses": licenses,
         "accounts": accounts,
         "corridors": corridors,
+        "flows": sorted((f for p in paths.values() for f in p["flows"]), key=lambda f: f["corridor_id"]),
     }
 
 
@@ -189,17 +186,10 @@ def _workspace_risk_controls(conn, workspace_id):
     if row is None:
         return None
     record = dict(row)
-    caps = dict(DEFAULT_CONTROL_CAPABILITIES)
-    try:
-        parsed = json.loads(record["control_capabilities_json"] or "{}")
-        if isinstance(parsed, dict):
-            for k in CONTROL_CAPABILITY_KEYS:
-                if k in parsed:
-                    caps[k] = parsed[k]
-    except ValueError:
-        pass
+    caps = read_capabilities(record["control_capabilities_json"])
     not_equipped = [CAPABILITY_LABELS[k] for k in CONTROL_CAPABILITY_KEYS if caps.get(k) == "not_equipped"]
     return {
+        "basis": "self_reported_implementation_only",
         "control_capabilities": {
             k: {"status": caps[k], "label": CAPABILITY_STATUS_LABELS.get(caps[k], caps[k]), "name": CAPABILITY_LABELS[k]}
             for k in CONTROL_CAPABILITY_KEYS
@@ -213,11 +203,37 @@ def _workspace_risk_controls(conn, workspace_id):
     }
 
 
+def session_attachments(conn, wid, cid, sid):
+    if not wid:
+        return {"facts": [], "controls": []}
+    if cid:
+        condition = """(corridor_id=:cid OR (corridor_id IS NULL AND field_name!='planned_todo'))
+            AND (flow_id IS NULL OR flow_id IN (SELECT id FROM flows WHERE corridor_id=:cid))"""
+    else:
+        condition = """(field_name!='planned_todo' OR (corridor_id IS NULL AND EXISTS (
+            SELECT 1 FROM fact_proposals p WHERE p.id=json_extract(facts.value_json,'$.proposal_id')
+            AND p.session_id=:sid AND p.status='confirmed'
+            AND json_extract(p.resolved_refs_json,'$.planned_fact_id')=facts.id)))"""
+    facts = [r[0] for r in conn.execute(
+        f"SELECT id FROM facts WHERE workspace_id=:wid AND {condition}", dict(wid=wid, cid=cid, sid=sid))]
+    controls = [r[0] for r in conn.execute("SELECT id FROM controls WHERE workspace_id=?", (wid,))]
+    if cid:
+        parties = impact.business_entities(impact.business_paths(conn, wid)[cid])
+        links = impact.control_links(conn, wid)
+        controls = [key for key in controls if impact.control_scope(links.get(key), cid, parties)]
+    return {"facts": facts, "controls": controls}
+
+
 def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(), control_ids=(),
                      reference_date=None, event_date_known=True, dependency_id=None, scan_controls=False,
                      external=False, disclosure=None, corridor_id=None, contract=CONTRACT,
                      settlement_locus=None, settlement_reason="",
-                     session_mode="review", sandbox_overlay=None, waived_policy_ids=()):
+                     session_mode="review", sandbox_overlay=None, waived_policy_ids=(), session_id=None,
+                     working_brief=None):
+    paths = impact.business_paths(conn, workspace_id) if workspace_id else {}
+    active = paths.get(corridor_id)
+    parties = impact.business_entities(active) if active else set()
+    attached_ids = set(fact_ids)
     facts = []
     for row in conn.execute("""
         WITH attached AS (
@@ -231,11 +247,19 @@ def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(),
            AND (valid_from IS NULL OR valid_from <= ?)
            AND (valid_to IS NULL OR valid_to >= ?)
          ORDER BY field_name, id
-    """, (workspace_id, json.dumps(list(fact_ids)), workspace_id, assessment_date, assessment_date)):
+    """, (workspace_id, json.dumps(list(attached_ids)), workspace_id, assessment_date, assessment_date)):
+        # Conflict groups must never widen an already scoped session selection.
+        if session_id and row["id"] not in attached_ids:
+            continue
+        if corridor_id and row["corridor_id"] != corridor_id and (
+            row["corridor_id"] is not None or row["field_name"] == "planned_todo"
+        ):
+            continue
         record = dict(row)
         record["value"] = json.loads(record.pop("value_json"))
         facts.append(record)
     controls = []
+    links = impact.control_links(conn, workspace_id)
     for row in conn.execute("""
         SELECT id, name, scope_desc, implementation_status, verification_conclusion,
                last_verified_at, review_due_date
@@ -249,10 +273,11 @@ def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(),
                 (item["id"],item["last_verified_at"])).fetchone()
             if sample:
                 item["tested_scope"] = dict(sample)
-        item["links"] = [dict(link) for link in conn.execute(
-            "SELECT corridor_id, entity_id FROM control_links "
-            "WHERE workspace_id=? AND control_id=? ORDER BY corridor_id, entity_id",
-            (workspace_id, item["id"]))]
+        item["links"] = links.get(item["id"], [])
+        if corridor_id:
+            item["applicable_scope"] = impact.control_scope(item["links"], corridor_id, parties)
+            if not item["applicable_scope"]:
+                continue
         controls.append(item)
     linked = linked_evidence(conn, workspace_id, [r["id"] for r in facts], [r["id"] for r in controls])
     if external:
@@ -317,6 +342,8 @@ def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(),
                "pending_or_consultation_notices": [dict(excerpt(r), authority="非现行授权") for r in notices],
                "uncovered_jurisdictions": uncovered, "workspace_private_knowledge": valid,
                "stale_private_knowledge_alerts": stale}
+    if working_brief is not None:
+        context["session_working_brief"] = working_brief
     if settlement_locus:
         context["settlement_locus"] = settlement_locus
         if settlement_reason:
@@ -333,7 +360,11 @@ def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(),
             context["settlement_locus_note"] = (
                 "本案境内收结汇由银行还是中国大陆持牌支付机构办理尚未明确：以下支付机构外汇子项规则附适用条件注入，首答须将“收结汇由银行还是支付机构办理”列为关键追问之一。"
             )
-    baseline = _workspace_baseline(conn, workspace_id) if workspace_id else None
+    baseline = _workspace_baseline(conn, workspace_id, paths=paths) if workspace_id else None
+    if active:
+        order = {"corridor": 0, "entity": 1, "workspace": 2}
+        controls.sort(key=lambda c: order[c["applicable_scope"]])
+        context["active_business"] = dict(active, controls=controls)
     risk_controls = _workspace_risk_controls(conn, workspace_id) if workspace_id else None
     if baseline:
         context["workspace_baseline_profile"] = baseline
@@ -354,6 +385,12 @@ def assemble_context(conn, query, *, workspace_id, assessment_date, fact_ids=(),
                 + "、".join(risk_controls["not_equipped_capabilities"])
                 + "；严禁假设可依托现有系统自动监测缓释，须列为上线前置补齐条件。"
             )
+    defects = [f"{c['name']}（{c['verification_conclusion']}）" for c in controls
+               if c["verification_conclusion"] in ("deficient", "evidence_expired")]
+    if defects:
+        context.setdefault("profile_boundary_constraints", []).append(
+            "存在实测缺陷或证据过期的控制项：" + "、".join(defects)
+            + "。实测结论优先于机构自报概况，严禁据此推定风控有效。")
     if waived_policy_ids:
         context["waived_policy_ids"] = list(waived_policy_ids)
     if session_mode == "design_sandbox":

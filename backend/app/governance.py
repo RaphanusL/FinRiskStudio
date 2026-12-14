@@ -35,6 +35,7 @@ from .proposals import (
     Text,
     _insert_object,
     _validate_in_workspace,
+    guard_profile_write,
     validate_package,
 )
 
@@ -437,6 +438,8 @@ def register_governance(db, store=None, adapter=None):
             raise HTTPException(404, "档案类别不存在")
         model = MODELS[table]
         with atomic(db()):
+            if table in ("entities", "licenses", "accounts"):
+                guard_profile_write(db(), wid, editing=key is not None)
             old = one(db(), f"SELECT * FROM {table} WHERE workspace_id=? AND id=?", (wid, key)) if key else {}
             merged = {k: v for k, v in old.items() if k in model.model_fields}
             try:

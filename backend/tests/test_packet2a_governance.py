@@ -110,18 +110,25 @@ def test_registry_sampling_assessment_revision_remediation_and_backup(studio, tm
     req("POST", "sessions/" + sid + "/bind", {"workspace_id": wid})
     req("POST", promote, {}, 409)
     eid = req("POST", base + "entities", {"name": "合成法人"})["id"]
-    lic = req("POST", base + "licenses", {"entity_id": eid, "license_kind": "合成许可"})["id"]
-    req("PATCH", base + "licenses/" + lic, {"scope_desc": "合成业务"})
-    account = req("POST", base + "accounts", {"name": "虚构账户", "legal_holder_entity_id": eid})["id"]
+    lic = req("POST", base + "licenses", {"entity_id": eid, "license_kind": "合成许可", "scope_desc": "合成业务"})["id"]
+    req("PATCH", base + "licenses/" + lic, {"scope_desc": "直改业务"}, 409)
+    account = req("POST", base + "accounts", {
+        "name": "虚构账户", "legal_holder_entity_id": eid, "legal_ownership_status": "confirmed",
+        "setoff_waived_status": "unknown", "upstream_correspondent_entity_id": eid,
+    })["id"]
     req(
         "PATCH",
         base + "accounts/" + account,
         {
-            "legal_ownership_status": "confirmed",
+            "legal_ownership_status": "unknown",
             "setoff_waived_status": "unknown",
             "upstream_correspondent_entity_id": eid,
         },
+        409,
     )
+    initial = req("GET", base + "records")
+    assert initial["licenses"][0]["scope_desc"] == "合成业务"
+    assert initial["accounts"][0]["legal_ownership_status"] == "confirmed"
     corridor = req("POST", base + "corridors", {"name": "测试走廊"})["id"]
     ev = req("POST", base + "evidences", {"description": "抽样底稿"})["id"]
     evidence = base + "evidences/" + ev

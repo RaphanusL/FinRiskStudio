@@ -10,6 +10,59 @@ UPSTREAM = "upstream_correspondent_entity_id"
 RAIL_KINDS = ("fund_flow", "dependency_rail", "payment_instruction")
 
 
+def business_paths(db, wid):
+    """Named paths shared by model input, signed archives and the business view."""
+    paths = {}
+    for row in db.execute("""
+        SELECT c.id,c.name,c.owner_entity_id,o.name owner_entity_name
+        FROM corridors c LEFT JOIN entities o ON o.id=c.owner_entity_id
+        WHERE c.workspace_id=? ORDER BY c.rowid""", (wid,)):
+        paths[row["id"]] = dict(row, flows=[])
+    for row in db.execute("""
+        SELECT f.id,f.corridor_id,f.flow_kind,f.from_entity_id,f.to_entity_id,f.via_account_id,
+               f.attributes_json,src.name from_entity_name,dst.name to_entity_name,
+               a.name via_account_name,a.is_active via_account_active,a.issuer_entity_id,
+               a.legal_holder_entity_id,a.instruction_controller_entity_id,
+               a.upstream_correspondent_entity_id,u.name upstream_correspondent_name
+        FROM flows f
+        LEFT JOIN entities src ON src.id=f.from_entity_id
+        LEFT JOIN entities dst ON dst.id=f.to_entity_id
+        LEFT JOIN accounts a ON a.id=f.via_account_id
+        LEFT JOIN entities u ON u.id=a.upstream_correspondent_entity_id
+        WHERE f.workspace_id=? ORDER BY f.corridor_id,f.rowid""", (wid,)):
+        path = paths[row["corridor_id"]]
+        gap = _account_gap(row) if row["flow_kind"] in RAIL_KINDS else None
+        path["flows"].append(dict(row, corridor_name=path["name"], upstream_gap=gap))
+    return paths
+
+
+def business_entities(path):
+    ids = {path["owner_entity_id"]}
+    for flow in path["flows"]:
+        ids.update(flow[key] for key in (*PARTY_ROLES[1:], UPSTREAM))
+    return ids - {None}
+
+
+def control_links(db, wid):
+    links = {}
+    for row in db.execute("""
+        SELECT control_id,corridor_id,entity_id FROM control_links
+        WHERE workspace_id=? ORDER BY control_id,corridor_id,entity_id""", (wid,)):
+        links.setdefault(row["control_id"], []).append(
+            {"corridor_id": row["corridor_id"], "entity_id": row["entity_id"]})
+    return links
+
+
+def control_scope(links, cid, entity_ids):
+    if not links:
+        return "workspace"
+    if any(link["corridor_id"] == cid for link in links):
+        return "corridor"
+    if any(link["entity_id"] in entity_ids for link in links):
+        return "entity"
+    return None
+
+
 def workspace_paths(db, workspace_id, rails_only=False):
     flow_filter = "AND f.flow_kind IN (?,?,?)" if rails_only else ""
     return db.execute(f"""

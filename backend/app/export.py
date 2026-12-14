@@ -1,17 +1,26 @@
 """Render two local text downloads. Merchant projection never queries internal records."""
 
+from datetime import date
 import json
 from typing import Literal
 
 from fastapi import HTTPException
 
 from .context_assembler import linked_evidence
-from .progressive import ENUM_LABELS
+from .progressive import DECISION_LABELS, ENUM_LABELS, GATE_ORDER, decision_status, effective_verdict
 from .db import snapshot_data
 from .egress import EgressGate
 from .governance import one, rows
+from .impact import business_paths
 from .private_knowledge import private_metadata
 from .proposals import Closed, Text
+
+
+FLOW_LABELS = {
+    "fund_flow": "资金流", "goods_flow": "货物流", "contract_relation": "合同关系",
+    "payment_instruction": "支付指令", "data_transfer": "数据传输",
+    "control_authority": "控制权限", "dependency_rail": "通道依赖",
+}
 
 
 class Export(Closed):
@@ -64,28 +73,46 @@ def _render_text(db, aid, form, blacklist):
         if row["status"] != "finalized":
             raise HTTPException(409, "请先定稿再导出内部备忘录")
         wid = row["workspace_id"]
-        workspace_name = one(db, "SELECT name FROM workspaces WHERE id=?", (wid,))["name"]
         snap = snapshot_data(row["snapshot_json"])
+        frozen = snap.get("frozen_archive")
+        if frozen is None:
+            workspace_name = one(db, "SELECT name FROM workspaces WHERE id=?", (wid,))["name"]
+            entity_names = {
+                r["id"]: r["name"] for r in rows(db, "SELECT id,name FROM entities WHERE workspace_id=?", (wid,))
+            }
+            path = business_paths(db, wid).get(row["corridor_id"]) if row.get("corridor_id") else None
+        else:
+            workspace_name = frozen["workspace_name"]
+            entity_names = {key: item["name"] for key, item in frozen["entities"].items()}
+            path = frozen.get("corridor")
         scope = snap.get("disclosure_scope") or {}
-        gate_order = {"hard_block": 0, "verify_before_launch": 1, "commercial_mitigation": 2, "routine_check": 3}
         issues = sorted(
             rows(db, "SELECT * FROM assessment_issues WHERE assessment_id=? ORDER BY rowid", (aid,)),
-            key=lambda item: gate_order.get(item.get("gate_effect"), 4),
+            key=lambda item: GATE_ORDER.get(item.get("gate_effect"), 4),
         )
-        decisions = rows(
-            db,
-            "SELECT d.* FROM decisions d JOIN assessment_issues i ON i.id=d.issue_id WHERE i.assessment_id=?",
-            (aid,),
-        )
+        if frozen is None:
+            flow_ids = {issue["flow_id"] for issue in issues if issue["flow_id"]}
+            extra_flows = [f for p in business_paths(db, wid).values() for f in p["flows"]
+                           if f["id"] in flow_ids and p["id"] != row.get("corridor_id")] if flow_ids else []
+        else:
+            extra_flows = frozen.get("issue_flows", [])
+        decisions = snap.get("formal_decisions")
+        if decisions is None:
+            decisions = rows(
+                db,
+                "SELECT d.* FROM decisions d JOIN assessment_issues i ON i.id=d.issue_id WHERE i.assessment_id=?",
+                (aid,),
+            )
         actions = rows(
             db,
             "SELECT a.* FROM actions a JOIN assessment_issues i ON i.id=a.issue_id WHERE i.assessment_id=?",
             (aid,),
         )
         controls = rows(db, "SELECT * FROM controls WHERE workspace_id=?", (wid,))
+        archived_controls = frozen["controls"] if frozen is not None else controls
         tests = rows(db, "SELECT * FROM control_tests WHERE workspace_id=?", (wid,))
         refs = set(scope.get("evidence_ids", []))
-        refs.update(item["evidence_id"] for item in controls + tests if item["evidence_id"])
+        refs.update(item["evidence_id"] for item in archived_controls + controls + tests if item.get("evidence_id"))
         refs.update(item["closing_evidence_id"] for item in actions if item["closing_evidence_id"])
         metadata = rows(
             db,
@@ -103,22 +130,22 @@ def _render_text(db, aid, form, blacklist):
                     (wid,),
                 )
             )
-        names = {
-            r["id"]: r["name"] for r in rows(db, "SELECT id,name FROM entities WHERE workspace_id=?", (wid,))
+        evidence_names = {
+            r["id"]: r["description"]
+            for r in rows(
+                db,
+                "SELECT id,description FROM evidences WHERE workspace_id=? "
+                "AND id IN (SELECT value FROM json_each(?))",
+                (wid, json.dumps(sorted(refs))),
+            )
         }
-        names.update({r["id"]: r["name"] for r in controls})
-        names.update({r["id"]: r["summary"] or r["issue_category"] for r in issues})
-        names.update(
-            {
-                r["id"]: r["description"]
-                for r in rows(
-                    db,
-                    "SELECT id,description FROM evidences WHERE workspace_id=? "
-                    "AND id IN (SELECT value FROM json_each(?))",
-                    (wid, json.dumps(sorted(refs))),
-                )
-            }
-        )
+        names = {
+            "entity_id": entity_names,
+            "control_id": {r["id"]: r["name"] for r in archived_controls},
+            "issue_id": {r["id"]: r["summary"] or r["issue_category"] for r in issues},
+            "evidence_id": evidence_names,
+            "closing_evidence_id": evidence_names,
+        }
         labels = {
             **ENUM_LABELS,
             "unknown": "待核",
@@ -146,17 +173,37 @@ def _render_text(db, aid, form, blacklist):
             if row["prev_assessment_id"]
             else f"初版 {row['id']}"
         )
+        status = decision_status(len(issues), len({d["issue_id"] for d in decisions}))
+        verdict = snap.get("effective_verdict") or effective_verdict(issues)
         lines = [
             "内部风控备忘录",
+            "决策状态：" + DECISION_LABELS[status],
+            "系统行动结论：" + verdict["label"],
             "工作区：" + workspace_name,
             "评估基准日：" + row["assessment_date"],
             "快照版本：" + version_note,
             "定稿指纹 " + row["snapshot_sha256"],
-            "",
-            snap.get("question", ""),
-            snap.get("answer", ""),
-            *snap.get("review_notes", []),
         ]
+        if frozen is None:
+            lines.append("（历史归档未冻结名称，按当前档案回显）")
+        else:
+            lines.append("定稿时间（UTC）：" + frozen["finalized_at"])
+        if path:
+            lines.append(f"关联业务：{path['name']} · 负责主体：{path['owner_entity_name'] or '待核'}")
+        for flow in (path["flows"] if path else []) + extra_flows:
+            kind = FLOW_LABELS[flow["flow_kind"]]
+            line = f"{flow['corridor_name']} · {kind}：{flow['from_entity_name'] or '待核'} → {flow['to_entity_name'] or '待核'}"
+            if flow["via_account_name"] or flow["flow_kind"] == "fund_flow":
+                line += " · 经由账户：" + (flow["via_account_name"] or "未登记")
+            lines.append(line)
+        if verdict["overridden_from_prose"]:
+            lines.insert(1, "【系统降级结论】" + verdict["override_reason"])
+        if verdict["prerequisites"]:
+            lines.append("前置条件：" + "、".join(verdict["prerequisites"]))
+        lines.extend(["", snap.get("question", "")])
+        if verdict["overridden_from_prose"]:
+            lines.append("模型初答原文（已因前提未落实降级）")
+        lines.extend([snap.get("original_answer") or snap.get("answer", ""), *snap.get("review_notes", [])])
         context = snap.get("turn_context") or {}
         prior = context.get("prior_private_references") or {}
         for key, heading in (("workspace_private_knowledge", "评估引用的机构私有口径"),
@@ -168,8 +215,11 @@ def _render_text(db, aid, form, blacklist):
                 lines.append(f"{ref['title']}（版本 {ref['id']}，复核日 {ref['review_due_date']}）")
                 if key == "workspace_private_knowledge":
                     lines.extend(["适用前提：" + ref["applicability_conditions"], ref["body"]])
-        for title, records, fields in (
+        progress = ["", f"截至导出日（{date.today().isoformat()}）的最新控制与整改进展"]
+        live_names = dict(names, control_id={r["id"]: r["name"] for r in controls})
+        for section, title, records, fields in (
             (
+                lines,
                 "风险议题",
                 issues,
                 {
@@ -187,11 +237,13 @@ def _render_text(db, aid, form, blacklist):
                 },
             ),
             (
+                lines,
                 "正式决策",
                 decisions,
                 {"issue_id": "议题", "decision_kind": "决定", "rationale": "依据", "recorded_at": "记录时间"},
             ),
             (
+                progress,
                 "工作区当前控制",
                 controls,
                 {
@@ -205,6 +257,7 @@ def _render_text(db, aid, form, blacklist):
                 },
             ),
             (
+                progress,
                 "控制抽样记录",
                 tests,
                 {
@@ -219,6 +272,7 @@ def _render_text(db, aid, form, blacklist):
                 },
             ),
             (
+                progress,
                 "当前整改待办",
                 actions,
                 {
@@ -234,17 +288,18 @@ def _render_text(db, aid, form, blacklist):
                 },
             ),
         ):
-            lines.extend(["", title])
+            field_names = live_names if section is progress else names
+            section.extend(["", title])
             for record in records:
-                lines.append(
+                section.append(
                     " · ".join(
-                        label + "：" + str(names.get(value, labels.get(value, value)))
+                        label + "：" + str(field_names.get(key, {}).get(value, labels.get(value, value)))
                         for key, label in fields.items()
                         if (value := record.get(key)) is not None
                     )
                 )
             if not records:
-                lines.append("暂无记录")
+                section.append("暂无记录")
         advisories = snap.get("client_advisories") or []
         lines.extend(["", "对客方案提示"])
         if advisories:
@@ -260,6 +315,7 @@ def _render_text(db, aid, form, blacklist):
             lines.append("暂无记录")
         doc_requests = snap.get("merchant_doc_requests") or []
         lines.extend(["", "对客索证清单", *(doc_requests or ["暂无记录"])])
+        lines.extend(progress)
         result = "\n".join(lines)
         codes = gate.inspect(
             "http://127.0.0.1",

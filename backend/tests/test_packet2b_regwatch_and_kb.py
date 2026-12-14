@@ -405,7 +405,8 @@ def test_positive_match_and_missing_jurisdiction_are_both_preserved(studio):
     db.execute("""INSERT INTO accounts(id,workspace_id,name,issuer_entity_id,upstream_correspondent_entity_id)
                VALUES ('safe-account','A','其他账户','safe','safe')""")
     db.execute("INSERT INTO corridors VALUES ('safe-route','A','其他走廊','safe')")
-    db.execute("INSERT INTO flows VALUES ('safe-leg','A','safe-route','fund_flow','safe','safe','safe-account')")
+    db.execute("""INSERT INTO flows(id,workspace_id,corridor_id,flow_kind,from_entity_id,to_entity_id,via_account_id)
+                  VALUES ('safe-leg','A','safe-route','fund_flow','safe','safe','safe-account')""")
     db.commit()
     base = "workspaces/A/change-events"
     eid = req("POST", base, change())["id"]
@@ -433,7 +434,8 @@ def test_missing_target_upstream_and_unknown_parties_do_not_hide_risk(studio):
     db.execute("UPDATE accounts SET upstream_correspondent_entity_id=NULL WHERE id='via'")
     db.execute("INSERT INTO accounts(id,workspace_id,name,upstream_correspondent_entity_id) VALUES ('u','A','仅知上游','sg')")
     db.execute("INSERT INTO corridors VALUES ('no-parties','A','尚待补主体',NULL)")
-    db.execute("INSERT INTO flows VALUES ('partial','A','no-parties','fund_flow',NULL,NULL,'u')")
+    db.execute("""INSERT INTO flows(id,workspace_id,corridor_id,flow_kind,from_entity_id,to_entity_id,via_account_id)
+                  VALUES ('partial','A','no-parties','fund_flow',NULL,NULL,'u')""")
     db.commit()
     base = "workspaces/A/change-events"
     def scan(**target):

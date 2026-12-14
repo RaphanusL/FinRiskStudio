@@ -314,5 +314,5 @@ def test_4_templates_default_topology_and_two_layer_quick_extract(tmp_path):
             "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts_%'"
         ).fetchone()[0]
         assert table_count == 32
-        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 10
+        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone()[0] == 11
         assert db.execute("PRAGMA foreign_key_check").fetchone() is None
