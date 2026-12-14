@@ -127,7 +127,7 @@ def test_rc1_prompt_contracts_and_frontend_sync():
     assert "不重复问已陈述的事实" in studio_src and "索要整批单证" in studio_src
     assert "routine_check" in prog_src and "办理核对" in prog_src
     assert 'routine_check: "办理核对"' in (ROOT / "frontend" / "src" / "studio-api.ts").read_text(encoding="utf-8")
-    assert "routine_check" in (ROOT / "frontend" / "src" / "Studio.tsx").read_text(encoding="utf-8")
+    assert "routine_check" in (ROOT / "frontend" / "src" / "WorkbenchRail.tsx").read_text(encoding="utf-8")
     assert "routine_check" in (ROOT / "frontend" / "src" / "Assessments.tsx").read_text(encoding="utf-8")
 
 

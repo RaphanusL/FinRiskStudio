@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
-import { api, errText, gateTitles, words, type Row } from "./studio-api"
+import { api, decisionLabels, errText, gateTitles, words, type AssessmentSummary, type Row } from "./studio-api"
 import {
   choices,
   EditDialog,
@@ -11,19 +11,8 @@ import {
   type Records,
 } from "./Governance"
 
-type Assessment = {
-  id: string
-  status: string
-  title?: string
-  assessment_date: string
+type Detail = Omit<AssessmentSummary, "title" | "finalized_at"> & {
   verified: boolean
-  prev_assessment_id: string | null
-  profile_snapshot_id?: string | null
-  profile_snapshot_label?: string | null
-  contains_policy_waiver?: number
-  profile_updated_since_finalized?: number
-}
-type Detail = Assessment & {
   issues: Row[]
   actions: Row[]
   decisions: Row[]
@@ -65,41 +54,70 @@ const fieldNames: Row = {
   merchant_doc_requests: "索证清单",
 }
 
+export function transitionEditor(
+  id: string, status: string, records: Records, refresh: () => void,
+): Editor {
+  return {
+    title: status === "cancelled" ? "取消待办" : words[status],
+    fields:
+      status === "in_progress"
+        ? []
+        : [
+            ...(status === "closed"
+              ? [
+                  {
+                    key: "closing_evidence_id",
+                    label: "已核验证据",
+                    required: true,
+                    options: items(
+                      records.evidences?.filter(
+                        (x) => x.status === "verified",
+                      ),
+                    ),
+                  },
+                ]
+              : []),
+            {
+              key: "resolution_note",
+              label: status === "closed" ? "结项说明" : "取消原因",
+              required: true,
+              type: "textarea",
+            },
+          ],
+    save: async (v) => {
+      await api("actions/" + id, "PATCH", { ...v, status })
+      refresh()
+    },
+  }
+}
+
+function assessmentLabel(a: Pick<AssessmentSummary, "status" | "decision_status">) {
+  if (a.status === "finalized") return decisionLabels[a.decision_status]
+  if (a.decision_status === "no_decisions") return "草稿 · 尚未录入决策"
+  return a.decision_status === "fully_decided" ? "草稿 · 已录入全部决策" : "草稿 · 部分议题已决策"
+}
+
 export function Assessments({
-  wid,
-  initial,
-  records,
+  assessments, corridorId, initial, records, onChange, onSelect,
 }: {
-  wid: string
+  assessments: AssessmentSummary[]
+  corridorId: string | null
   initial: string
   records: Records
+  onChange: () => Promise<void>
+  onSelect: (id: string) => void
 }) {
-  const [list, setList] = useState<Assessment[]>([]),
-    [id, select] = useState(initial),
-    [record, show] = useState<Detail | null>(null)
+  const list = assessments.filter((a) => a.corridor_id === corridorId)
+  const id = list.find((a) => a.id === initial)?.id || list[0]?.id || ""
+  const [record, show] = useState<Detail | null>(null)
   const [editor, edit] = useState<Editor | null>(null),
     [diff, compare] = useState<Difference[] | null>(null)
   const [notice, report] = useState(""),
     [version, bump] = useState(0)
-  const refresh = () => bump((v) => v + 1)
-  useEffect(() => {
-    let current = true
-    api<Assessment[]>("workspaces/" + wid + "/assessments")
-      .then((rs) => {
-        if (current) {
-          setList(rs)
-          select((prev) =>
-            rs.some((r) => r.id === prev) ? prev : rs[0]?.id || "",
-          )
-        }
-      })
-      .catch((e) => {
-        if (current) report(errText(e))
-      })
-    return () => {
-      current = false
-    }
-  }, [wid, version])
+  const refresh = () => {
+    bump((v) => v + 1)
+    void onChange()
+  }
   useEffect(() => {
     let current = true
     show(null)
@@ -239,40 +257,6 @@ export function Assessments({
       },
     })
   }
-  function transition(a: Row, status: string) {
-    edit({
-      title: status === "cancelled" ? "取消待办" : words[status],
-      fields:
-        status === "in_progress"
-          ? []
-          : [
-              ...(status === "closed"
-                ? [
-                    {
-                      key: "closing_evidence_id",
-                      label: "已核验证据",
-                      required: true,
-                      options: items(
-                        records.evidences?.filter(
-                          (x) => x.status === "verified",
-                        ),
-                      ),
-                    },
-                  ]
-                : []),
-              {
-                key: "resolution_note",
-                label: status === "closed" ? "结项说明" : "取消原因",
-                required: true,
-                type: "textarea",
-              },
-            ],
-      save: async (v) => {
-        await api("actions/" + a.id, "PATCH", { ...v, status })
-        refresh()
-      },
-    })
-  }
   const names = Object.fromEntries(items(records.entities))
   const format = (v: unknown): string =>
     Array.isArray(v)
@@ -310,7 +294,7 @@ export function Assessments({
       )}
       {!list.length ? (
         <p className="empty gov-empty-box">
-          当前机构档案暂无评估记录，可在工作台完成研判后点击“转入研判草稿”生成。
+          暂无评估记录。可在工作台完成研判后转入正式评估草稿。
         </p>
       ) : (
         <label className="gov-select">
@@ -318,29 +302,36 @@ export function Assessments({
           <select
             aria-label="评估记录"
             value={id}
-            onChange={(e) => select(e.target.value)}
+            onChange={(e) => onSelect(e.target.value)}
           >
             {list.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.assessment_date} · {r.prev_assessment_id ? "修订版" : "初版"} ·{" "}
-                {r.title || r.id.slice(0, 8)} · {words[r.status]}
+                {r.title || r.id.slice(0, 8)} · {assessmentLabel(r)}
               </option>
             ))}
           </select>
         </label>
       )}
-      {record && (
+      {record && record.id === id && (
         <>
+          <div className="verdict-line">
+            <strong>{record.effective_verdict.label}</strong>
+            <span>{assessmentLabel(record)}</span>
+            {!draft && !record.verified && <strong role="alert">快照校验失败</strong>}
+          </div>
+          {!!record.effective_verdict.prerequisites.length && (
+            <p className="subtle">前置条件 · {record.effective_verdict.prerequisites.join("、")}</p>
+          )}
           {Number(record.profile_updated_since_finalized) === 1 && (
             <div className="assessment-stale-banner" role="alert">
-              提示：本评估所涉牌照或通道配置此后已更新，请结合现行配置复核存量业务。
+              定稿后机构档案已变更，请复核对本业务的影响。
             </div>
           )}
           <div className="assessment-meta-strip">
             <span className="assessment-snapshot-ref">
-              评估依据：定稿时机构档案快照（
-              {record.profile_snapshot_label || `${record.assessment_date} 生效版`}
-              ）
+              评估依据 · {record.profile_snapshot_label || "未关联机构快照"}
+              {!draft && record.verified && " · 定稿快照校验通过"}
             </span>
             {Number(record.contains_policy_waiver) === 1 && (
               <span className="assessment-waiver-pill">
@@ -349,13 +340,7 @@ export function Assessments({
             )}
           </div>
           <div className="gov-heading">
-            <h2>
-              {draft
-                ? "研判草稿"
-                : record.verified
-                  ? "已定稿 · 快照校验通过"
-                  : "快照校验失败"}
-            </h2>
+            <h2>风险议题</h2>
             <div className="gov-actions">
               {draft ? (
                 <>
@@ -370,7 +355,7 @@ export function Assessments({
                           await api(path + "/finalize", "POST")
                           refresh()
                         },
-                        "定稿后将锁定当前评估结论并生成防篡改快照；后续如需调整须派生修订版。",
+                        "定稿后将锁定当前评估并生成快照。后续调整须派生修订版，未录入的决策将保留为空。",
                       )
                     }
                   >
@@ -388,7 +373,7 @@ export function Assessments({
                             path + "/revise",
                             "POST",
                           )
-                          select(r.id)
+                          onSelect(r.id)
                           refresh()
                         },
                         "基于当前已定稿版本创建新的草稿修订版，原定稿快照将完整保留并支持版本对比。",
@@ -429,7 +414,7 @@ export function Assessments({
             <table>
               <thead>
                 <tr>
-                  {["风险议题", "责任与主体", "门控与决策", "操作"].map((n) => (
+                  {["风险议题", draft ? "责任与主体" : "责任与主体（现名）", "门控与决策", "操作"].map((n) => (
                     <th key={n}>{n}</th>
                   ))}
                 </tr>
@@ -566,7 +551,7 @@ export function Assessments({
                               ? ["in_progress", "closed", "cancelled"]
                               : ["closed", "cancelled"]
                             ).map((s) => (
-                              <button key={s} onClick={() => transition(a, s)}>
+                              <button key={s} onClick={() => edit(transitionEditor(a.id, s, records, refresh))}>
                                 {s === "cancelled" ? "取消待办" : words[s]}
                               </button>
                             ))}

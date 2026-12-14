@@ -227,20 +227,23 @@ def test_3_simplified_rail_and_frontend_ux_contracts():
     archive_src = (ROOT / "frontend" / "src" / "WorkspaceData.tsx").read_text(encoding="utf-8")
     css_src = (ROOT / "frontend" / "src" / "studio.css").read_text(encoding="utf-8")
 
-    # Topbar converged to 3 primary nav items + secondary archive entry
-    assert '["工作台", "工作台"]' in studio_src
-    assert '["档案", "机构档案"]' in studio_src
-    assert '["法规库", "法规与口径"]' in studio_src
-    assert "archive-entry-btn" in studio_src
+    # Four primary destinations, with no secondary archive entry.
+    assert '["工作台", "业务与评估", "待办与复核", "机构档案与知识"]' in studio_src
+    assert "archive-entry-btn" not in studio_src and "定稿与待办" not in studio_src
+    assert "inbox?.counts.total" in studio_src
+    rail_src = (ROOT / "frontend" / "src" / "WorkbenchRail.tsx").read_text(encoding="utf-8")
+    reply_src = (ROOT / "frontend" / "src" / "TurnAnswer.tsx").read_text(encoding="utf-8")
+    assert 'proposals.filter((p) => p.status === "pending")' in rail_src
+    assert "overridden_from_prose" in reply_src and "original_answer" in reply_src
 
     # Right rail 2-block simplification: no raw domain/owner_role concatenation, zero empty advisory/proposal placeholders
-    assert "issue-domain" not in studio_src
-    assert "暂无待确认变更项" not in studio_src
-    assert "(cards?.client_advisories.length || 0) > 0 &&" in studio_src
-    assert "查看依据" in studio_src
-    assert "判断与动作清单" in studio_src
-    assert "stage2-skeleton" in studio_src and "rail-skeleton-wrap" in studio_src
-    assert "当前对话实时路径草图（未写入正式档案）" in studio_src
+    assert "issue-domain" not in rail_src
+    assert "暂无待确认变更项" not in rail_src
+    assert "(cards?.client_advisories.length || 0) > 0 &&" in rail_src
+    assert "查看依据" in rail_src
+    assert "判断与动作清单" in rail_src
+    assert "stage2-skeleton" in reply_src and "rail-skeleton-wrap" in rail_src
+    assert "当前对话实时路径草图（未写入正式档案）" in rail_src
 
     # Human-readable labels & reduced-motion shimmer guard
     assert 'hard_block: "禁止推进"' in api_src
@@ -248,14 +251,15 @@ def test_3_simplified_rail_and_frontend_ux_contracts():
     assert "prefers-reduced-motion: no-preference" in css_src
     assert "studio-shimmer" in css_src
 
-    # Dual-partition org profile & 4-step onboarding wizard (Packet 4B)
+    # Org profile and four-step onboarding wizard
     wizard_src = (ROOT / "frontend" / "src" / "OnboardingWizard.tsx").read_text(encoding="utf-8")
     assert "机构档案初始配置" in wizard_src
     assert "粘贴机构与通道概况，生成配置草稿" in wizard_src
     assert "主体、牌照与通道" in archive_src
-    assert "风控规则与存量业务" in archive_src
+    assert "风控基线与自报概况" in archive_src and "法规与机构口径" in archive_src
+    assert "<Register " not in archive_src and "<EvidenceRegister " in archive_src
     assert "集团股权、外包与担保关系" in archive_src
-    assert "风控控制能力现状" in archive_src
+    assert "风控能力自报" in archive_src and '"verified_effective"' not in api_src
 
 
 def test_4_templates_default_topology_and_two_layer_quick_extract(tmp_path):

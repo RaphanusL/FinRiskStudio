@@ -23,10 +23,7 @@ import {
   api,
   CAPABILITY_ITEMS,
   CAPABILITY_STATUS_OPTIONS,
-  CHANNEL_STATUS_OPTIONS,
   computeProfileReminders,
-  CONTROL_RELATION_OPTIONS,
-  ENTITY_ROLE_OPTIONS,
   errText,
   formatMaybeUnknown,
   jurisdictions,
@@ -34,12 +31,6 @@ import {
   words,
   type CapabilityKey,
   type CapabilityStatus,
-  type ChannelStatus,
-  type ControlRelation,
-  type EntityRole,
-  type OpsSubstanceStatus,
-  type OutsourcingSlaStatus,
-  type PcgStatus,
   type ProfileAccountDraft,
   type ProfileDiffPreview,
   type ProfileDraftPayload,
@@ -51,7 +42,7 @@ import {
   type Row,
   type Workspace,
 } from "./studio-api"
-import { EditDialog, items, Register, type Editor } from "./Governance"
+import { EvidenceRegister } from "./Governance"
 import { PrivateKnowledge } from "./PrivateKnowledge"
 import { ProfileDiffModal } from "./ProfileDiffModal"
 import {
@@ -182,21 +173,7 @@ function buildGroupRelationGraph(
   return { nodes, links }
 }
 
-const DEFAULT_RISK_CONTROLS: Omit<RiskControls, "workspace_id"> = {
-  control_capabilities: {
-    sanctions_screening: "live_unverified",
-    shipping_doc_screening: "live_unverified",
-    cross_merchant_linkage: "live_unverified",
-    post_tx_category_drift: "live_unverified",
-    str_reporting: "live_unverified",
-  },
-  allow_prefunding: "unknown",
-  max_float_days_limit: null,
-  daily_ledger_reconciliation: "unknown",
-  escalation_threshold_note: null,
-  standard_contract_role: "unknown",
-  updated_at: null,
-}
+export type ArchiveTab = "profile" | "risk" | "knowledge"
 
 export function Archive({
   records,
@@ -204,14 +181,18 @@ export function Archive({
   workspace,
   refresh,
   onWorkspaceChanged,
+  initial = "profile",
+  focusKnowledge = false,
 }: {
   records: Record<string, Row[]>
   refresh: () => Promise<void>
+  initial?: ArchiveTab
+  focusKnowledge?: boolean
   onWorkspaceChanged?: () => Promise<void>
   wid: string
   workspace?: Workspace | null
 }) {
-  const [partition, setPartition] = useState<"profile" | "risk">("profile")
+  const [partition, setPartition] = useState<ArchiveTab>(initial)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<ProfileDraftPayload>(() =>
     recordsToDraft(records, workspace),
@@ -219,7 +200,6 @@ export function Archive({
   const [showInactive, setShowInactive] = useState(false)
   const [graphWide, setGraphWide] = useState(false)
   const [detail, show] = useState<GraphDetail | null>(null)
-  const [editor, setEditor] = useState<Editor | null>(null)
   const [profileModal, setProfileModal] = useState<
     | { kind: "entity"; idx?: number; value: ProfileEntityDraft }
     | { kind: "license"; idx?: number; value: ProfileLicenseDraft }
@@ -261,9 +241,8 @@ export function Archive({
       .then((res) => {
         if (alive) setRiskControls(res)
       })
-      .catch(() => {
-        if (alive)
-          setRiskControls({ workspace_id: wid, ...DEFAULT_RISK_CONTROLS })
+      .catch((e) => {
+        if (alive) setError("读取风控基线失败，" + errText(e))
       })
     return () => {
       alive = false
@@ -287,49 +266,6 @@ export function Archive({
     }
     return map
   }, [liveDraft.entities])
-
-  const activeEntityOptions = useMemo(
-    () =>
-      (records.entities || [])
-        .filter((e) => Number(e.is_active ?? 1) === 1)
-        .map((e): [string, string] => [e.id, e.name]),
-    [records.entities],
-  )
-
-  const activeAccountOptions = useMemo(
-    () =>
-      (records.accounts || [])
-        .filter((a) => Number(a.is_active ?? 1) === 1)
-        .map((a): [string, string] => [a.id, a.name]),
-    [records.accounts],
-  )
-
-  const plannedTodos = useMemo(
-    () =>
-      (records.facts || [])
-        .filter((f) => f.field_name === "planned_todo")
-        .map((f) => {
-          try {
-            const parsed = JSON.parse(f.value_json || "{}")
-            return {
-              id: f.id,
-              summary: String(parsed.summary || f.value_json || ""),
-              note: String(parsed.note || ""),
-              sessionTitle: String(parsed.session_title || ""),
-              recordedAt: f.recorded_at || "",
-            }
-          } catch {
-            return {
-              id: f.id,
-              summary: f.value_json || "",
-              note: "",
-              sessionTitle: "",
-              recordedAt: f.recorded_at || "",
-            }
-          }
-        }),
-    [records.facts],
-  )
 
   async function openHistory() {
     if (!wid) return
@@ -575,7 +511,6 @@ export function Archive({
 
   async function saveRiskControls(next: RiskControls, flashText = "已即时保存") {
     if (!wid) return
-    setRiskControls(next)
     setRiskBusy(true)
     setError("")
     try {
@@ -593,6 +528,7 @@ export function Archive({
         },
       )
       setRiskControls(updated)
+      void refresh()
       setRiskSavedMsg(flashText)
       window.setTimeout(() => setRiskSavedMsg(""), 2200)
     } catch (e) {
@@ -600,78 +536,6 @@ export function Archive({
     } finally {
       setRiskBusy(false)
     }
-  }
-
-  function openAddCorridor(existing?: Row) {
-    setEditor({
-      title: existing ? "编辑存量业务路径" : "新增存量业务路径",
-      description: "负责主体仅可从分区一当前已启用主体中选择，禁止手填未建档主体。",
-      fields: [
-        { key: "name", label: "业务路径名称", required: true, value: existing?.name || "" },
-        {
-          key: "owner_entity_id",
-          label: "负责主体（已启用）",
-          required: true,
-          value: existing?.owner_entity_id || activeEntityOptions[0]?.[0] || "",
-          options: activeEntityOptions,
-        },
-      ],
-      save: async (v) => {
-        await api(
-          `workspaces/${wid}/corridors${existing ? "/" + existing.id : ""}`,
-          existing ? "PATCH" : "POST",
-          v,
-        )
-        await refresh()
-      },
-    })
-  }
-
-  function openAddFlow(corridorId: string) {
-    setEditor({
-      title: "新增存量流向节点",
-      description: "起点、终点主体与经由账户严格限定为分区一当前已启用对象。",
-      fields: [
-        {
-          key: "flow_kind",
-          label: "流向类别",
-          required: true,
-          value: "fund_flow",
-          options: [
-            ["fund_flow", "资金流"],
-            ["goods_flow", "货物流"],
-            ["contract_relation", "合同关系"],
-            ["payment_instruction", "支付指令"],
-            ["dependency_rail", "依赖通道"],
-          ],
-        },
-        {
-          key: "from_entity_id",
-          label: "起点主体（已启用）",
-          options: activeEntityOptions,
-        },
-        {
-          key: "via_account_id",
-          label: "经由合作账户（已启用）",
-          options: activeAccountOptions,
-        },
-        {
-          key: "to_entity_id",
-          label: "终点主体（已启用）",
-          options: activeEntityOptions,
-        },
-      ],
-      save: async (v) => {
-        await api(`workspaces/${wid}/flows`, "POST", {
-          corridor_id: corridorId,
-          flow_kind: v.flow_kind,
-          from_entity_id: v.from_entity_id || null,
-          via_account_id: v.via_account_id || null,
-          to_entity_id: v.to_entity_id || null,
-        })
-        await refresh()
-      },
-    })
   }
 
   const visibleEntities = liveDraft.entities
@@ -694,13 +558,7 @@ export function Archive({
   return (
     <div className="document archive-page">
       <div className="archive-head">
-        <div>
-          <h1>机构档案</h1>
-          <p className="archive-subtitle">
-            {workspace?.name ? `${workspace.name} · ` : ""}
-            资质与通道采用只读加锁与变更复核机制，风控规则与存量业务开放常规维护。
-          </p>
-        </div>
+        <h1>机构档案与知识</h1>
         {wid && (
           <div className="partition-tabs" role="tablist" aria-label="机构档案分区">
             <button
@@ -717,7 +575,11 @@ export function Archive({
               aria-selected={partition === "risk"}
               onClick={() => setPartition("risk")}
             >
-              风控规则与存量业务
+              风控基线与自报概况
+            </button>
+            <button type="button" role="tab" aria-selected={partition === "knowledge"}
+              onClick={() => setPartition("knowledge")}>
+              法规与机构口径
             </button>
           </div>
         )}
@@ -735,13 +597,12 @@ export function Archive({
         </p>
       )}
 
-      {!wid ? (
-        <p className="empty">请先在顶栏切换或新建机构档案。</p>
+      {!wid || partition === "knowledge" ? (
+        <KnowledgeSection wid={wid} records={records} refresh={refresh} focusPrivate={focusKnowledge} />
       ) : partition === "profile" ? (
         <section className="archive-partition" aria-label="主体、牌照与通道">
           <div className="partition-toolbar">
             <div className="partition-title-group">
-              <h2>主体、牌照与通道</h2>
               <span className="snapshot-badge">
                 {workspace?.active_snapshot_label || "尚未启用快照"}
               </span>
@@ -1264,11 +1125,10 @@ export function Archive({
           </section>
         </section>
       ) : (
-        <section className="archive-partition" aria-label="风控规则与存量业务">
+        <section className="archive-partition" aria-label="风控基线与自报概况">
           <div className="partition-toolbar">
             <div className="partition-title-group">
-              <h2>风控规则与存量业务</h2>
-              <span className="open-maint-pill">常规开放维护</span>
+              <p className="subtle">此处仅记录机构自报建设与运行态。控制实际有效性以「业务与评估」中的抽样与已核验证据为准。</p>
               {riskSavedMsg && (
                 <span role="status" className="saved-inline-pill">
                   <Check size={12} />
@@ -1283,8 +1143,8 @@ export function Archive({
             <div className="risk-top-grid">
               <article className="risk-panel-card">
                 <div className="risk-card-head">
-                  <h3>风控控制能力现状</h3>
-                  <small>点击状态即刻生效，供工作台审单对照</small>
+                  <h3>风控能力自报</h3>
+                  <small>选择后自动保存</small>
                 </div>
                 <div className="capability-matrix">
                   {CAPABILITY_ITEMS.map(({ key, label }) => {
@@ -1437,149 +1297,9 @@ export function Archive({
             </div>
           )}
 
-          {/* Internal Policy Section */}
-          <div className="risk-sub-section">
-            <PrivateKnowledge
-              wid={wid}
-              records={records}
-              heading="机构内部审单口径"
-            />
-          </div>
-
-          {/* Active Corridors & Flows */}
-          <section className="risk-sub-section" aria-label="存量业务路径">
-            <div className="gov-heading">
-              <h2>存量业务路径 · {(records.corridors || []).length}</h2>
-              <Button
-                type="button"
-                size="sm"
-                disabled={activeEntityOptions.length === 0}
-                onClick={() => openAddCorridor()}
-              >
-                <Plus size={14} />
-                新增存量业务路径
-              </Button>
-            </div>
-            {(records.corridors || []).length === 0 ? (
-              <p className="empty gov-empty-box">
-                暂无存量业务路径；点击右上角新增（仅允许引用分区一当前已启用主体与通道）。
-              </p>
-            ) : (
-              <div className="gov-table sheet" tabIndex={0} role="region" aria-label="存量业务路径表">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>路径名称</th>
-                      <th>负责主体</th>
-                      <th>关联流向节点</th>
-                      <th>操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(records.corridors || []).map((c) => {
-                      const cFlows = (records.flows || []).filter(
-                        (f) => f.corridor_id === c.id,
-                      )
-                      const allNames = Object.fromEntries([
-                        ...items(records.entities),
-                        ...items(records.accounts),
-                      ])
-                      return (
-                        <tr key={c.id}>
-                          <td>
-                            <strong>{c.name}</strong>
-                          </td>
-                          <td>{allNames[c.owner_entity_id] || "待核实"}</td>
-                          <td>
-                            {cFlows.length === 0 ? (
-                              <span className="subtle">暂未配置流向节点</span>
-                            ) : (
-                              <ul className="corridor-flow-list">
-                                {cFlows.map((f) => (
-                                  <li key={f.id}>
-                                    <span>{words[f.flow_kind] || f.flow_kind}：</span>
-                                    {[
-                                      f.from_entity_id && allNames[f.from_entity_id],
-                                      f.via_account_id && allNames[f.via_account_id],
-                                      f.to_entity_id && allNames[f.to_entity_id],
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" → ") || "节点待补全"}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </td>
-                          <td>
-                            <div className="gov-actions">
-                              <button
-                                type="button"
-                                onClick={() => openAddCorridor(c)}
-                              >
-                                编辑
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openAddFlow(c.id)}
-                              >
-                                新增流向
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          {plannedTodos.length > 0 && (
-            <section className="risk-sub-section" aria-label="已转入待办事项">
-              <div className="gov-heading">
-                <h2>已转入待办事项 · {plannedTodos.length}</h2>
-              </div>
-              <div className="gov-table sheet">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>待办内容</th>
-                      <th>来源会话</th>
-                      <th>备注</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {plannedTodos.map((td) => (
-                      <tr key={td.id}>
-                        <td>{td.summary}</td>
-                        <td>{td.sessionTitle || "工作台推演"}</td>
-                        <td>{td.note || "待落实前置资质或通道"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-
-          <details className="audit-fold">
-            <summary>
-              <span className="audit-fold-title">
-                控制抽样、证据核验与上游缺口明细（按需展开）
-              </span>
-              <span className="audit-fold-hint">
-                含控制测试、证据状态与上游代理行缺口记录
-              </span>
-            </summary>
-            <div className="audit-fold-body">
-              <Register wid={wid} records={records} refresh={refresh} />
-            </div>
-          </details>
+          <EvidenceRegister wid={wid} records={records} refresh={refresh} />
         </section>
       )}
-
-      {editor && <EditDialog editor={editor} close={() => setEditor(null)} />}
 
       {profileModal && (
         <Modal
@@ -1757,6 +1477,24 @@ export function Archive({
         </Modal>
       )}
     </div>
+  )
+}
+
+function KnowledgeSection({ wid, records, refresh, focusPrivate }: {
+  wid: string
+  records: Record<string, Row[]>
+  refresh: () => Promise<void>
+  focusPrivate: boolean
+}) {
+  const [internal, setInternal] = useState(focusPrivate && !!wid)
+  return (
+    <section className="governance">
+      <div className="gov-tabs" role="group" aria-label="口径来源">
+        <button aria-pressed={!internal} onClick={() => setInternal(false)}>公开法规与标准</button>
+        {!!wid && <button aria-pressed={internal} onClick={() => setInternal(true)}>机构私有口径</button>}
+      </div>
+      {internal ? <PrivateKnowledge wid={wid} records={records} onChange={refresh} /> : <Library />}
+    </section>
   )
 }
 

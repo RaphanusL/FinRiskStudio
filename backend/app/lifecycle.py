@@ -196,9 +196,11 @@ def _summary(path, sessions, assessments, items, shared, changes):
         blockers.extend(verdict["prerequisites"])
         if latest["profile_updated_since_finalized"]:
             changes.append("定稿后机构档案已变更，须复核影响")
-    if assessments and assessments[0]["status"] == "draft":
+    if any(a["status"] == "draft" for a in assessments):
         stage += " · 有待定稿草稿"
-        blockers.extend(assessments[0]["effective_verdict"]["prerequisites"])
+        for assessment in assessments:
+            if assessment["status"] == "draft":
+                blockers.extend(assessment["effective_verdict"]["prerequisites"])
     if sessions:
         blockers.extend(f"{item['label']}：{item['content']}" for item in sessions[0]["working_brief"]
                         if item["status"] != "confirmed")

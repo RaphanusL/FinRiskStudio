@@ -18,22 +18,22 @@ const statuses: Record<string, string> = {
   pending_review: "待复核", confirmed_impact: "已确认影响", false_positive_dismissed: "已排除",
 }
 const reasons: Record<string, string> = {
-  owner_entity_id: "走廊负责主体匹配", from_entity_id: "路径起点主体匹配",
+  owner_entity_id: "业务负责主体匹配", from_entity_id: "路径起点主体匹配",
   to_entity_id: "路径终点主体匹配", issuer_entity_id: "经由账户开户机构匹配",
   legal_holder_entity_id: "账户持有人匹配", instruction_controller_entity_id: "指令控制主体匹配",
   upstream_correspondent_entity_id: "经由上游代理行", via_account_id: "路径经由目标账户",
   shared_upstream_correspondent: "共用上游清算行", entity_jurisdiction: "关联主体属地匹配",
   upstream_jurisdiction: "上游代理行属地匹配", missing_jurisdiction: "关联主体属地待核",
   missing_flow: "缺少支付路径", missing_via_account: "缺少经由账户",
-  missing_upstream_correspondent: "缺少上游代理行", target_corridor: "目标走廊匹配",
+  missing_upstream_correspondent: "缺少上游代理行", target_corridor: "目标业务匹配",
   missing_target_upstream_correspondent: "目标账户的上游代理行未登记，无法排除共用清算行",
-  control_corridor: "控制直接覆盖走廊", control_entity: "控制经关联主体传导",
-  missing_control_coverage: "缺少控制覆盖", unmapped_control: "控制尚未映射至走廊",
+  control_corridor: "控制直接覆盖业务", control_entity: "控制经关联主体传导",
+  missing_control_coverage: "缺少控制覆盖", unmapped_control: "控制尚未映射至业务",
   unmapped_evidence: "证据尚未映射至控制",
 }
 const targets = [
   ["target_entity_id", "目标主体", "entities"], ["target_account_id", "目标账户", "accounts"],
-  ["target_corridor_id", "目标走廊", "corridors"], ["target_control_id", "目标控制", "controls"],
+  ["target_corridor_id", "目标业务", "corridors"], ["target_control_id", "目标控制", "controls"],
   ["target_evidence_id", "目标证据", "evidences"],
 ] as const
 const roles = choices("mlro_compliance", "rail_treasury", "credit_risk", "ops_audit", "tax_dpo_legal", "business_owner")
@@ -60,18 +60,24 @@ type EventDetail = {
   impacts: Impact[]
   knowledge_items: Pick<Knowledge, "id" | "title">[]
 } & Record<(typeof targets)[number][0], string | null>
-type Props = { wid: string; records: Records }
+type Props = { wid: string; records: Records; initial: string; onChange: () => Promise<void>; onBack: () => void }
 
-export function RegWatch({ wid, records }: Props) {
+export function RegWatch({ wid, records, initial, onChange, onBack }: Props) {
   const base = "workspaces/" + wid + "/change-events"
   const [events, list] = useState<Row[] | null>(null),
-    [id, select] = useState(""),
+    [id, select] = useState(initial === "new" || initial === "history" ? "" : initial),
     [detail, show] = useState<EventDetail | null>(null),
     [version, bump] = useState(0),
     [editor, edit] = useState<Editor | null>(null),
     [loadingKnowledge, setLoadingKnowledge] = useState(false),
     [error, fail] = useState("")
-  const refresh = () => bump((v) => v + 1)
+  const refresh = () => {
+    bump((v) => v + 1)
+    void onChange()
+  }
+  useEffect(() => {
+    if (initial === "new") create()
+  }, [initial])
   useEffect(() => {
     let current = true
     api<{ items: Row[] }>(base).then(({ items: entries }) => {
@@ -186,7 +192,7 @@ export function RegWatch({ wid, records }: Props) {
     const canReview = event?.status === "verified_open" &&
       (r.review_status === "pending_review" || r.action_status === "cancelled" || lostEvidence)
     return <article key={r.id} className="impact-entry">
-      <strong>{names[r.corridor_id || ""] || names[r.control_id || ""] || "待定位走廊"}</strong>
+      <strong>{names[r.corridor_id || ""] || names[r.control_id || ""] || "待定位业务"}</strong>
       {r.control_id && r.corridor_id && <small>控制 · {names[r.control_id]}</small>}
       {dependency && <small>{dependency}</small>}
       <p>{reasons[r.reason_code] || "依赖关系待复核"}</p>
@@ -217,7 +223,7 @@ export function RegWatch({ wid, records }: Props) {
 
   return <section>
     <div className="gov-heading"><h2>变更事件{events ? " · " + events.length : ""}</h2>
-      <Button onClick={create}>录入变更</Button>
+      <div className="gov-actions"><button onClick={onBack}>返回收件箱</button><Button onClick={create}>录入变更</Button></div>
     </div>
     {error && <p role="alert" className="gov-alert">{error}</p>}
     {!events?.length ? !error && <p className="empty">{events ? "暂无变更事件" : "正在读取事件…"}</p> :
@@ -243,7 +249,7 @@ export function RegWatch({ wid, records }: Props) {
               [],
               {},
               "POST",
-              "确认来源已人工核验后，系统将自动扫描当前机构档案下的受影响走廊、路径与控制项。",
+              "确认来源已人工核验后，系统将自动扫描当前机构档案下的受影响业务、路径与控制项。",
             )
           }
         >

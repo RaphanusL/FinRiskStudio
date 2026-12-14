@@ -13,6 +13,8 @@ export type Field = {
   options?: Option[]
   required?: boolean
   value?: string
+  emptyLabel?: string
+  maxLength?: number
   selectDefaults?: (selected: string) => Row
 }
 export type Editor = {
@@ -111,7 +113,7 @@ export function EditDialog({
                     })
                   }
                 >
-                  {f.type !== "multiple" && <option value="">请选择</option>}
+                  {f.type !== "multiple" && <option value="">{f.emptyLabel || "请选择"}</option>}
                   {f.options.map(([id, name]) => (
                     <option key={id} value={id}>
                       {name}
@@ -119,7 +121,7 @@ export function EditDialog({
                   ))}
                 </select>
               ) : f.type === "textarea" ? (
-                <textarea rows={4} {...props} />
+                <textarea rows={4} maxLength={f.maxLength} {...props} />
               ) : f.type === "date" ? (
                 <DatePicker
                   ariaLabel={f.label}
@@ -130,6 +132,7 @@ export function EditDialog({
               ) : (
                 <input
                   type={f.type || "text"}
+                  maxLength={f.maxLength}
                   min={f.type === "number" ? 0 : undefined}
                   {...props}
                 />
@@ -160,362 +163,142 @@ export function EditDialog({
   )
 }
 
-const labels: Record<string, string> = {
-  licenses: "已建档牌照",
-  name: "名称",
-  entity_kind: "主体类型",
-  jurisdiction: "属地",
-  entity_id: "持牌主体",
-  license_kind: "牌照类型",
-  scope_desc: "适用范围",
-  valid_from: "生效日",
-  valid_to: "到期日",
-  account_kind: "账户用途",
-  issuer_entity_id: "开户银行/机构",
-  legal_holder_entity_id: "法律户名持有人（归属主体）",
-  instruction_controller_entity_id: "划付指令控制主体",
-  upstream_correspondent_entity_id: "上游美元/外币清算代理行",
-  legal_ownership_status: "法律户名归属核验状态",
-  setoff_waived_status: "银行抵销权放弃条款状态",
-  owner_entity_id: "负责主体",
-  description: "证据说明",
-  sensitivity: "密级",
-  provenance: "材料来源",
-  implementation_status: "实施状态",
-  entity_ids: "关联主体",
-  corridor_ids: "关联走廊",
-  status: "状态",
-  verified_at: "核验时间",
-  verified_note: "核验说明",
-  verification_conclusion: "当前结论",
-  review_due_date: "复核日",
-  test_method: "测试方法",
-  tested_at: "测试日",
-  sample_size: "样本数",
-  scope_covered: "测试范围",
-  conclusion: "结论",
-  findings_note: "测试发现",
-  evidence_id: "支持证据",
-  control_id: "控制",
-  corridor_id: "走廊",
-  reason: "原因",
-  field_name: "字段",
-  value_json: "值",
-  flow_kind: "路径类型",
-  from_entity_id: "起点主体",
-  via_account_id: "经由账户",
-  to_entity_id: "终点主体",
-}
-const fieldsByTable: Record<string, string[]> = {
-  entities: ["name", "entity_kind", "jurisdiction"],
-  licenses: [
-    "entity_id",
-    "license_kind",
-    "scope_desc",
-    "valid_from",
-    "valid_to",
-  ],
-  accounts: [
-    "name",
-    "account_kind",
-    "legal_holder_entity_id",
-    "instruction_controller_entity_id",
-    "issuer_entity_id",
-    "upstream_correspondent_entity_id",
-    "legal_ownership_status",
-    "setoff_waived_status",
-  ],
-  corridors: ["name", "owner_entity_id"],
-  evidences: ["description", "sensitivity", "provenance"],
-  controls: [
-    "name",
-    "scope_desc",
-    "implementation_status",
-    "entity_ids",
-    "corridor_ids",
-  ],
-}
-const visible: Record<string, string[]> = {
-  ...fieldsByTable,
-  entities: ["name", "entity_kind", "jurisdiction", "licenses"],
-  evidences: [
-    "description",
-    "sensitivity",
-    "provenance",
-    "status",
-    "verified_note",
-    "verified_at",
-  ],
-  controls: [
-    "name",
-    "scope_desc",
-    "implementation_status",
-    "verification_conclusion",
-    "review_due_date",
-  ],
-  control_tests: [
-    "control_id",
-    "tested_at",
-    "test_method",
-    "sample_size",
-    "scope_covered",
-    "conclusion",
-    "findings_note",
-    "evidence_id",
-  ],
-  control_impacts: ["control_id", "corridor_id", "conclusion"],
-  upstream_gaps: ["corridor_id", "reason"],
-  facts: ["field_name", "value_json"],
-  flows: ["flow_kind", "from_entity_id", "via_account_id", "to_entity_id", "corridor_id"],
-}
-const enums: Record<string, Option[]> = {
-  sensitivity: choices("public", "internal", "confidential", "restricted_str"),
-  provenance: choices("local_only", "manually_redacted", "synthetic"),
-  implementation_status: choices(
-    "not_built",
-    "designed",
-    "implemented_unverified",
-    "operational",
-  ),
-  test_method: choices(
-    "sampling",
-    "reperformance",
-    "walkthrough",
-    "inquiry_only",
-  ),
-  conclusion: choices(
-    "verified_effective_in_scope",
-    "deficient",
-    "inconclusive",
-  ),
-}
-export function Register({
-  wid,
-  records,
-  refresh,
-}: {
-  wid: string
-  records: Records
-  refresh: () => Promise<void>
-}) {
-  const [table, select] = useState("entities"),
-    [editor, edit] = useState<Editor | null>(null)
-  const base = "workspaces/" + wid + "/"
-  const options: Record<string, Option[]> = {
-    ...enums,
-    entity_ids: items(records.entities),
-    corridor_ids: items(records.corridors),
-    evidence_id: items(records.evidences),
+type Refresh = () => Promise<void>
+export const activeItems = (rows: Row[] = []) =>
+  items(rows.filter((r) => Number(r.is_active) === 1))
+
+export function newBusiness(wid: string, records: Records, created: (id: string) => Promise<void>): Editor {
+  return {
+    title: "新建业务",
+    fields: [
+      { key: "name", label: "业务名称", required: true },
+      { key: "owner_entity_id", label: "负责主体", options: activeItems(records.entities) },
+    ],
+    save: async ({ name, owner_entity_id }) => {
+      const result = await api<{ id: string }>(`workspaces/${wid}/corridors`, "POST", {
+        name: name.trim(), owner_entity_id: owner_entity_id || null,
+      })
+      await created(result.id)
+    },
   }
-  function modify(row?: Row) {
-    const fields = fieldsByTable[table].map((key) => {
-      const multi = key.endsWith("_ids"),
-        fk = key.endsWith("entity_id")
-      const links = (records.control_links || []).filter(
-        (l) => l.control_id === row?.id,
-      )
-      return {
-        key,
-        label: labels[key],
-        type: multi
-          ? "multiple"
-          : key.startsWith("valid_")
-            ? "date"
-            : undefined,
-        options: fk ? items(records.entities) : options[key],
-        required:
-          ["name", "description", "entity_id", "license_kind"].includes(key) ||
-          (table === "controls" && key === "scope_desc"),
-        value: multi
-          ? links
-              .map((l) => l[key.slice(0, -1)])
-              .filter(Boolean)
-              .join("\n")
-          : row?.[key] ||
-            (
-              {
-                sensitivity: "internal",
-                provenance: "local_only",
-                implementation_status: "not_built",
-              } as Row
-            )[key],
-      }
-    })
+}
+
+export function newControl(wid: string, cid: string, records: Records, refresh: Refresh): Editor {
+  return {
+    title: "新增控制",
+    description: "默认适用于本业务。另选关联主体会同时覆盖与该主体相关的业务。两项留空则适用于全机构。",
+    fields: [
+      { key: "name", label: "控制名称", required: true },
+      { key: "scope_desc", label: "适用范围", required: true },
+      { key: "implementation_status", label: "实施状态", value: "not_built",
+        options: choices("not_built", "designed", "implemented_unverified", "operational"), required: true },
+      { key: "corridor_ids", label: "关联业务", type: "multiple", value: cid, options: items(records.corridors) },
+      { key: "entity_ids", label: "关联主体", type: "multiple", options: activeItems(records.entities) },
+    ],
+    save: async (v) => {
+      await api(`workspaces/${wid}/controls`, "POST", {
+        ...v, corridor_ids: lines(v.corridor_ids), entity_ids: lines(v.entity_ids),
+      })
+      await refresh()
+    },
+  }
+}
+
+export function sampleControl(
+  wid: string, control: { id: string; name: string; scope_desc: string }, records: Records, refresh: Refresh,
+): Editor {
+  return {
+    title: "录入控制抽样",
+    description: control.name + " · 判定范围内有效须有已核验证据。",
+    fields: [
+      { key: "tested_at", label: "测试日", type: "date", required: true },
+      { key: "test_method", label: "测试方法", required: true,
+        options: choices("sampling", "reperformance", "walkthrough", "inquiry_only") },
+      { key: "sample_size", label: "样本数", type: "number" },
+      { key: "scope_covered", label: "测试范围", required: true, value: control.scope_desc },
+      { key: "conclusion", label: "结论", required: true,
+        options: choices("verified_effective_in_scope", "deficient", "inconclusive") },
+      { key: "evidence_id", label: "支持证据", options: items(records.evidences?.filter((e) => e.status === "verified")) },
+      { key: "findings_note", label: "测试发现", type: "textarea", required: true },
+      { key: "review_due_date", label: "复核日", type: "date" },
+    ],
+    save: async (v) => {
+      await api(`workspaces/${wid}/controls/${control.id}/tests`, "POST", {
+        ...v, evidence_id: v.evidence_id || null, sample_size: v.sample_size ? Number(v.sample_size) : null,
+        review_due_date: v.review_due_date || null,
+      })
+      await refresh()
+    },
+  }
+}
+
+export function verifyEvidence(wid: string, records: Records, refresh: Refresh, id?: string): Editor {
+  return {
+    title: "核验证据",
+    description: !records.evidences?.length ? "请先在机构档案与知识的风控基线中新增证据底稿。" : undefined,
+    fields: [
+      { key: "id", label: "证据底稿", options: items(records.evidences), value: id, required: true },
+      { key: "verified_note", label: "核验说明", required: true, type: "textarea" },
+    ],
+    save: async ({ id, verified_note }) => {
+      await api(`workspaces/${wid}/evidences/${id}/verify`, "POST", { verified_note })
+      await refresh()
+    },
+  }
+}
+
+export function EvidenceRegister({ wid, records, refresh }: { wid: string; records: Records; refresh: Refresh }) {
+  const [editor, edit] = useState<Editor | null>(null)
+  const base = `workspaces/${wid}/evidences`
+  const evidence = records.evidences || []
+  function add() {
     edit({
-      title: (row ? "编辑" : "新增") + words[table],
-      fields,
+      title: "新增证据",
+      fields: [
+        { key: "description", label: "证据说明", type: "textarea", required: true },
+        { key: "sensitivity", label: "密级", value: "internal", required: true,
+          options: choices("public", "internal", "confidential", "restricted_str") },
+        { key: "provenance", label: "材料来源", value: "local_only", required: true,
+          options: choices("local_only", "manually_redacted", "synthetic") },
+      ],
       save: async (v) => {
-        const body: Record<string, unknown> = {}
-        for (const f of fields) {
-          if (f.type === "multiple") body[f.key] = lines(v[f.key])
-          else if (v[f.key]) body[f.key] = v[f.key]
-          else if (row?.[f.key])
-            body[f.key] = [
-              "entity_kind",
-              "account_kind",
-              "legal_ownership_status",
-              "setoff_waived_status",
-            ].includes(f.key)
-              ? "unknown"
-              : null
-        }
-        await api(
-          base + table + (row ? "/" + row.id : ""),
-          row ? "PATCH" : "POST",
-          body,
-        )
+        await api(base, "POST", v)
         await refresh()
       },
     })
   }
-  function sample(r: Row) {
-    const fields = [
-      "tested_at",
-      "test_method",
-      "sample_size",
-      "scope_covered",
-      "conclusion",
-      "evidence_id",
-      "findings_note",
-      "review_due_date",
-    ].map((key) => ({
-      key,
-      label: labels[key],
-      options: options[key],
-      type:
-        key === "sample_size"
-          ? "number"
-          : ["tested_at", "review_due_date"].includes(key)
-            ? "date"
-            : "text",
-      required: !["sample_size", "evidence_id", "review_due_date"].includes(
-        key,
-      ),
-      value: key === "scope_covered" ? r.scope_desc : "",
-    }))
+  function change(row: Row, op: string, title: string) {
     edit({
-      title: "录入控制抽样",
-      fields,
-      save: async (v) => {
-        await api(base + "controls/" + r.id + "/tests", "POST", {
-          ...v,
-          evidence_id: v.evidence_id || null,
-          sample_size: v.sample_size ? Number(v.sample_size) : null,
-          review_due_date: v.review_due_date || null,
-        })
+      title, fields: [], submit: title,
+      description: `「${row.description}」将失效，关联控制需复核。`,
+      save: async () => {
+        await api(`${base}/${row.id}/${op}`, "POST")
         await refresh()
       },
     })
   }
-  function evidence(r: Row, op: string, title: string) {
-    edit({
-      title,
-      fields:
-        op === "verify"
-          ? [
-              {
-                key: "verified_note",
-                label: "核验说明",
-                required: true,
-                type: "textarea",
-              },
-            ]
-          : [],
-      submit: title,
-      save: async (v) => {
-        await api(base + "evidences/" + r.id + "/" + op, "POST", v)
-        await refresh()
-      },
-    })
-  }
-  const names = Object.fromEntries(
-    ["entities", "accounts", "corridors", "controls", "evidences"].flatMap(
-      (t) => items(records[t]),
-    ),
-  )
-  const cols = visible[table]
-  const totalCols = cols.length + (fieldsByTable[table] ? 1 : 0)
   return (
-    <section className="registry">
-      <div className="gov-tabs">
-        {Object.keys(visible).map((t) => {
-          const count = records[t]?.length || 0
-          return (
-            <button
-              key={t}
-              aria-pressed={t === table}
-              onClick={() => select(t)}
-            >
-              <span>{words[t]}</span>
-              {count > 0 && <span className="tab-count">{count}</span>}
-            </button>
-          )
-        })}
-      </div>
+    <section aria-label="证据底稿库">
       <div className="gov-heading">
-        <h2>{words[table]}</h2>
-        {fieldsByTable[table] && (
-          <Button onClick={() => modify()}>新增{words[table]}</Button>
-        )}
+        <h2>证据底稿库</h2>
+        <Button onClick={add}>新增证据</Button>
       </div>
-      <div className="gov-table sheet">
+      <div className="gov-table">
         <table>
-          <thead>
-            <tr>
-              {cols.map((k) => (
-                <th key={k}>{labels[k]}</th>
-              ))}
-              {fieldsByTable[table] && <th>操作</th>}
-            </tr>
-          </thead>
+          <thead><tr>{["证据说明", "密级与来源", "状态", "核验说明与时间", "操作"].map((label) => <th key={label}>{label}</th>)}</tr></thead>
           <tbody>
-            {!records[table]?.length && (
-              <tr>
-                <td colSpan={totalCols} className="table-empty-cell">
-                  暂无{words[table]}记录
-                </td>
-              </tr>
-            )}
-            {(records[table] || []).map((r, i) => (
-              <tr key={r.id || i}>
-                {cols.map((k) => (
-                  <td key={k}>
-                    {k === "licenses"
-                      ? (records.licenses || [])
-                          .filter((l) => l.entity_id === r.id)
-                          .map((l) => l.license_kind)
-                          .join("、") || "—"
-                      : k === "verified_at" && r[k]
-                        ? r[k].replace("T", " ").slice(0, 19)
-                        : names[r[k]] ||
-                          words[r[k]] ||
-                          r[k] ||
-                          (String(r[k]) === "0" ? "0" : "—")}
-                  </td>
-                ))}
-                {fieldsByTable[table] && (
-                  <td>
-                    <div className="gov-actions">
-                      <button onClick={() => modify(r)}>编辑</button>
-                      {table === "controls" && (
-                        <button onClick={() => sample(r)}>录入抽样</button>
-                      )}
-                      {table === "evidences" &&
-                        [
-                          ["verify", "核验"],
-                          ["expire", "标为到期"],
-                          ["withdraw", "撤回证据"],
-                        ].map(([op, title]) => (
-                          <button
-                            key={op}
-                            onClick={() => evidence(r, op, title)}
-                          >
-                            {title}
-                          </button>
-                        ))}
-                    </div>
-                  </td>
-                )}
+            {!evidence.length && <tr><td colSpan={5} className="table-empty-cell">暂无证据底稿</td></tr>}
+            {evidence.map((r) => (
+              <tr key={r.id}>
+                <td>{r.description}</td>
+                <td>{words[r.sensitivity]}<small>{words[r.provenance]}</small></td>
+                <td>{words[r.status]}</td>
+                <td>{r.verified_note || "—"}<small>{r.verified_at?.replace("T", " ").slice(0, 19)}</small></td>
+                <td><div className="gov-actions">
+                  <button onClick={() => edit(verifyEvidence(wid, records, refresh, r.id))}>核验</button>
+                  <button onClick={() => change(r, "expire", "标为到期")}>标为到期</button>
+                  <button onClick={() => change(r, "withdraw", "撤回证据")}>撤回证据</button>
+                </div></td>
               </tr>
             ))}
           </tbody>

@@ -60,10 +60,12 @@ export function PrivateKnowledge({
   wid,
   records,
   heading = "机构内部审单口径",
+  onChange,
 }: {
   wid: string
   records: Records
   heading?: string
+  onChange?: () => Promise<void>
 }) {
   const path = "workspaces/" + wid + "/private-knowledge"
   const [rows, list] = useState<Knowledge[] | null>(null),
@@ -86,6 +88,7 @@ export function PrivateKnowledge({
         await api(path + (row ? "/" + row.id : "") + (supersede ? "/supersede" : ""),
           row && !supersede ? "PATCH" : "POST", knowledgeBody(v))
         refresh((n) => n + 1)
+        void onChange?.()
       },
     })
   }

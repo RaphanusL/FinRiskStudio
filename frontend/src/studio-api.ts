@@ -64,6 +64,7 @@ export type Status = {
 }
 
 export type Issue = {
+  original_summary?: string
   summary: string
   issue_category?: string
   risk_domain: string
@@ -154,6 +155,9 @@ export type ProposalRoute =
   | "active_corridor"
 
 export type Cards = {
+  effective_verdict?: EffectiveVerdict
+  verification_status?: VerificationStatus
+  original_answer?: string
   assessment_issues: Issue[]
   client_advisories: {
     summary: string
@@ -196,11 +200,169 @@ export type Turn = {
 }
 
 export type Session = {
+  corridor_id: string | null
+  working_brief: WorkingBriefItem[]
   id: string
   title: string
   workspace_id: string | null
   session_mode?: SessionMode
   sandbox_overlay_json?: string | null
+}
+
+export type WorkingBriefItem = {
+  id: string
+  label: string
+  content: string
+  status: "confirmed" | "claimed" | "assumed" | "open"
+}
+export const briefLabels: Record<WorkingBriefItem["status"], string> = {
+  confirmed: "已确认", claimed: "当事人陈述", assumed: "推演假设", open: "待核",
+}
+
+export type EffectiveVerdict = {
+  gate_effect: "hard_block" | "verify_before_launch" | "commercial_mitigation" | "routine_check"
+  label: string
+  overridden_from_prose: boolean
+  override_reason: string
+  prerequisites: string[]
+}
+export type VerificationStatus = "verified_clean" | "verified_with_conditions" | "verified_with_alerts"
+export const verificationLabels: Record<VerificationStatus, string> = {
+  verified_clean: "复核通过",
+  verified_with_conditions: "复核完成 · 含前置条件",
+  verified_with_alerts: "复核完成 · 含阻断或警示",
+}
+export type DecisionStatus = "no_decisions" | "partially_decided" | "fully_decided"
+export const decisionLabels: Record<DecisionStatus, string> = {
+  no_decisions: "已归档 · 尚未录入决策",
+  partially_decided: "部分议题已决策",
+  fully_decided: "已决策定稿",
+}
+export type AssessmentSummary = {
+  id: string
+  status: "draft" | "finalized"
+  session_id: string | null
+  corridor_id: string | null
+  title: string | null
+  assessment_date: string
+  finalized_at: string | null
+  prev_assessment_id: string | null
+  profile_snapshot_id: string | null
+  profile_snapshot_label: string | null
+  contains_policy_waiver: number
+  profile_updated_since_finalized: number
+  decision_status: DecisionStatus
+  effective_verdict: EffectiveVerdict
+}
+
+export type BusinessFlow = {
+  id: string
+  corridor_id: string
+  corridor_name: string
+  flow_kind: string
+  attributes_json: string
+  from_entity_id: string | null
+  from_entity_name: string | null
+  to_entity_id: string | null
+  to_entity_name: string | null
+  via_account_id: string | null
+  via_account_name: string | null
+  via_account_active: number | null
+  issuer_entity_id: string | null
+  legal_holder_entity_id: string | null
+  instruction_controller_entity_id: string | null
+  upstream_correspondent_entity_id: string | null
+  upstream_correspondent_name: string | null
+  upstream_gap: "missing_via_account" | "missing_upstream_correspondent" | null
+}
+export type ControlReview = {
+  id: string
+  workspace_id: string
+  name: string
+  scope_desc: string
+  implementation_status: string
+  verification_conclusion: string
+  evidence_id: string | null
+  evidence_status: string | null
+  last_verified_at: string | null
+  review_due_date: string | null
+  latest_test: {
+    id: string
+    control_id: string
+    tested_at: string
+    test_method: string
+    sample_size: number | null
+    scope_covered: string
+    conclusion: string
+    evidence_id: string | null
+    findings_note: string
+    recorded_at: string
+    workspace_id: string
+  } | null
+  deficient: boolean
+  evidence_expired: boolean
+  review_overdue: boolean
+  needs_retest: boolean
+  remediation_closed: boolean
+}
+export const inboxLabels = {
+  pending_proposals: "待审提议",
+  planned_todos: "计划前提",
+  regwatch_impacts: "变更排查",
+  remediation_actions: "整改待办",
+  control_retests_and_expiries: "控制复测与到期",
+}
+export type InboxKind = keyof typeof inboxLabels
+export type InboxCounts = Record<InboxKind | "total", number>
+export type InboxItem = {
+  id: string
+  summary: string
+  corridor_id: string | null
+  corridor_ids: string[]
+  source_url: string
+  close_condition: string
+  overdue: boolean
+  owner_role?: string | null
+  due_date?: string | null
+} & (
+  | { kind: "pending_proposals"; source_type: "fact_proposal"; session_id: string
+      proposal_route: ProposalRoute; source_message_id: string | null; status: "pending"; created_at: string }
+  | { kind: "planned_todos"; source_type: "fact"; session_id: string | null; proposal_id: string | null
+      note?: string | null; state_layer: string; epistemic_status: string; recorded_at: string }
+  | { kind: "regwatch_impacts"; source_type: "change_event"; impacts: Row[]; status: string
+      change_type: string; published_on: string | null; effective_on: string | null; target_corridor_id: string | null }
+  | { kind: "remediation_actions"; source_type: "action"; assessment_id: string | null; event_id: string | null
+      issue_id: string | null; control_id: string | null; description: string; status: "open" | "in_progress" }
+  | ({ kind: "control_retests_and_expiries" } & (
+      | ({ source_type: "control" } & ControlReview)
+      | { source_type: "private_knowledge"; entity_id: string | null }
+      | { source_type: "license"; entity_id: string; renewal_due_date: string | null; valid_to: string | null }
+      | { source_type: "account" }
+    ))
+)
+export type InboxResponse = { items: InboxItem[]; counts: InboxCounts }
+export type FourLineSummary = {
+  current_stage: string
+  recent_changes: string[]
+  evidence_and_owners: { counts: InboxCounts; nearest_due_date: string | null; owner_roles: string[] }
+  judgment_breakers: string[]
+}
+export type BusinessSummary = {
+  id: string
+  name: string
+  owner_entity_id: string | null
+  owner_entity_name: string | null
+  flows: BusinessFlow[]
+  last_activity_at: string | null
+  four_line_summary: FourLineSummary
+}
+export type BusinessDetail = BusinessSummary & {
+  sessions: (Pick<Session, "id" | "title" | "corridor_id" | "working_brief" | "session_mode"> & {
+    created_at: string; last_activity_at: string; hypothesis_prerequisites: string[]
+  })[]
+  assessments: AssessmentSummary[]
+  pending_items: InboxItem[]
+  controls: (ControlReview & { applicable_scope: "corridor" | "entity" | "workspace" })[]
 }
 
 // Packet 4A/4B org profile types
@@ -247,7 +409,6 @@ export type CapabilityKey =
   | "str_reporting"
 
 export type CapabilityStatus =
-  | "verified_effective"
   | "live_unverified"
   | "manual_review"
   | "not_equipped"
@@ -660,7 +821,6 @@ export const CAPABILITY_STATUS_OPTIONS: {
   value: CapabilityStatus
   label: string
 }[] = [
-  { value: "verified_effective", label: "已验证有效" },
   { value: "live_unverified", label: "已上线待验证" },
   { value: "manual_review", label: "人工审核" },
   { value: "not_equipped", label: "尚未具备" },
@@ -718,7 +878,7 @@ export const words: Record<string, string> = {
   reviewing: "独立判断核验中",
   cancelled: "已中断",
   failed: "核验未完成",
-  complete: "核验完成",
+  complete: "复核结束",
   control_tests: "抽样历史",
   control_impacts: "控制影响",
   upstream_gaps: "上游依赖缺口",
@@ -828,7 +988,6 @@ export const words: Record<string, string> = {
   primary_active: "可用（主用通道）",
   verified_standby: "可用（备用通道）",
   signed_unverified: "已签约待验证",
-  verified_effective: "已验证有效",
   live_unverified: "已上线待验证",
   manual_review: "人工审核",
   not_equipped: "尚未具备",

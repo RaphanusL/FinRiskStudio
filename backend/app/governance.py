@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, timezone
 import re
+import sqlite3
 from uuid import uuid4
 from typing import Literal
 
@@ -530,6 +531,17 @@ def register_governance(db, store=None, adapter=None):
                     if obj["kind"] == kind:
                         _insert_object(db(), wid, obj, ids)
         return {"workspace_id": wid, "resolved_refs": ids}
+
+    @api.delete("/workspaces/{wid}/flows/{key}")
+    async def delete_flow(wid: str, key: str):
+        with atomic(db()):
+            try:
+                deleted = db().execute("DELETE FROM flows WHERE workspace_id=? AND id=?", (wid, key))
+            except sqlite3.IntegrityError as exc:
+                raise HTTPException(409, "路径已被事实、评估或变更排查引用，不能删除") from exc
+            if not deleted.rowcount:
+                raise HTTPException(404, "业务路径不存在")
+        return {"id": key}
 
     @api.post("/workspaces/{wid}/{table}")
     async def add(wid: str, table: str, body: dict):

@@ -496,6 +496,7 @@ function Canvas({
       {legendNote && <p className="graph-legend-note">{legendNote}</p>}
       <div ref={box} className="graph-box" data-testid="graph">
         <ReactFlow
+          proOptions={{ hideAttribution: true }}
           nodes={nodes}
           edges={edges}
           nodeTypes={partyTypes}

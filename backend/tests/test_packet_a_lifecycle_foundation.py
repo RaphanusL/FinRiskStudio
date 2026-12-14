@@ -458,6 +458,35 @@ def test_8_inbox_business_aggregation_and_independent_closure(studio):
     assert expired["id"] == control and expired["evidence_expired"]
 
 
+def test_business_summary_keeps_every_draft_after_newer_final(studio):
+    s = studio
+    prerequisites = []
+    for name in ("甲方合作协议", "乙方备付专户"):
+        sid = s.session(working_brief=[dict(BRIEF, status="assumed", content=name)])
+        turn, _ = s.ask(sid)
+        s.promote(turn)
+        prerequisites.extend(turn["effective_verdict"]["prerequisites"])
+    latest, _ = s.ask(s.session())
+    s.req("POST", f"assessments/{s.promote(latest)}/finalize")
+    summary = s.req("GET", s.base + "businesses/" + s.a)["four_line_summary"]
+    assert ("有待定稿草稿" in summary["current_stage"] and len(set(prerequisites)) >= 2
+            and set(prerequisites) <= set(summary["judgment_breakers"]))
+
+
+def test_delete_only_unused_flow_in_own_workspace(studio):
+    s = studio
+    path = s.base + "flows/" + s.flow
+    other = s.req("POST", "workspaces", {"name": "其他机构"})["id"]
+    s.req("DELETE", f"workspaces/{other}/flows/{s.flow}", status=404)
+    s.req("DELETE", path)
+    assert not s.req("GET", s.base + "businesses/" + s.a)["flows"]
+    linked = s.req("POST", s.base + "flows", dict(corridor_id=s.a, flow_kind="fund_flow"))["id"]
+    s.db.execute("""INSERT INTO facts(id,workspace_id,flow_id,field_name,value_json,state_layer,epistemic_status)
+                    VALUES('used',?,?,'note','{}','planned','assumed')""", (s.wid, linked))
+    s.req("DELETE", s.base + "flows/" + linked, status=409)
+    assert s.req("GET", s.base + "businesses/" + s.a)["flows"][0]["id"] == linked
+
+
 def test_8b_expiry_boundaries_shared_dependency_and_activity(studio):
     s = studio
     s.req("PATCH", s.base + "flows/" + s.flow, {"via_account_id": s.ids["银行B"]})

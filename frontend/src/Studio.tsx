@@ -1,74 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import {
-  Workflow,
-  SquarePen,
-  Activity,
-  ArrowUp,
-  Copy,
-  Check,
-  Pencil,
-  Trash2,
-  SlidersHorizontal,
-  GitBranch,
-  Layers,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  ClipboardList,
-  AlertTriangle,
-  CalendarClock,
-  ShieldAlert,
-  Building2,
-  Maximize2,
-  Minimize2,
-  Plus,
+  CheckCircle2, Pencil,
+  SlidersHorizontal, SquarePen, Trash2, Workflow,
 } from "lucide-react"
 import { Button } from "./components/ui/button"
 import { Modal } from "./components/ui/dialog"
-import { CustomSelect } from "./components/ui/select"
-import { DatePicker } from "./components/ui/date-picker"
-import { EditDialog, items, type Editor } from "./Governance"
-import { Assessments } from "./Assessments"
-import { Archive, Library } from "./WorkspaceData"
-import { PrivateKnowledge } from "./PrivateKnowledge"
-import { RegWatch } from "./RegWatch"
+import { EditDialog, newBusiness, type Editor, type Records } from "./Governance"
+import { OrganizationMenu } from "./OrganizationMenu"
 import { ModelDialog } from "./ModelDialog"
-import { SafeMarkdown } from "./SafeMarkdown"
-import { Graph } from "./Graph"
-import { OnboardingWizard } from "./OnboardingWizard"
 import { ProfileDiffModal } from "./ProfileDiffModal"
-import type { GraphDetail, Link, Party } from "./graph-data"
+import { WorkbenchComposer } from "./WorkbenchComposer"
+import { WorkbenchRail } from "./WorkbenchRail"
+import { TurnAnswer } from "./TurnAnswer"
+import { WorkingBrief } from "./WorkingBrief"
+import type { BusinessSelection } from "./BusinessHubPage"
+import type { InboxSelection } from "./InboxReviewPage"
+import type { ArchiveTab } from "./WorkspaceData"
 import {
-  api,
-  computeProfileReminders,
-  errText,
-  gateSubtitles,
-  gateTitles,
-  liabilityPhrases,
-  parseJsonArray,
-  recordsToDraft,
-  words,
-  DEFAULT_SANDBOX_OVERLAY,
-  parseSandboxOverlay,
-  type AppliedPolicy,
-  type ProfileDiffPreview,
-  type ProfileDraftPayload,
-  type ProposalRoute,
-  type Session,
-  type SessionMode,
-  type SandboxOverlay,
-  type OptionCard,
-  type TurnTopology,
-  type Workspace,
-  type RuntimeIdentity,
-  type Status,
-  type Snapshot,
-  type Row,
-  type Turn,
-  type Cards,
+  api, errText, recordsToDraft, words, DEFAULT_SANDBOX_OVERLAY,
+  parseSandboxOverlay, type ProfileDiffPreview, type ProfileDraftPayload, type ProposalRoute,
+  type Session, type SessionMode, type SandboxOverlay, type OptionCard, type Workspace,
+  type Status, type Snapshot, type Row, type Turn, type InboxResponse, type WorkingBriefItem,
 } from "./studio-api"
 
-const PRESET_JURISDICTIONS = ["SG", "EU", "US", "CN", "GB", "AE"] as const
+const OnboardingWizard = lazy(() => import("./OnboardingWizard").then((m) => ({ default: m.OnboardingWizard })))
+const BusinessHubPage = lazy(() => import("./BusinessHubPage").then((m) => ({ default: m.BusinessHubPage })))
+const InboxReviewPage = lazy(() => import("./InboxReviewPage").then((m) => ({ default: m.InboxReviewPage })))
+const Archive = lazy(() => import("./WorkspaceData").then((m) => ({ default: m.Archive })))
+const pages = ["工作台", "业务与评估", "待办与复核", "机构档案与知识"] as const
+type Page = typeof pages[number]
 
 type ExampleScenario = {
   id: string
@@ -113,315 +73,6 @@ const EXAMPLE_SCENARIOS: ExampleScenario[] = [
   },
 ]
 
-const REVIEW_ELEMENT_CHIPS: {
-  id: string
-  label: string
-  detect: RegExp
-  snippet: string
-}[] = [
-  {
-    id: "trade_mode",
-    label: "贸易监管方式",
-    detect: /0110|1039|9610|9710|9810|一般贸易|市场采购|转口|跨境电商|离岸/,
-    snippet: "【贸易方式：0110 一般贸易 / 1039 市场采购】",
-  },
-  {
-    id: "fund_settlement",
-    label: "资金链与结汇落点",
-    detect: /代收|电汇|同名|结汇|外汇账户|外汇户|隔离专户|VA|原币|划付/,
-    snippet:
-      "【资金链与结汇端：买方电汇 → 我方持牌收款户 → 境内出口商同名商业银行外汇户自行结汇】",
-  },
-  {
-    id: "goods_route",
-    label: "物理货流与品类",
-    detect: /直发|海运|空运|转运|过境|提单|报关单|家电|机械|电子|贵金属|百货/,
-    snippet: "【物理货流与品类：境内港口直发买方目的港（非经港卸货转运），普货品类且单证齐全】",
-  },
-  {
-    id: "decision_action",
-    label: "本次拟决定动作",
-    detect: /核验|准入|立项|放款|承做|止付|退汇|宣传|解付|开通/,
-    snippet: "【拟定动作：核验我方承做边界、单笔核对要点及在途资金风险】",
-  },
-]
-
-function flowKindToLayer(flowKind: string): Link["layer"] {
-  if (flowKind === "fund_flow") return "资金"
-  if (flowKind === "goods_flow") return "货流"
-  return "控制"
-}
-
-function cleanClientTopoName(raw: string): {
-  cleanName: string
-  extractedTradeTag: string
-} {
-  let text = (raw || "").trim()
-  let extractedTradeTag = ""
-  const commaMatch = text.match(/^([^，,()（）]+)[，,]\s*(.+)$/)
-  if (commaMatch) {
-    const [, head, tail] = commaMatch
-    if (/0110|1039|9610|9710|9810|一般贸易|市场采购|跨境电商|转口/.test(tail)) {
-      extractedTradeTag = tail.trim()
-      text = head.trim()
-    }
-  }
-  text = text
-    .replace(
-      /[（(][^()（）]{0,24}(?:自行结汇|银行端结汇|原币入账|待核实)[^()（）]{0,12}[）)]/g,
-      "",
-    )
-    .replace(
-      /[（(]?\s*同名(?:商业)?(?:银行)?外汇(?:结算)?(?:账户|户)\s*[）)]?/g,
-      "（同名银行外汇户）",
-    )
-    .replace(/（+([^（）]+)）+/g, "（$1）")
-    .trim()
-  return { cleanName: text, extractedTradeTag }
-}
-
-const PURE_REGION_TO_BUYER: Record<string, string> = {
-  欧盟: "欧盟买方",
-  欧洲: "欧洲买方",
-  东南亚: "东南亚买方",
-  中东: "中东买方",
-  美国: "美国买方",
-  英国: "英国买方",
-  德国: "德国买方",
-}
-
-function buildTopologyFixture(
-  topology: TurnTopology | null | undefined,
-  contextLabel: string,
-  idPrefix: string,
-): { nodes: Party[]; links: Link[] } {
-  const rawNodes = topology?.nodes || []
-  const rawEdges = topology?.edges || []
-
-  // Self-heal legacy / noisy topologies (e.g. "欧盟，0110 一般贸易" or split "境内出口商" vs "境内出口商同名商业银行外汇账户")
-  const idRemap = new Map<string, string>()
-  const extractedEdgeTagByNode = new Map<string, string>()
-  const dedupedNodes: {
-    id: string
-    name: string
-    role: string
-    jurisdiction?: string | null
-    is_hypothetical: boolean
-  }[] = []
-
-  for (const n of rawNodes) {
-    const { cleanName, extractedTradeTag } = cleanClientTopoName(n.name)
-    if (extractedTradeTag) {
-      extractedEdgeTagByNode.set(n.id, extractedTradeTag)
-    }
-    if (!cleanName || /^(?:0110|1039|一般贸易|市场采购)$/.test(cleanName)) {
-      continue
-    }
-    const regionBuyer = PURE_REGION_TO_BUYER[cleanName]
-    const existing = dedupedNodes.find((cand) => {
-      if (cand.name.toLowerCase() === cleanName.toLowerCase()) return true
-      if (
-        regionBuyer &&
-        (cand.name.includes("买方") || (cand.role || "").includes("买方")) &&
-        (!n.jurisdiction || !cand.jurisdiction || n.jurisdiction === cand.jurisdiction)
-      ) {
-        return true
-      }
-      if (
-        (cleanName.includes("买方") || (n.role || "").includes("买方")) &&
-        PURE_REGION_TO_BUYER[cand.name]
-      ) {
-        return true
-      }
-      // Merge "境内出口商" with "境内出口商（同名银行外汇户）"
-      const isSellerA = /出口商|出口贸易商|供货商|供货方/.test(cleanName) && !/MSO|MPI|支付机构/i.test(cleanName)
-      const isSellerB = /出口商|出口贸易商|供货商|供货方/.test(cand.name) && !/MSO|MPI|支付机构/i.test(cand.name)
-      if (isSellerA && isSellerB) {
-        const baseA = cleanName.replace(/（[^（）]*）|\([^()]*\)|同名.*|银行.*|外汇.*/g, "").trim()
-        const baseB = cand.name.replace(/（[^（）]*）|\([^()]*\)|同名.*|银行.*|外汇.*/g, "").trim()
-        if (baseA && baseB && (baseA === baseB || baseA.includes(baseB) || baseB.includes(baseA))) {
-          return true
-        }
-      }
-      return false
-    })
-
-    if (existing) {
-      idRemap.set(n.id, existing.id)
-      if (!n.is_hypothetical) existing.is_hypothetical = false
-      if (cleanName.length > existing.name.length && cleanName.includes("（")) {
-        existing.name = cleanName
-      }
-      continue
-    }
-
-    const finalName = regionBuyer || cleanName
-    idRemap.set(n.id, n.id)
-    dedupedNodes.push({
-      id: n.id,
-      name: finalName,
-      role: n.role || (regionBuyer ? "境外买方/付款方" : ""),
-      jurisdiction: n.jurisdiction,
-      is_hypothetical: Boolean(n.is_hypothetical),
-    })
-  }
-
-  const nodes: Party[] = dedupedNodes.map((n) => ({
-    id: n.id,
-    name: n.name,
-    code: [
-      n.is_hypothetical ? "对话提及" : "已建档",
-      n.jurisdiction,
-      n.role || "参与主体",
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    hypothetical: Boolean(n.is_hypothetical),
-    detail: {
-      title: n.name,
-      records: [
-        [
-          "节点来源",
-          n.is_hypothetical
-            ? "对话提及或拟接入主体（未写入正式档案）"
-            : "已建档机构主体 / 账户",
-        ],
-        ["业务角色", n.role || "待核实"],
-        ["所属法域", n.jurisdiction || "待核实"],
-        ["所属视图", contextLabel],
-      ],
-    },
-  }))
-
-  const nodeById = new Map(dedupedNodes.map((n) => [n.id, n]))
-  const seenEdgeKeys = new Set<string>()
-  const links: Link[] = []
-
-  rawEdges.forEach((e, idx) => {
-    const srcId = idRemap.get(e.source)
-    const dstId = idRemap.get(e.target)
-    if (!srcId || !dstId || srcId === dstId) return
-    const srcNode = nodeById.get(srcId)
-    const dstNode = nodeById.get(dstId)
-    if (!srcNode || !dstNode) return
-    const layer = flowKindToLayer(e.flow_kind)
-    const dedupKey = `${srcId}->${dstId}:${layer}`
-    if (seenEdgeKeys.has(dedupKey)) return
-    seenEdgeKeys.add(dedupKey)
-
-    const flowLabel = words[e.flow_kind] || e.flow_kind
-    const tradeHint =
-      extractedEdgeTagByNode.get(e.target) ||
-      extractedEdgeTagByNode.get(e.source) ||
-      ""
-    let action = (e.label || "").trim()
-    if (!action || action === "资金划付" || action === "跨境资金流") {
-      if (srcNode.name.includes("买方") || srcNode.role.includes("买方")) {
-        action = "买方电汇货款"
-      } else if (/同名|出口商|供货|商户/.test(dstNode.name)) {
-        action = "代收直付同名外汇户"
-      } else {
-        action = "跨境资金划付"
-      }
-    } else if (action === "货物流向" && tradeHint) {
-      action = `${tradeHint}直发`
-    }
-    const routeLabel = `${srcNode.name} → ${dstNode.name}`
-    const isHyp = Boolean(
-      e.is_hypothetical || srcNode.is_hypothetical || dstNode.is_hypothetical,
-    )
-    links.push({
-      id: e.id || `${idPrefix}-edge-${idx}`,
-      from: srcId,
-      to: dstId,
-      layer,
-      routeLabel,
-      actionLabel: action,
-      title: `${routeLabel}（${action}）`,
-      evidence: `${flowLabel} · ${action} · ${isHyp ? "实时拆解/拟议路径（未入账）" : "已建档路径"}`,
-      hypothetical: isHyp,
-    })
-  })
-  return { nodes, links }
-}
-
-function buildPreviewFixture(option: OptionCard): { nodes: Party[]; links: Link[] } {
-  return buildTopologyFixture(
-    option.preview_topology,
-    `${option.option_id} · ${option.title}`,
-    option.option_id,
-  )
-}
-
-function buildWorkspaceFixture(records: Record<string, Row[]>): {
-  nodes: Party[]
-  links: Link[]
-} {
-  const entities = records.entities || []
-  const accounts = records.accounts || []
-  const licenses = records.licenses || []
-  const nodes: Party[] = [...entities, ...accounts].map((r) => {
-    const rawKind = r.entity_kind || r.account_kind || ""
-    const kindLabel =
-      rawKind === "unknown" ? "类型待核" : words[rawKind] || rawKind || "主体"
-    return {
-      id: r.id,
-      name: r.name,
-      code: kindLabel,
-      hypothetical: false,
-      detail: {
-        title: r.name,
-        records: [
-          ["类型", kindLabel],
-          ["属地", r.jurisdiction || "待核实"],
-          [
-            "牌照",
-            licenses
-              .filter((l) => l.entity_id === r.id)
-              .map((l) => l.license_kind)
-              .join("、") || "待核实",
-          ],
-        ],
-      },
-    }
-  })
-  const nameMap = new Map(nodes.map((n) => [n.id, n.name]))
-  const links: Link[] = []
-  for (const f of records.flows || []) {
-    const route = [f.from_entity_id, f.via_account_id, f.to_entity_id].filter(
-      (id) => nameMap.has(id),
-    )
-    const flowLabel = words[f.flow_kind] || f.flow_kind
-    const layer = flowKindToLayer(f.flow_kind)
-    for (let i = 1; i < route.length; i++) {
-      const fromName = nameMap.get(route[i - 1]) || route[i - 1]
-      const toName = nameMap.get(route[i]) || route[i]
-      links.push({
-        id: f.id + i,
-        from: route[i - 1],
-        to: route[i],
-        layer,
-        title:
-          f.flow_kind === "fund_flow" || f.flow_kind === "goods_flow"
-            ? `${fromName} → ${toName}`
-            : `${fromName} → ${toName}（${flowLabel}）`,
-        evidence: `${flowLabel} · 已确认路径`,
-        hypothetical: false,
-      })
-    }
-  }
-  return { nodes, links }
-}
-
-function formatClientAdvisories(advisories: Cards["client_advisories"]): string {
-  return advisories
-    .map(
-      (a, idx) =>
-        `${idx + 1}. ${a.summary}\n影响：${a.merchant_impact}\n建议动作：${a.suggested_client_adjustment}`,
-    )
-    .join("\n\n")
-}
-
 async function writeClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
     try {
@@ -444,28 +95,6 @@ async function writeClipboard(text: string): Promise<void> {
 
 function defaultWorkspaceId(list: Workspace[]): string {
   return list.find((w) => Number(w.is_default) === 1)?.id || list[0]?.id || ""
-}
-
-const PROPOSAL_ROUTE_LABELS: Record<
-  ProposalRoute,
-  { pill: string; button: string }
-> = {
-  profile_unknown_fill: {
-    pill: "补全待核实属性",
-    button: "核对并更新机构档案",
-  },
-  planned_todo: {
-    pill: "拟拓展前置事项",
-    button: "转为待办事项",
-  },
-  internal_policy: {
-    pill: "审单规则沉淀",
-    button: "归入内部口径",
-  },
-  active_corridor: {
-    pill: "存量业务路径",
-    button: "归入存量业务路径",
-  },
 }
 
 function mergeUnknownFillProposal(
@@ -533,29 +162,13 @@ function makeSessionTitle(raw: string): string {
   return slice + "…"
 }
 
-function formatProposalObject(fields: Row): string {
-  const label =
-    fields.name ||
-    fields.license_kind ||
-    fields.field_name ||
-    fields.description ||
-    (fields.flow_kind ? words[fields.flow_kind] || fields.flow_kind : "")
-  if (fields.value === undefined) return label
-  const val =
-    typeof fields.value === "string"
-      ? fields.value
-      : JSON.stringify(fields.value)
-  return label ? `${label}：${val}` : val
-}
-
 export function App() {
-  const [page, view] = useState("工作台"),
+  const [page, view] = useState<Page>("工作台"),
     [sessions, list] = useState<Session[]>([]),
     [spaces, setSpaces] = useState<Workspace[]>([]),
     [wid, workspace] = useState(""),
     [records, archive] = useState<Record<string, Row[]>>({})
   const [status, configure] = useState<Status | null>(null),
-    [identity, setIdentity] = useState<RuntimeIdentity | null>(null),
     [settings, open] = useState(false),
     [data, snapshot] = useState<Snapshot | null>(null),
     [turns, write] = useState<Turn[]>([])
@@ -569,39 +182,31 @@ export function App() {
       null,
     ),
     [reason, reasonText] = useState("")
-  const [editor, edit] = useState<Editor | null>(null),
-    [aid, assessment] = useState("")
+  const [editor, edit] = useState<Editor | null>(null)
   const [copiedKey, setCopiedKey] = useState(""),
     [sessionQuery, setSessionQuery] = useState(""),
     [deleteTarget, setDeleteTarget] = useState<Session | null>(null)
-  const [orgPopoverOpen, setOrgPopoverOpen] = useState(false),
-    [orgSwitcherOpen, setOrgSwitcherOpen] = useState(false),
-    [newOrgName, setNewOrgName] = useState(""),
-    [creatingOrg, setCreatingOrg] = useState(false),
-    [proposalDiff, setProposalDiff] = useState<{
-      proposalId: string
-      draft: ProfileDraftPayload
-      preview: ProfileDiffPreview
-    } | null>(null)
+  const [proposalDiff, setProposalDiff] = useState<{
+    proposalId: string
+    draft: ProfileDraftPayload
+    preview: ProfileDiffPreview
+  } | null>(null)
   const [sessionMode, setSessionMode] = useState<SessionMode>("review"),
     [overlay, setOverlay] = useState<SandboxOverlay>(() => ({
       ...DEFAULT_SANDBOX_OVERLAY,
       hypothetical_jurisdictions: [],
     })),
-    [jurDraft, setJurDraft] = useState(""),
     [railTab, setRailTab] = useState<"review" | "graph">("review"),
-    [previewOption, setPreviewOption] = useState<{
-      turnId: string
-      option: OptionCard
-    } | null>(null),
-    [railGraphWide, setRailGraphWide] = useState(false),
-    [graphDetail, setGraphDetail] = useState<GraphDetail | null>(null),
     [selectingOptionId, setSelectingOptionId] = useState(""),
-    [notice, setNotice] = useState(""),
-    [composerHeight, setComposerHeight] = useState<number | null>(null),
-    [composerExpanded, setComposerExpanded] = useState(false),
-    [showComposerGuide, setShowComposerGuide] = useState(true),
-    [preferWorkspaceGraph, setPreferWorkspaceGraph] = useState(false)
+    [notice, setNotice] = useState("")
+  const [business, selectBusiness] = useState<BusinessSelection>()
+  const [inboxFilter, setInboxFilter] = useState<InboxSelection>()
+  const [archiveTab, setArchiveTab] = useState<ArchiveTab>("profile")
+  const [focusKnowledge, setFocusKnowledge] = useState(false)
+  const [inbox, setInbox] = useState<InboxResponse | null>(null)
+  const [saving, setSaving] = useState(false)
+  const loadId = useRef(0)
+
   const active = useRef(""),
     widRef = useRef(""),
     run = useRef<AbortController | null>(null),
@@ -609,11 +214,11 @@ export function App() {
     consentRequest = useRef(0),
     copyTimer = useRef<number | null>(null),
     bottom = useRef<HTMLDivElement>(null),
-    composerRef = useRef<HTMLTextAreaElement>(null),
-    orgPopoverRef = useRef<HTMLDivElement>(null)
+    composerRef = useRef<HTMLTextAreaElement>(null)
   widRef.current = wid
-  async function loadWorkspacesAndSessions(targetWid?: string) {
+  async function lists(targetWid?: string) {
     const w = await api<Workspace[]>("workspaces")
+    if (targetWid && targetWid !== widRef.current) return { sessions: [], workspaces: w, workspaceId: "" }
     setSpaces(w)
     const effectiveWid =
       targetWid !== undefined
@@ -632,11 +237,9 @@ export function App() {
     const s = await api<Session[]>(
       "sessions?workspace_id=" + encodeURIComponent(effectiveWid),
     )
+    if (effectiveWid !== widRef.current) return { sessions: [], workspaces: w, workspaceId: "" }
     list(s)
     return { sessions: s, workspaces: w, workspaceId: effectiveWid }
-  }
-  async function lists(targetWid?: string) {
-    return loadWorkspacesAndSessions(targetWid)
   }
   async function copyContent(key: string, text: string) {
     try {
@@ -648,45 +251,6 @@ export function App() {
       fail("复制失败，请手动选中文本复制")
     }
   }
-  function startComposerResize(e: React.PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return
-    e.preventDefault()
-    const startY = e.clientY
-    const startH =
-      composerRef.current?.getBoundingClientRect().height ??
-      composerHeight ??
-      96
-    const maxH = Math.max(240, Math.round(window.innerHeight * 0.56))
-    const onMove = (ev: PointerEvent) => {
-      const next = Math.min(maxH, Math.max(76, Math.round(startH + (startY - ev.clientY))))
-      setComposerExpanded(false)
-      setComposerHeight(next)
-    }
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove)
-      window.removeEventListener("pointerup", onUp)
-      window.removeEventListener("pointercancel", onUp)
-    }
-    window.addEventListener("pointermove", onMove)
-    window.addEventListener("pointerup", onUp)
-    window.addEventListener("pointercancel", onUp)
-  }
-
-  function resetComposerSize() {
-    setComposerHeight(null)
-    setComposerExpanded(false)
-  }
-
-  function adjustComposerHeight(delta: number) {
-    const cur =
-      composerHeight ??
-      composerRef.current?.getBoundingClientRect().height ??
-      96
-    const maxH = Math.max(240, Math.round(window.innerHeight * 0.56))
-    setComposerExpanded(false)
-    setComposerHeight(Math.min(maxH, Math.max(76, Math.round(cur + delta))))
-  }
-
   async function refresh(sid: string) {
     const stamp = sequence.current
     const d = await api<Snapshot>("sessions/" + sid)
@@ -702,7 +266,7 @@ export function App() {
       d.session.session_mode === "design_sandbox" ? "design_sandbox" : "review",
     )
     setOverlay(parseSandboxOverlay(d.session.sandbox_overlay_json))
-    await lists(nextWid)
+    await Promise.all([lists(nextWid), reloadWorkspace()])
   }
   function stop() {
     sequence.current++
@@ -720,126 +284,79 @@ export function App() {
   }
   function switchTo(id: string) {
     stop()
+    clearConsent()
     active.current = id
     selectTurn("")
-    consent("")
     day("")
     snapshot(null)
     write([])
     input("")
     fail("")
     setNotice("")
-    setPreviewOption(null)
-    setPreferWorkspaceGraph(false)
     setRailTab("review")
     setSessionMode("review")
     setOverlay({ ...DEFAULT_SANDBOX_OVERLAY, hypothetical_jurisdictions: [] })
-    setJurDraft("")
-    setOrgPopoverOpen(false)
     view("工作台")
     if (id) void refresh(id).catch((e) => fail(errText(e)))
   }
   async function selectWorkspace(nextWid: string) {
-    stop()
-    active.current = ""
-    selectTurn("")
-    consent("")
-    day("")
-    snapshot(null)
-    write([])
-    input("")
-    fail("")
-    setNotice("")
-    setPreviewOption(null)
-    setPreferWorkspaceGraph(false)
-    setRailTab("review")
-    setSessionMode("review")
-    setOverlay({ ...DEFAULT_SANDBOX_OVERLAY, hypothetical_jurisdictions: [] })
-    setOrgPopoverOpen(false)
-    setOrgSwitcherOpen(false)
+    switchTo("")
+    list([])
     widRef.current = nextWid
     workspace(nextWid)
+    selectBusiness(undefined)
+    setInboxFilter(undefined)
+    setInbox(null)
+    archive({})
+    setArchiveTab("profile")
+    setFocusKnowledge(false)
+    setSessionQuery("")
     try {
       const { sessions: nextSessions, workspaces: nextSpaces } =
         await lists(nextWid)
+      if (widRef.current !== nextWid) return
       const targetSpace = nextSpaces.find((w) => w.id === nextWid)
       if (targetSpace && Number(targetSpace.onboarding_completed) === 0) {
         view("工作台")
-      } else if (nextSessions[0] && page === "工作台") {
+      } else if (nextSessions[0]) {
         switchTo(nextSessions[0].id)
       }
     } catch (e) {
       fail(errText(e))
     }
   }
-  async function createNewWorkspace(e?: React.FormEvent) {
-    e?.preventDefault()
-    const cleaned = newOrgName.trim()
-    if (!cleaned || creatingOrg) return
-    setCreatingOrg(true)
-    fail("")
-    try {
-      const created = await api<Workspace>("workspaces", "POST", {
-        name: cleaned,
-        template: "blank",
-      })
-      setNewOrgName("")
-      setOrgSwitcherOpen(false)
-      setOrgPopoverOpen(false)
-      await selectWorkspace(created.id)
-      view("工作台")
-    } catch (err) {
-      fail(errText(err))
-    } finally {
-      setCreatingOrg(false)
-    }
-  }
   async function updateSandboxConfig(
     nextMode: SessionMode,
     nextOverlay: SandboxOverlay,
   ) {
+    const sid = active.current
+    clearConsent()
     setSessionMode(nextMode)
     setOverlay(nextOverlay)
     setNotice("")
-    if (active.current) {
+    if (sid) {
+      setSaving(true)
       try {
-        await api("sessions/" + active.current, "PATCH", {
+        await api("sessions/" + sid, "PATCH", {
           session_mode: nextMode,
           sandbox_overlay: nextOverlay,
         })
-        await lists()
+        await lists(wid)
       } catch (e) {
-        fail(errText(e))
+        if (active.current === sid) {
+          setSessionMode(sessionMode)
+          setOverlay(overlay)
+          fail(errText(e))
+        }
+      } finally {
+        setSaving(false)
       }
     }
   }
-  function toggleOverlayFlag(
-    key:
-      | "allow_partner_psp"
-      | "allow_bank_va_trust"
-      | "allow_trade_contract_restructure"
-      | "allow_hypothetical_licenses",
-  ) {
-    const next: SandboxOverlay = {
-      ...overlay,
-      [key]: !overlay[key],
-    }
-    void updateSandboxConfig(sessionMode, next)
-  }
-  function toggleJurisdiction(code: string) {
-    const upper = code.trim().toUpperCase()
-    if (!upper) return
-    const exists = overlay.hypothetical_jurisdictions.includes(upper)
-    const nextJurs = exists
-      ? overlay.hypothetical_jurisdictions.filter((j) => j !== upper)
-      : [...overlay.hypothetical_jurisdictions, upper].slice(0, 12)
-    void updateSandboxConfig(sessionMode, {
-      ...overlay,
-      hypothetical_jurisdictions: nextJurs,
-    })
-  }
   async function selectCandidateOption(turnId: string, option: OptionCard) {
     if (!active.current) return
+    const sid = active.current
+    clearConsent()
     setSelectingOptionId(option.option_id)
     fail("")
     try {
@@ -848,9 +365,10 @@ export function App() {
         "POST",
         { option_id: option.option_id },
       )
-      setPreviewOption(null)
+      if (active.current !== sid) return
       setRailTab("review")
-      await refresh(active.current)
+      await refresh(sid)
+      if (active.current !== sid) return
       setNotice(
         `已选定 ${option.option_id}（${option.title}），已生成计划态待审提议并自动切回「方案审单」模式。`,
       )
@@ -864,9 +382,6 @@ export function App() {
     switchTo("")
   }
   useEffect(() => {
-    void api<RuntimeIdentity>("runtime-identity")
-      .then(setIdentity)
-      .catch(() => {})
     void api<Status>("settings/model")
       .then((s) => {
         configure(s)
@@ -886,50 +401,110 @@ export function App() {
       if (copyTimer.current) window.clearTimeout(copyTimer.current)
     }
   }, [])
-  useEffect(() => {
+  function clearConsent() {
     consentRequest.current++
     consent("")
+  }
+
+  async function reloadWorkspace() {
+    if (!wid || wid !== widRef.current) return
+    clearConsent()
+    const request = ++loadId.current
+    try {
+      const base = "workspaces/" + wid + "/"
+      const [rows, pending] = await Promise.all([
+        api<Records>(base + "records"), api<InboxResponse>(base + "inbox"),
+      ])
+      if (request !== loadId.current || wid !== widRef.current) return
+      archive(rows)
+      setInbox(pending)
+    } catch (e) {
+      if (request === loadId.current && wid === widRef.current) fail("刷新业务和待办失败，" + errText(e))
+    }
+  }
+  useEffect(() => {
+    void reloadWorkspace()
   }, [wid])
-  useEffect(() => {
-    let valid = true
-    archive({})
-    if (wid)
-      void api<Record<string, Row[]>>("workspaces/" + wid + "/records")
-        .then((r) => {
-          if (valid) archive(r)
+
+  function navigate(next: Page) {
+    if (page === next) return
+    if (busy) stop()
+    clearConsent()
+    if (next === "待办与复核") setInboxFilter(undefined)
+    if (next === "机构档案与知识") {
+      setArchiveTab(needsOnboarding ? "knowledge" : "profile")
+      setFocusKnowledge(false)
+    }
+    if (next === "工作台" && active.current) {
+      void refresh(active.current).catch((e) => fail(errText(e)))
+    }
+    view(next)
+  }
+  async function openAssessment(aid: string) {
+    const assessment = await api<{ corridor_id: string | null }>("assessments/" + aid)
+    if (widRef.current !== wid) return
+    selectBusiness({ cid: assessment.corridor_id, aid, tab: "评估与决策" })
+    navigate("业务与评估")
+  }
+  async function continueBusiness(sid: string | undefined, cid: string) {
+    if (sid) return switchTo(sid)
+    const name = records.corridors?.find((b) => b.id === cid)?.name
+    try {
+      const session = await api<{ id: string }>("sessions", "POST", {
+        workspace_id: wid, title: makeSessionTitle(name || "业务研判"), corridor_id: cid,
+      })
+      if (widRef.current === wid) switchTo(session.id)
+    } catch (e) {
+      fail(errText(e))
+    }
+  }
+  async function patchContext(patch: { corridor_id?: string | null; working_brief?: WorkingBriefItem[] }) {
+    if (contextBusy || busy) return
+    clearConsent()
+    setSaving(true)
+    fail("")
+    const stamp = sequence.current
+    try {
+      let sid = active.current
+      if (!sid) {
+        const created = await api<{ id: string }>("sessions", "POST", {
+          workspace_id: wid, title: makeSessionTitle(question || "新会话"),
+          session_mode: sessionMode, sandbox_overlay: overlay,
         })
-        .catch((e) => fail(errText(e)))
-    return () => {
-      valid = false
-    }
-  }, [wid, data])
-  useEffect(() => {
-    if (!orgPopoverOpen) return
-    const onPointerDown = (e: MouseEvent) => {
-      if (
-        orgPopoverRef.current &&
-        !orgPopoverRef.current.contains(e.target as Node)
-      ) {
-        setOrgPopoverOpen(false)
-        setOrgSwitcherOpen(false)
+        if (sequence.current !== stamp) return
+        active.current = sid = created.id
       }
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOrgPopoverOpen(false)
-        setOrgSwitcherOpen(false)
+      try {
+        await api("sessions/" + sid, "PATCH", patch)
+      } catch (e) {
+        if (sequence.current === stamp && !data) await refresh(sid)
+        throw e
       }
+      if (sequence.current !== stamp) return
+      await refresh(sid)
+      if (sequence.current !== stamp) return
+      if ("corridor_id" in patch) {
+        setNotice("")
+        if (patch.corridor_id && turns.length) {
+          const name = records.corridors?.find((r) => r.id === patch.corridor_id)?.name ||
+            (await api<{ name: string }>(`workspaces/${wid}/businesses/${patch.corridor_id}`)).name
+          if (sequence.current === stamp) {
+            setNotice(`已绑定至《${name}》，后续提问将按该业务档案独立隔离上下文。如需沿用此前关键前提，请记入本单前提便签。`)
+          }
+        }
+      }
+    } finally {
+      setSaving(false)
     }
-    window.addEventListener("mousedown", onPointerDown)
-    window.addEventListener("keydown", onKeyDown)
-    return () => {
-      window.removeEventListener("mousedown", onPointerDown)
-      window.removeEventListener("keydown", onKeyDown)
-    }
-  }, [orgPopoverOpen])
+  }
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "nearest" })
-  }, [turns.at(-1)?.answer, turns.length])
+    if (page !== "工作台") return
+    if (selected) {
+      document.getElementById("turn-" + selected)?.scrollIntoView({ block: "nearest" })
+    } else {
+      bottom.current?.scrollIntoView({ block: "end" })
+    }
+  }, [page, selected, turns.at(-1)?.answer, turns.at(-1)?.state, turns.length])
   async function confirmDisclosure(checked: boolean) {
     const request = ++consentRequest.current
     consent(checked ? null : "")
@@ -958,7 +533,7 @@ export function App() {
   async function send(override?: { text: string; waivedPolicyIds?: string[] }) {
     const text = (override ? override.text : question).trim()
     const waivedPolicyIds = override?.waivedPolicyIds || []
-    if (!text || (status?.mode === "external" && !disclose)) return
+    if (contextBusy || !text || (status?.mode === "external" && !disclose)) return
     if (!status?.configured) {
       open(true)
       return
@@ -969,20 +544,27 @@ export function App() {
     working(true)
     fail("")
     if (!override) input("")
+    setNotice("")
     selectTurn("")
+    setRailTab("review")
     const current = () =>
       run.current === controller && !controller.signal.aborted
     try {
       let sid = active.current
       if (!sid) {
-        const s = await api<Session>("sessions", "POST", {
+        const session = {
           title: makeSessionTitle(text),
           workspace_id: wid || null,
+          corridor_id: null,
           session_mode: sessionMode,
+        }
+        const created = await api<{ id: string }>("sessions", "POST", {
+          ...session,
           sandbox_overlay: sessionMode === "design_sandbox" ? overlay : undefined,
         })
         if (!current()) return
-        active.current = sid = s.id
+        active.current = sid = created.id
+        snapshot({ session: { ...session, id: sid, working_brief: [] }, turns: [], proposals: [], decisions: [] })
         await lists(wid)
       }
       if (!current()) return
@@ -1043,7 +625,6 @@ export function App() {
               ),
             )
           if (name === "event: stage1_done") {
-            setPreferWorkspaceGraph(false)
             write((ts) =>
               ts.map((t) =>
                 t.id === v.turn_id
@@ -1118,184 +699,64 @@ export function App() {
       }
     }
   }
-  const chosen = turns.find((t) => t.id === selected) || turns.at(-1)
-  const cards: Cards | null = chosen?.review_json
-    ? JSON.parse(chosen.review_json)
-    : null
-  const isSandboxTurn =
-    (chosen?.turn_mode || cards?.turn_mode) === "design_sandbox"
-  const candidateOptions: OptionCard[] = (() => {
-    if (chosen?.candidate_options_json) {
-      try {
-        const parsed = JSON.parse(chosen.candidate_options_json)
-        if (Array.isArray(parsed)) return parsed
-      } catch {
-        // Fallback below
-      }
-    }
-    return Array.isArray(cards?.candidate_options) ? cards.candidate_options : []
-  })()
-  const activePreview =
-    previewOption && chosen && previewOption.turnId === chosen.id
-      ? previewOption.option
-      : null
-  const turnTopology =
-    cards?.turn_topology && cards.turn_topology.nodes?.length > 0
-      ? cards.turn_topology
-      : null
-  const turnGraphFixture = turnTopology
-    ? buildTopologyFixture(
-        turnTopology,
-        "当前对话实时路径草图（未写入正式档案）",
-        `turn:${chosen?.id || "live"}`,
-      )
-    : null
-  const workspaceGraph = buildWorkspaceFixture(records)
-  const renderIssue = (i: Cards["assessment_issues"][number], n: number) => {
-    const d = data?.decisions.find(
-      (d) => d.turn_id === chosen!.id && d.issue_index === n,
-    )
-    const actionHint = gateSubtitles[i.gate_effect] || ""
-    const ownerPhrase =
-      liabilityPhrases[i.liability_bearer] ||
-      words[i.liability_bearer] ||
-      "由我方复核确认"
-    const refs = (i.evidence_refs || []).filter(Boolean)
-    return (
-      <article key={n} className={"issue-card gate-strip-" + i.gate_effect}>
-        <div className="issue-head">
-          <span
-            className={"gate-badge " + i.gate_effect}
-            title={gateTitles[i.gate_effect]}
-          >
-            {words[i.gate_effect] || i.gate_effect}
-          </span>
-          {actionHint && <span className="issue-hint">{actionHint}</span>}
-        </div>
-        <p className="issue-summary">{i.summary}</p>
-        <div className="issue-foot">
-          <span className="issue-owner">{ownerPhrase}</span>
-          {d ? (
-            <small className="issue-recorded-pill">已记录决定</small>
-          ) : i.gate_effect === "commercial_mitigation" ? (
-            <button
-              type="button"
-              className="issue-link-btn"
-              onClick={() => {
-                reasonText("")
-                chooseDecision({ id: chosen!.id, i: n })
-              }}
-            >
-              记录风控决定
-            </button>
-          ) : null}
-        </div>
-        {(refs.length > 0 || d || i.gate_effect !== "routine_check") && (
-          <details className="issue-evidence-fold">
-            <summary>查看依据</summary>
-            <div className="issue-evidence-body">
-              {refs.length > 0 ? (
-                <ul>
-                  {refs.map((ref, idx) => (
-                    <li key={idx}>{ref}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="subtle">依据本轮陈述事实与现行适用口径核验。</p>
-              )}
-              {d && (
-                <p className="issue-recorded">
-                  商业风险决定：{d.rationale}
-                </p>
-              )}
-              {i.gate_effect === "hard_block" && (
-                <p className="issue-lock-note">
-                  属法定硬阻塞，禁止通过内部审批豁免放行。
-                </p>
-              )}
-            </div>
-          </details>
-        )}
-      </article>
-    )
-  }
-  async function action(path: string, body?: unknown) {
+  async function action(path: string, body?: unknown, notice?: string) {
+    const sid = active.current
+    if (!sid || contextBusy || busy) return
+    clearConsent()
+    setSaving(true)
     try {
       await api(path, "POST", body)
-      await refresh(active.current)
+      if (active.current !== sid) {
+        await reloadWorkspace()
+        return
+      }
+      if (notice) setNotice(notice)
+      await refresh(sid)
     } catch (e) {
-      fail(errText(e))
+      if (active.current === sid) fail(errText(e))
+    } finally {
+      setSaving(false)
     }
   }
-  const proposals =
-    data?.proposals.filter(
-      (p) => p.status === "pending" && p.source_message_id === chosen?.id,
-    ) || []
   const currentSpace = spaces.find((s) => s.id === wid)
-  const isCurrentDefault = Number(currentSpace?.is_default) === 1
   const needsOnboarding = Boolean(
     currentSpace && Number(currentSpace.onboarding_completed) === 0,
   )
-  const orgReminders = useMemo(() => computeProfileReminders(records), [records])
-  const hasOrgAlert =
-    orgReminders.sharedDependencyWarnings.length > 0 ||
-    orgReminders.expiryReminders.length > 0
-  const activeEntities = (records.entities || []).filter(
-    (e) => Number(e.is_active ?? 1) === 1,
-  )
-  const activeAccounts = (records.accounts || []).filter(
-    (a) => Number(a.is_active ?? 1) === 1,
-  )
+  const contextBusy = saving || !!selectingOptionId || (!!active.current && !data && !busy)
+  const businessNames = new Map(records.corridors?.map((b) => [b.id, b.name]))
   const trimmedQuery = sessionQuery.trim().toLowerCase()
   const visibleSessions = sessions.filter((s) => {
-    if (trimmedQuery && !s.title.toLowerCase().includes(trimmedQuery)) return false
+    if (trimmedQuery && ![s.title, businessNames.get(s.corridor_id || "")].join(" ").toLowerCase().includes(trimmedQuery)) return false
     return true
   })
-  const chosenConfidential =
-    chosen?.confidentiality_mode === "str_confidential" ||
-    cards?.confidentiality_mode === "str_confidential"
-
   async function handleProposalConfirm(p: Row) {
     const route = (p.proposal_route as ProposalRoute) || "planned_todo"
+    const path = "proposals/" + p.id
     fail("")
+    if (route === "planned_todo") {
+      return action(path + "/route", { action: "to_todo" }, "已转为计划待办，仍须核实前提。")
+    }
+    if (route === "internal_policy") {
+      return action(path + "/route", { action: "to_internal_policy" }, "已归入机构内部审单口径。")
+    }
+    if (route === "active_corridor") {
+      return action(path + "/confirm", undefined, "已归入现行业务路径。")
+    }
+    if (route !== "profile_unknown_fill" || !wid) return fail("请先核对提议类型和机构档案")
+    const sid = active.current
+    setSaving(true)
     try {
-      if (route === "profile_unknown_fill") {
-        if (!wid) {
-          fail("当前会话尚未绑定机构档案")
-          return
-        }
-        const mergedDraft = mergeUnknownFillProposal(p, records, currentSpace)
-        const preview = await api<ProfileDiffPreview>(
-          `workspaces/${wid}/profile-snapshot/preview-diff`,
-          "POST",
-          mergedDraft,
-        )
-        setProposalDiff({
-          proposalId: p.id,
-          draft: mergedDraft,
-          preview,
-        })
-        return
+      const draft = mergeUnknownFillProposal(p, records, currentSpace)
+      const preview = await api<ProfileDiffPreview>(
+        `workspaces/${wid}/profile-snapshot/preview-diff`, "POST", draft,
+      )
+      if (active.current === sid && widRef.current === wid) {
+        setProposalDiff({ proposalId: p.id, draft, preview })
       }
-      if (route === "planned_todo") {
-        await api(`proposals/${p.id}/route`, "POST", { action: "to_todo" })
-        setNotice("已转为待办事项，未改动机构档案主体与通道配置。")
-        await refresh(active.current)
-        return
-      }
-      if (route === "internal_policy") {
-        await api(`proposals/${p.id}/route`, "POST", {
-          action: "to_internal_policy",
-        })
-        setNotice("已归入机构内部审单口径。")
-        await refresh(active.current)
-        return
-      }
-      await api(`proposals/${p.id}/confirm`, "POST")
-      setNotice("已归入存量业务路径。")
-      await refresh(active.current)
     } catch (e) {
-      fail(errText(e))
+      if (active.current === sid) fail(errText(e))
+    } finally {
+      setSaving(false)
     }
   }
   async function setAsDefaultWorkspace() {
@@ -1316,7 +777,7 @@ export function App() {
     setDeleteTarget(null)
     try {
       await api("sessions/" + target.id, "DELETE")
-      await lists(wid)
+      await Promise.all([lists(wid), reloadWorkspace()])
       if (active.current === target.id) {
         startQuickAsk()
       }
@@ -1334,222 +795,31 @@ export function App() {
           <strong>
             FinRisk <span>Studio</span>
           </strong>
-          <small className="brand-ver">v{identity?.version || "0.4.0"}</small>
         </div>
         <nav aria-label="主导航">
-          {[
-            ["工作台", "工作台"],
-            ["档案", "机构档案"],
-            ["法规库", "法规与口径"],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              aria-current={
-                page === key || (key === "工作台" && page === "定稿与待办")
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => {
-                if (page !== key && busy) stop()
-                view(key)
-              }}
-            >
-              {label}
+          {pages.map((key) => (
+            <button key={key} aria-label={key} aria-current={page === key ? "page" : undefined}
+              onClick={() => navigate(key)}>
+              {key}
+              {key === "待办与复核" && !!inbox?.counts.total &&
+                <span className="inbox-count" aria-label={inbox.counts.total + " 项待办"}>{inbox.counts.total}</span>}
             </button>
           ))}
         </nav>
         <div className="topbar-right">
-          <div className="org-capsule-wrap" ref={orgPopoverRef}>
-            <button
-              type="button"
-              className={
-                "org-capsule" +
-                (currentSpace && !isCurrentDefault ? " non-default" : "")
-              }
-              aria-expanded={orgPopoverOpen}
-              aria-label="机构档案标识与摘要"
-              onClick={() => setOrgPopoverOpen((v) => !v)}
-            >
-              <Building2 size={13} aria-hidden="true" />
-              <span className="org-capsule-label">
-                {currentSpace
-                  ? isCurrentDefault
-                    ? currentSpace.name
-                    : `${currentSpace.name} · 非默认`
-                  : "新建机构档案"}
-              </span>
-              {hasOrgAlert && (
-                <i
-                  className="org-alert-dot"
-                  title="存在共用底层依赖或证照续期/协议年审提醒"
-                  aria-hidden="true"
-                />
-              )}
-              <ChevronDown size={12} className="org-capsule-caret" />
-            </button>
-            {orgPopoverOpen && (
-              <div
-                className="org-popover"
-                role="region"
-                aria-label="当前机构档案摘要"
-              >
-                {currentSpace ? (
-                  <>
-                    <div className="org-pop-head">
-                      <div>
-                        <strong>{currentSpace.name}</strong>
-                        <span className="org-pop-snap">
-                          {currentSpace.active_snapshot_label || "尚未完成初始配置"}
-                        </span>
-                      </div>
-                      {isCurrentDefault && (
-                        <span className="org-pop-default-tag">默认</span>
-                      )}
-                    </div>
-                    <div className="org-pop-summary">
-                      <div>
-                        <small>已启用主体</small>
-                        <p>
-                          {activeEntities.length > 0
-                            ? activeEntities.map((e) => e.name).join("、")
-                            : "尚未登记主体"}
-                        </p>
-                      </div>
-                      <div>
-                        <small>已启用通道</small>
-                        <p>
-                          {activeAccounts.length > 0
-                            ? activeAccounts
-                                .map(
-                                  (a) =>
-                                    `${a.name}（${words[a.channel_status] || "主用通道"}）`,
-                                )
-                                .join("；")
-                            : "尚未登记通道"}
-                        </p>
-                      </div>
-                    </div>
-                    {hasOrgAlert && (
-                      <div className="org-pop-alerts">
-                        {orgReminders.sharedDependencyWarnings.map((w, i) => (
-                          <div key={"pw-" + i} className="org-pop-alert warn">
-                            <AlertTriangle size={12} />
-                            <span>
-                              <strong>共用底层清算行或合作机构：</strong>
-                              {w.dependency_name}
-                            </span>
-                          </div>
-                        ))}
-                        {orgReminders.expiryReminders.map((r, i) => (
-                          <div key={"pr-" + i} className="org-pop-alert info">
-                            <CalendarClock size={12} />
-                            <span>
-                              <strong>证照续期与协议年审提醒：</strong>
-                              {r.message}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div className="org-pop-footer">
-                      {!isCurrentDefault && (
-                        <button
-                          type="button"
-                          className="org-pop-link"
-                          onClick={() => void setAsDefaultWorkspace()}
-                        >
-                          设为默认档案
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="org-pop-link"
-                        onClick={() => {
-                          setOrgPopoverOpen(false)
-                          view("档案")
-                        }}
-                      >
-                        前往机构档案
-                      </button>
-                      <button
-                        type="button"
-                        className="org-pop-link primary"
-                        onClick={() => setOrgSwitcherOpen((v) => !v)}
-                      >
-                        切换或新建机构档案
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="org-pop-empty">
-                    <p>当前尚未建立机构档案，请输入机构简称进入初始配置。</p>
-                  </div>
-                )}
-
-                {(orgSwitcherOpen || !currentSpace) && (
-                  <div className="org-switcher-box">
-                    {spaces.length > 0 && (
-                      <div className="org-switcher-list">
-                        {spaces.map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            className={
-                              "org-switcher-item" +
-                              (s.id === wid ? " active" : "")
-                            }
-                            onClick={() => void selectWorkspace(s.id)}
-                          >
-                            <span>{s.name}</span>
-                            <small>
-                              {Number(s.is_default) === 1
-                                ? "默认"
-                                : Number(s.onboarding_completed) === 0
-                                  ? "待配置"
-                                  : "非默认"}
-                            </small>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <form
-                      className="org-create-inline"
-                      onSubmit={(e) => void createNewWorkspace(e)}
-                    >
-                      <input
-                        type="text"
-                        aria-label="新机构简称"
-                        placeholder="输入新机构简称（如 机构乙）"
-                        value={newOrgName}
-                        onChange={(e) => setNewOrgName(e.target.value)}
-                      />
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={creatingOrg || !newOrgName.trim()}
-                      >
-                        <Plus size={13} />
-                        新建
-                      </Button>
-                    </form>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <OrganizationMenu {...{ wid, spaces, records, selectWorkspace, setAsDefaultWorkspace, fail }}
+            openArchive={() => navigate("机构档案与知识")} />
           <button
             className={
               "endpoint studio-endpoint" +
               (status?.mode === "external" ? " endpoint-external" : "")
             }
-            title="点击配置或切换问答模型"
+            title={status?.configured ? "配置问答模型 · " + status.model : "配置问答模型"}
             onClick={() => open(true)}
           >
-            <i />
             <span>
               {status?.configured
-                ? (status.mode === "ollama" ? "本机 · " : "外部 API · ") +
-                  status.model
+                ? status.mode === "ollama" ? "本机" : "外部 · 仅脱敏"
                 : "配置模型"}
             </span>
             <SlidersHorizontal size={12} className="endpoint-gear" />
@@ -1557,1395 +827,285 @@ export function App() {
         </div>
       </header>
       <div className="body">
-        <aside className="sidebar">
-          <button className="quick" onClick={() => startQuickAsk()}>
-            <SquarePen size={16} />
-            + 新建会话
-          </button>
-          <div className="nav-label">历史会话</div>
-          <div className="session-controls">
-            <input
-              type="search"
-              className="session-search"
-              aria-label="搜索历史会话"
-              placeholder="搜索会话标题…"
-              value={sessionQuery}
-              onChange={(e) => setSessionQuery(e.target.value)}
-            />
-          </div>
-          <div className="session-list">
-            {visibleSessions.map((s) => (
+        <Suspense fallback={<main className="pages"><p role="status">正在读取…</p></main>}>
+          {page === "工作台" && !needsOnboarding && (
+            <aside className="sidebar">
+              <button className="quick" onClick={() => startQuickAsk()}>
+                <SquarePen size={16} />
+                新建会话
+              </button>
               <div
-                key={s.id}
-                className={
-                  "session-row" + (s.id === active.current ? " selected" : "")
-                }
+                className="mode-toggle"
+                role="group"
+                aria-label="工作台推理模式"
               >
                 <button
                   type="button"
-                  className="session-main"
-                  title={s.title}
-                  onClick={() => switchTo(s.id)}
+                  aria-pressed={sessionMode === "review"}
+                  disabled={busy || contextBusy}
+                  onClick={() => void updateSandboxConfig("review", overlay)}
                 >
-                  <span className="session-title">{s.title}</span>
+                  方案审单
                 </button>
-                <div className="session-ops">
-                  <button
-                    type="button"
-                    className="session-op"
-                    title="重命名会话"
-                    aria-label={"重命名会话：" + s.title}
-                    onClick={() =>
-                      edit({
-                        title: "重命名会话",
-                        fields: [
-                          {
-                            key: "title",
-                            label: "会话标题（最多 80 字）",
-                            value: s.title,
-                            required: true,
-                          },
-                        ],
-                        save: async (v) => {
-                          await api("sessions/" + s.id, "PATCH", {
-                            title: v.title,
-                          })
-                          await lists(wid)
-                          if (active.current === s.id) {
-                            await refresh(s.id)
-                          }
-                        },
-                      })
-                    }
-                  >
-                    <Pencil size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    className="session-op danger"
-                    title="删除会话"
-                    aria-label={"删除会话：" + s.title}
-                    onClick={() => setDeleteTarget(s)}
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {!visibleSessions.length && (
-              <p className="session-empty">
-                {sessions.length ? "无匹配历史会话" : "当前机构暂无历史会话"}
-              </p>
-            )}
-          </div>
-        </aside>
-        {needsOnboarding && page !== "法规库" ? (
-          <main className="pages">
-            <OnboardingWizard
-              workspace={currentSpace!}
-              modelStatus={status}
-              onOpenModelDialog={() => open(true)}
-              onCompleted={async (res) => {
-                await lists(currentSpace!.id)
-                archive(
-                  await api<Record<string, Row[]>>(
-                    "workspaces/" + currentSpace!.id + "/records",
-                  ),
-                )
-                setNotice(`机构档案已启用（${res.display_label}）`)
-                view("工作台")
-              }}
-            />
-          </main>
-        ) : page === "工作台" ? (
-          <main className="workspace">
-            <section className="conversation">
-              <div className="thread-head">
-                <div className="thread-head-main">
-                  <div className="crumb">
-                    机构风控工作台
-                    {currentSpace ? ` · ${currentSpace.name}` : ""}
-                  </div>
-                  <h1>
-                    {sessions.find((s) => s.id === active.current)?.title ||
-                      (sessionMode === "design_sandbox"
-                        ? "多方案架构设计沙盒"
-                        : "一句话快问")}
-                  </h1>
-                </div>
-                <div className="thread-head-actions">
-                  <div
-                    className="mode-toggle"
-                    role="group"
-                    aria-label="工作台推理模式"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={sessionMode === "review"}
-                      disabled={busy}
-                      onClick={() => void updateSandboxConfig("review", overlay)}
-                    >
-                      方案审单
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={sessionMode === "design_sandbox"}
-                      disabled={busy}
-                      onClick={() =>
-                        void updateSandboxConfig("design_sandbox", overlay)
-                      }
-                    >
-                      架构沙盒
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className="archive-entry-btn"
-                    title="查看正式评估定稿、待办与监管变更冲击排查"
-                    onClick={() => {
-                      if (busy) stop()
-                      view("定稿与待办")
-                    }}
-                  >
-                    <ClipboardList size={14} />
-                    <span>定稿与待办</span>
-                  </button>
-                </div>
-              </div>
-              {notice && (
-                <div className="sandbox-notice" role="status">
-                  <CheckCircle2 size={14} />
-                  <span>{notice}</span>
-                  <button type="button" onClick={() => setNotice("")}>
-                    知道了
-                  </button>
-                </div>
-              )}
-              <div className="transcript">
-                {!turns.length && (
-                  <div className="quick-empty">
-                    {status &&
-                      (!status.configured ||
-                        (status.mode === "external" && !status.masked_key)) && (
-                        <section
-                          className="onboarding-card"
-                          aria-label="系统初始化引导"
-                        >
-                          <div className="onboarding-head">
-                            <h2>系统初始化引导</h2>
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => open(true)}
-                            >
-                              配置模型连接
-                            </Button>
-                          </div>
-                          <p>
-                            尚未检测到可用模型连接。模型端点地址与 API
-                            凭据仅保存于本地 Git 仓库之外的私有目录（
-                            <code>.env.local</code>
-                            ），不会提交至代码仓库；若使用本机 Ollama
-                            离线服务，研判数据全程不离开本机。
-                          </p>
-                        </section>
-                      )}
-                    <div className="quick-empty-head">
-                      <SquarePen />
-                      <h2>
-                        {sessionMode === "design_sandbox"
-                          ? "输入业务场景，推演多路径合规架构"
-                          : "选择典型场景或直接输入待核业务问题"}
-                      </h2>
-                    </div>
-                    <div
-                      className="example-grid"
-                      aria-label="典型业务场景示例"
-                    >
-                      {EXAMPLE_SCENARIOS.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className="example-card"
-                          onClick={() => {
-                            void updateSandboxConfig(item.mode, overlay)
-                            input(item.prompt)
-                            composerRef.current?.focus()
-                          }}
-                        >
-                          <div className="example-card-head">
-                            <strong>{item.title}</strong>
-                            <span
-                              className={
-                                "example-mode-tag " + item.mode
-                              }
-                            >
-                              {words[item.mode]}
-                            </span>
-                          </div>
-                          <p>{item.summary}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {turns.map((t) => {
-                  const c: Cards | null = t.review_json
-                    ? JSON.parse(t.review_json)
-                    : null
-                  const turnIsSandbox =
-                    (t.turn_mode || c?.turn_mode) === "design_sandbox"
-                  const stage1Text = (c?.stage1_summary || "").trim()
-                  const finalText = (c?.final_answer || "").trim()
-                  const hasSeparateStages =
-                    Boolean(stage1Text) &&
-                    Boolean(finalText) &&
-                    stage1Text !== finalText
-                  const isStage1 = t.state === "streaming"
-                  const isStage2Loading =
-                    t.state === "reviewing" && !finalText
-                  const stage1PreviewLine =
-                    c?.stage1_facts?.fund_chain ||
-                    stage1Text.split("\n")[0]?.replace(/[*#`-]/g, "").trim() ||
-                    "查看事实与路径拆解"
-                  const rawHasHypothesis =
-                    Number(t.has_hypothesis_conditions) === 1 ||
-                    Boolean(c?.has_hypothesis_conditions)
-                  const rawHypothesisPrereqs =
-                    parseJsonArray<string>(t.hypothesis_prerequisites_json)
-                      .length > 0
-                      ? parseJsonArray<string>(t.hypothesis_prerequisites_json)
-                      : c?.hypothesis_prerequisites || []
-                  const isBankSideExclusion =
-                    !turnIsSandbox &&
-                    /不触发我方境内支付机构|境内收结汇在出口商银行端完成|出口商自行结汇/.test(
-                      `${t.question}\n${t.answer}`,
-                    ) &&
-                    !/(?:假设|引入|接入)[^。！？\n]{0,16}境内(?:持牌)?支付机构/.test(
-                      t.question,
-                    )
-                  const hypothesisPrereqs = rawHypothesisPrereqs
-                    .filter(
-                      (p) =>
-                        !(
-                          isBankSideExclusion &&
-                          (/CN_PSP|境内非银行支付/.test(p) ||
-                            p === "须先补牌或调整路径")
-                        ),
-                    )
-                    .map((p) =>
-                      p
-                        .replace(/\bCN_PSP\b/g, "境内《支付业务许可证》")
-                        .replace(/\bHK_MSO\b/g, "香港海关 MSO 牌照")
-                        .replace(/\bSG_MPI\b/g, "新加坡 MAS MPI 牌照")
-                        .replace(/\bSG_SPI\b/g, "新加坡 MAS SPI 牌照"),
-                    )
-                  const hasHypothesis =
-                    rawHasHypothesis &&
-                    (!isBankSideExclusion ||
-                      hypothesisPrereqs.some((p) =>
-                        /假设|引入|未登记|新开|增开/.test(p),
-                      ))
-                  const appliedPolicies: AppliedPolicy[] =
-                    parseJsonArray<AppliedPolicy>(t.applied_policies_json)
-                      .length > 0
-                      ? parseJsonArray<AppliedPolicy>(t.applied_policies_json)
-                      : c?.applied_policies || []
-                  const existingWaived =
-                    parseJsonArray<string>(t.waived_policy_ids_json).length > 0
-                      ? parseJsonArray<string>(t.waived_policy_ids_json)
-                      : c?.waived_policy_ids || []
-                  return (
-                    <div key={t.id} className="turn">
-                      <div className="question">
-                        <span className="user-label">我</span>
-                        <p>{t.question}</p>
-                      </div>
-                      <div className="reply">
-                        <div className="reply-head">
-                          <div className="reply-id">
-                            <Activity size={14} />
-                            研判助手
-                            {turnIsSandbox && (
-                              <span className="turn-mode-pill">架构沙盒</span>
-                            )}
-                          </div>
-                          {t.answer.trim() && (
-                            <button
-                              type="button"
-                              className="copy-btn"
-                              onClick={() =>
-                                void copyContent("turn:" + t.id, t.answer)
-                              }
-                            >
-                              {copiedKey === "turn:" + t.id ? (
-                                <>
-                                  <Check size={12} />
-                                  已复制
-                                </>
-                              ) : (
-                                <>
-                                  <Copy size={12} />
-                                  复制答复
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                        {(isStage1 || t.state === "reviewing") && (
-                          <div
-                            className="stage-stepper"
-                            role="status"
-                            aria-live="polite"
-                          >
-                            <span
-                              className={
-                                "stage-step " +
-                                (isStage1 ? "active" : "done")
-                              }
-                            >
-                              {isStage1 ? "①" : "✓"} 拆解交易事实与资金路径
-                            </span>
-                            <span className="stage-sep" aria-hidden="true">
-                              →
-                            </span>
-                            <span
-                              className={
-                                "stage-step " +
-                                (t.state === "reviewing" ? "active" : "")
-                              }
-                            >
-                              ②{" "}
-                              {turnIsSandbox
-                                ? "多方案架构对比推演"
-                                : "独立法理与通道判断"}
-                            </span>
-                          </div>
-                        )}
-                        {isStage1 ? (
-                          <div className="stage1-card streaming">
-                            <div className="stage1-card-label">
-                              阶段一 · 事实与路径拆解
-                            </div>
-                            <SafeMarkdown
-                              text={t.answer}
-                              className="prose-answer stage1-prose"
-                            />
-                            <span className="stream-caret" aria-hidden="true" />
-                          </div>
-                        ) : isStage2Loading ? (
-                          <>
-                            <div className="stage1-card">
-                              <div className="stage1-card-label">
-                                已拆解交易事实与资金路径
-                              </div>
-                              <SafeMarkdown
-                                text={stage1Text || t.answer}
-                                className="prose-answer stage1-prose"
-                              />
-                            </div>
-                            <div
-                              className="stage2-skeleton"
-                              aria-busy="true"
-                              aria-label="正在生成独立判断结论"
-                            >
-                              <p className="skeleton-status" role="status">
-                                {turnIsSandbox
-                                  ? "正在基于现有牌照基线推演异构合规架构与对比表…"
-                                  : "正在交叉核验适用法域规则、银行通道准入与资金风险…"}
-                              </p>
-                              <div className="skeleton-lines" aria-hidden="true">
-                                <span className="sk-bar w-88" />
-                                <span className="sk-bar w-100" />
-                                <span className="sk-bar w-72" />
-                              </div>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            {hasSeparateStages && (
-                              <details className="stage1-fold">
-                                <summary>
-                                  <span className="stage1-fold-tag">
-                                    事实拆解
-                                  </span>
-                                  <span className="stage1-fold-preview">
-                                    {stage1PreviewLine}
-                                  </span>
-                                </summary>
-                                <div className="stage1-fold-body">
-                                  <SafeMarkdown
-                                    text={stage1Text}
-                                    className="prose-answer stage1-prose"
-                                  />
-                                </div>
-                              </details>
-                            )}
-                            {hasHypothesis && (
-                              <div
-                                className="hypothesis-banner"
-                                role="status"
-                                aria-label="含假设条件提示"
-                              >
-                                <div className="hypothesis-banner-head">
-                                  <AlertTriangle size={14} />
-                                  <strong>
-                                    含假设条件（涉及尚未具备的资质或通道）
-                                  </strong>
-                                </div>
-                                {hypothesisPrereqs.length > 0 && (
-                                  <div className="hypothesis-prereqs">
-                                    <span>需先行落实的前提条件</span>
-                                    <ul>
-                                      {hypothesisPrereqs.map((item, idx) => (
-                                        <li key={idx}>{item}</li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                            {appliedPolicies.length > 0 && (
-                              <div
-                                className="applied-policies-strip"
-                                aria-label="本轮已适用内部口径"
-                              >
-                                {appliedPolicies.map((pol) => (
-                                  <div key={pol.id} className="applied-policy-item">
-                                    <span>已适用内部口径：{pol.title}</span>
-                                    <button
-                                      type="button"
-                                      className="waive-policy-btn"
-                                      disabled={
-                                        busy ||
-                                        (status?.mode === "external" && !disclose)
-                                      }
-                                      onClick={() =>
-                                        void send({
-                                          text: t.question,
-                                          waivedPolicyIds: Array.from(
-                                            new Set([...existingWaived, pol.id]),
-                                          ),
-                                        })
-                                      }
-                                    >
-                                      本轮不适用
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            <SafeMarkdown
-                              text={t.answer}
-                              className="prose-answer"
-                              autoStructure={!turnIsSandbox}
-                            />
-                          </>
-                        )}
-                        <button
-                          className="review-note"
-                          onClick={() => {
-                            selectTurn(t.id)
-                            setRailTab("review")
-                          }}
-                        >
-                          {t.state !== "complete"
-                            ? words[t.state]
-                            : turnIsSandbox
-                              ? t.selected_option_id
-                                ? `已选定 ${t.selected_option_id}`
-                                : "方案比选完成"
-                              : c?.deep_verified
-                                ? "核验完成"
-                                : c
-                                  ? "核验发现提示"
-                                  : words[t.state]}
-                        </button>
-                        {c?.review_notes.map((n) => (
-                          <p className="correction" key={n}>
-                            {n}
-                          </p>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-                <div ref={bottom} />
-              </div>
-              <form
-                className={
-                  "composer studio-composer" +
-                  (composerExpanded ? " is-expanded" : "") +
-                  (composerHeight !== null && !composerExpanded ? " is-resized" : "")
-                }
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void send()
-                }}
-              >
-                <div
-                  className="composer-resizer"
-                  role="separator"
-                  aria-orientation="horizontal"
-                  aria-label="拖动调整输入框高度"
-                  title="上下拖动调整输入框高度，双击恢复自适应"
-                  tabIndex={0}
-                  onPointerDown={startComposerResize}
-                  onDoubleClick={resetComposerSize}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowUp") {
-                      e.preventDefault()
-                      adjustComposerHeight(24)
-                    } else if (e.key === "ArrowDown") {
-                      e.preventDefault()
-                      adjustComposerHeight(-24)
-                    } else if (e.key === "Home" || e.key === "Escape") {
-                      e.preventDefault()
-                      resetComposerSize()
-                    }
-                  }}
+                <button
+                  type="button"
+                  aria-pressed={sessionMode === "design_sandbox"}
+                  disabled={busy || contextBusy}
+                  onClick={() =>
+                    void updateSandboxConfig("design_sandbox", overlay)
+                  }
                 >
-                  <span className="composer-resizer-grip" aria-hidden="true" />
-                </div>
-                {sessionMode === "design_sandbox" && (
-                  <div className="sandbox-bar" aria-label="架构推演边界条件">
-                    <div className="sandbox-bar-head">
-                      <span className="sandbox-bar-title">架构推演边界条件</span>
-                      <button
-                        type="button"
-                        className="composer-guide-toggle"
-                        aria-expanded={showComposerGuide}
-                        onClick={() => setShowComposerGuide((v) => !v)}
-                      >
-                        {showComposerGuide ? (
-                          <>
-                            <ChevronUp size={12} />
-                            <span>收起</span>
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown size={12} />
-                            <span>展开条件</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    {showComposerGuide && (
-                      <>
-                    <div className="sandbox-toggles">
-                      <label className="sandbox-chip">
-                        <input
-                          type="checkbox"
-                          checked={overlay.allow_partner_psp}
-                          disabled={busy}
-                          onChange={() => toggleOverlayFlag("allow_partner_psp")}
-                        />
-                        <span>引入外部持牌机构分段协作</span>
-                      </label>
-                      <label className="sandbox-chip">
-                        <input
-                          type="checkbox"
-                          checked={overlay.allow_bank_va_trust}
-                          disabled={busy}
-                          onChange={() =>
-                            toggleOverlayFlag("allow_bank_va_trust")
-                          }
-                        />
-                        <span>配置合作银行隔离专户 / VA</span>
-                      </label>
-                      <label className="sandbox-chip">
-                        <input
-                          type="checkbox"
-                          checked={overlay.allow_trade_contract_restructure}
-                          disabled={busy}
-                          onChange={() =>
-                            toggleOverlayFlag(
-                              "allow_trade_contract_restructure",
-                            )
-                          }
-                        />
-                        <span>调整合同关系与贸易申报结构</span>
-                      </label>
-                      <label
-                        className="sandbox-chip"
-                        title="默认关闭，即严格在现有持牌范围内设计合作路径；开启后可比选自建持牌方案"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={overlay.allow_hypothetical_licenses}
-                          disabled={busy}
-                          onChange={() =>
-                            toggleOverlayFlag("allow_hypothetical_licenses")
-                          }
-                        />
-                        <span>纳入拟新增牌照假设</span>
-                      </label>
-                    </div>
-                    {overlay.allow_hypothetical_licenses && (
-                      <div className="sandbox-jurs" aria-label="目标假设法域">
-                        <span className="sandbox-jurs-label">目标法域</span>
-                        {PRESET_JURISDICTIONS.map((code) => (
-                          <button
-                            key={code}
-                            type="button"
-                            className={
-                              "jur-pill" +
-                              (overlay.hypothetical_jurisdictions.includes(code)
-                                ? " active"
-                                : "")
-                            }
-                            aria-pressed={overlay.hypothetical_jurisdictions.includes(
-                              code,
-                            )}
-                            disabled={busy}
-                            onClick={() => toggleJurisdiction(code)}
-                          >
-                            {code}
-                          </button>
-                        ))}
-                        {overlay.hypothetical_jurisdictions
-                          .filter(
-                            (c) =>
-                              !(PRESET_JURISDICTIONS as readonly string[]).includes(
-                                c,
-                              ),
-                          )
-                          .map((code) => (
-                            <button
-                              key={code}
-                              type="button"
-                              className="jur-pill active"
-                              aria-pressed={true}
-                              disabled={busy}
-                              onClick={() => toggleJurisdiction(code)}
-                            >
-                              {code} ×
-                            </button>
-                          ))}
-                        <input
-                          type="text"
-                          className="jur-input"
-                          aria-label="自定义法域代码"
-                          placeholder="如 MY/ID"
-                          value={jurDraft}
-                          disabled={busy}
-                          onChange={(e) => setJurDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === ",") {
-                              e.preventDefault()
-                              const code = jurDraft.replace(",", "").trim()
-                              if (code) {
-                                toggleJurisdiction(code)
-                                setJurDraft("")
-                              }
-                            }
-                          }}
-                          onBlur={() => {
-                            const code = jurDraft.trim()
-                            if (code) {
-                              toggleJurisdiction(code)
-                              setJurDraft("")
-                            }
-                          }}
-                        />
-                      </div>
-                    )}
-                      </>
-                    )}
-                  </div>
-                )}
-                {sessionMode === "review" && (
+                  架构沙盒
+                </button>
+              </div>
+              <div className="session-controls">
+                <input
+                  type="search"
+                  className="session-search"
+                  aria-label="搜索历史会话"
+                  placeholder="搜索会话或业务…"
+                  value={sessionQuery}
+                  onChange={(e) => setSessionQuery(e.target.value)}
+                />
+              </div>
+              <div className="session-list">
+                {visibleSessions.map((s) => (
                   <div
+                    key={s.id}
                     className={
-                      "composer-elements-bar" +
-                      (showComposerGuide ? "" : " is-collapsed")
+                      "session-row" + (s.id === active.current ? " selected" : "")
                     }
-                    aria-label="合规预审要素引导"
-                  >
-                    <div className="composer-elements-head">
-                      <span className="composer-elements-label">
-                        预审要素引导：
-                      </span>
-                      {showComposerGuide &&
-                        REVIEW_ELEMENT_CHIPS.map((chip) => {
-                          const covered = chip.detect.test(question)
-                          return (
-                            <button
-                              key={chip.id}
-                              type="button"
-                              disabled={busy}
-                              className={
-                                "element-guide-chip" + (covered ? " covered" : "")
-                              }
-                              title={
-                                covered
-                                  ? `已识别「${chip.label}」要素`
-                                  : `点击插入「${chip.label}」结构提示`
-                              }
-                              onClick={() => {
-                                const sep =
-                                  question.trim() && !question.endsWith("\n")
-                                    ? "\n"
-                                    : ""
-                                input(question + sep + chip.snippet)
-                                composerRef.current?.focus()
-                              }}
-                            >
-                              {covered ? "✓ " : "+ "}
-                              {chip.label}
-                            </button>
-                          )
-                        })}
-                      <button
-                        type="button"
-                        className="composer-guide-toggle"
-                        aria-expanded={showComposerGuide}
-                        onClick={() => setShowComposerGuide((v) => !v)}
-                      >
-                        {showComposerGuide ? (
-                          <>
-                            <ChevronUp size={12} />
-                            <span>收起</span>
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown size={12} />
-                            <span>展开要素</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-                <div className="composer-editor-body">
-                  <textarea
-                    ref={composerRef}
-                    rows={4}
-                    aria-label="输入问题"
-                    style={
-                      composerHeight !== null && !composerExpanded
-                        ? { height: composerHeight }
-                        : undefined
-                    }
-                    placeholder={
-                      sessionMode === "design_sandbox"
-                        ? "描述目标市场、品类、买方付款方式与商户诉求，推演多路径合规架构…（Ctrl+Enter 发送）"
-                        : "描述资金路径，或补充一条事实（可点击上方芯片补全贸易方式、结汇端、货流与拟定动作，Ctrl+Enter 发送）"
-                    }
-                    value={question}
-                    onChange={(e) => input(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (
-                        !e.nativeEvent.isComposing &&
-                        (e.ctrlKey || e.metaKey) &&
-                        e.key === "Enter"
-                      ) {
-                        e.preventDefault()
-                        void send()
-                      }
-                    }}
-                  />
-                  <div className="composer-bar">
-                    <div className="composer-meta">
-                      <DatePicker
-                        variant="compact"
-                        compactLabel="业务发生日"
-                        ariaLabel="业务发生日"
-                        value={date}
-                        onChange={day}
-                      />
-                      {status?.mode === "external" && (
-                        <label className="composer-consent">
-                          <input
-                            type="checkbox"
-                            checked={disclose !== ""}
-                            onChange={(e) =>
-                              void confirmDisclosure(e.target.checked)
-                            }
-                          />
-                          <span>
-                            确认输入已脱敏（不含真实客户名、证件号、账号及保密信息）
-                          </span>
-                        </label>
-                      )}
-                    </div>
-                    <div className="composer-actions">
-                      <button
-                        type="button"
-                        className="composer-expand-btn"
-                        aria-label={composerExpanded ? "收起输入框" : "展开输入框"}
-                        aria-pressed={composerExpanded}
-                        title={composerExpanded ? "恢复默认高度" : "展开更大编辑区"}
-                        onClick={() => setComposerExpanded((prev) => !prev)}
-                      >
-                        {composerExpanded ? (
-                          <Minimize2 size={14} />
-                        ) : (
-                          <Maximize2 size={14} />
-                        )}
-                      </button>
-                      {busy && (
-                        <Button type="button" size="sm" variant="outline" onClick={stop}>
-                          停止
-                        </Button>
-                      )}
-                      <Button
-                        aria-label="发送问题"
-                        title={
-                          status?.mode === "external" && !disclose
-                            ? "请先勾选脱敏确认后再发送"
-                            : "发送问题（Ctrl+Enter）"
-                        }
-                        disabled={
-                          !question.trim() ||
-                          (status?.mode === "external" && !disclose)
-                        }
-                      >
-                        <ArrowUp size={16} />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </form>
-            </section>
-            <aside className="rail studio-rail">
-              <div className="rail-header">
-                <div className="rail-title-row">
-                  <h2>{isSandboxTurn ? "架构沙盒" : "判断与动作"}</h2>
-                  <div
-                    className="rail-tabs"
-                    role="tablist"
-                    aria-label="右栏视图切换"
                   >
                     <button
                       type="button"
-                      role="tab"
-                      id="rail-tab-review"
-                      aria-selected={railTab === "review"}
-                      onClick={() => setRailTab("review")}
+                      className="session-main"
+                      title={s.title}
+                      onClick={() => switchTo(s.id)}
                     >
-                      {isSandboxTurn ? "候选方案" : "判断清单"}
+                      <span className="session-title">{s.title}</span>
+                      {s.corridor_id && <span className="session-space">{businessNames.get(s.corridor_id)}</span>}
                     </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      id="rail-tab-graph"
-                      aria-selected={railTab === "graph"}
-                      onClick={() => setRailTab("graph")}
-                    >
-                      路径拓扑
-                      {(activePreview || turnGraphFixture) && (
-                        <i className="tab-dot" aria-hidden="true" />
-                      )}
-                    </button>
+                    <div className="session-ops">
+                      <button
+                        type="button"
+                        className="session-op"
+                        title="重命名会话"
+                        aria-label={"重命名会话：" + s.title}
+                        onClick={() =>
+                          edit({
+                            title: "重命名会话",
+                            fields: [
+                              {
+                                key: "title",
+                                label: "会话标题（最多 80 字）",
+                                value: s.title,
+                                required: true,
+                              },
+                            ],
+                            save: async (v) => {
+                              await api("sessions/" + s.id, "PATCH", {
+                                title: v.title,
+                              })
+                              await lists(wid)
+                              if (active.current === s.id) {
+                                await refresh(s.id)
+                              }
+                            },
+                          })
+                        }
+                      >
+                        <Pencil size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        className="session-op danger"
+                        title="删除会话"
+                        aria-label={"删除会话：" + s.title}
+                        onClick={() => setDeleteTarget(s)}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-                {turns.length > 1 && (
-                  <CustomSelect
-                    ariaLabel="评审轮次"
-                    value={chosen?.id || ""}
-                    onValueChange={(nextId) => {
-                      selectTurn(nextId)
-                      setPreviewOption(null)
-                      setPreferWorkspaceGraph(false)
-                    }}
-                    options={turns.map((t, i) => ({
-                      value: t.id,
-                      label: `第 ${i + 1} 轮${t.turn_mode === "design_sandbox" ? " [沙盒]" : ""} · ${t.question.slice(0, 12)}${t.question.length > 12 ? "…" : ""}`,
-                    }))}
-                  />
+                ))}
+                {!visibleSessions.length && (
+                  <p className="session-empty">
+                    {sessions.length ? "无匹配历史会话" : "当前机构暂无历史会话"}
+                  </p>
                 )}
               </div>
-              {railTab === "graph" ? (
-                <div
-                  role="tabpanel"
-                  aria-labelledby="rail-tab-graph"
-                  className="rail-graph-panel"
-                >
-                  {activePreview ? (
-                    <>
-                      <div className="preview-banner" role="status">
-                        <div className="preview-banner-text">
-                          <strong>
-                            沙盒方案草图预览（未写入正式档案）
-                          </strong>
-                          <span>
-                            {activePreview.option_id} · {activePreview.title}
-                            （实线＝已建档，虚线＝拟接入）
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          className="preview-back-btn"
-                          onClick={() => setPreviewOption(null)}
-                        >
-                          返回实时拓扑
-                        </button>
-                      </div>
-                      <div
-                        className={
-                          railGraphWide
-                            ? "rail-graph-wrap tall"
-                            : "rail-graph-wrap"
-                        }
-                      >
-                        <Graph
-                          key={`preview:${chosen!.id}:${activePreview.option_id}`}
-                          id={`preview:${chosen!.id}:${activePreview.option_id}`}
-                          fixture={buildPreviewFixture(activePreview)}
-                          persistLayout={false}
-                          expanded={railGraphWide}
-                          toggle={() => setRailGraphWide((v) => !v)}
-                          detail={setGraphDetail}
-                        />
-                      </div>
-                    </>
-                  ) : !preferWorkspaceGraph &&
-                    turnGraphFixture &&
-                    turnGraphFixture.nodes.length > 0 ? (
-                    <>
-                      <div className="preview-banner live-turn" role="status">
-                        <div className="preview-banner-text">
-                          <strong>
-                            当前对话实时路径草图（未写入正式档案）
-                          </strong>
-                          <span>实线＝已建档主体，虚线＝对话提及未入档主体</span>
-                        </div>
-                        {workspaceGraph.nodes.length > 0 && (
-                          <button
-                            type="button"
-                            className="preview-back-btn"
-                            onClick={() => setPreferWorkspaceGraph(true)}
-                          >
-                            查看机构档案拓扑
-                          </button>
-                        )}
-                      </div>
-                      <div
-                        className={
-                          railGraphWide
-                            ? "rail-graph-wrap tall"
-                            : "rail-graph-wrap"
-                        }
-                      >
-                        <Graph
-                          key={
-                            `turn:${chosen?.id || "live"}:` +
-                            turnGraphFixture.nodes.map((n) => n.id).join() +
-                            turnGraphFixture.links.map((l) => l.id).join()
+            </aside>
+          )}
+          {needsOnboarding && page !== "机构档案与知识" ? (
+            <main className="pages">
+              <OnboardingWizard
+                workspace={currentSpace!}
+                modelStatus={status}
+                onOpenModelDialog={() => open(true)}
+                onCompleted={async (res) => {
+                  await lists(currentSpace!.id)
+                  await reloadWorkspace()
+                  setNotice(`机构档案已启用（${res.display_label}）`)
+                  view("工作台")
+                }}
+              />
+            </main>
+          ) : page === "工作台" ? (
+            <main className="workspace">
+              <section className="conversation">
+                <div className="thread-head">
+                  <div className="thread-head-main">
+                    <h1>
+                      {sessions.find((s) => s.id === active.current)?.title ||
+                        (sessionMode === "design_sandbox"
+                          ? "多方案架构设计沙盒"
+                          : "一句话快问")}
+                    </h1>
+                  </div>
+                  {wid && (
+                    <label className="business-binding">
+                      关联业务
+                      <select aria-label="关联业务" value={data?.session.corridor_id || ""}
+                        disabled={busy || contextBusy}
+                        onChange={(e) => {
+                          const id = e.target.value
+                          if (id === "new") {
+                            edit(newBusiness(wid, records, async (cid) => {
+                              await patchContext({ corridor_id: cid })
+                            }))
+                          } else {
+                            void patchContext({ corridor_id: id || null }).catch((e) => fail(errText(e)))
                           }
-                          id={`turn:${chosen?.id || "live"}`}
-                          fixture={turnGraphFixture}
-                          persistLayout={false}
-                          expanded={railGraphWide}
-                          toggle={() => setRailGraphWide((v) => !v)}
-                          detail={setGraphDetail}
-                        />
-                      </div>
-                    </>
-                  ) : workspaceGraph.nodes.length > 0 ? (
-                    <>
-                      {turnGraphFixture && turnGraphFixture.nodes.length > 0 && (
-                        <div className="preview-banner" role="status">
-                          <div className="preview-banner-text">
-                            <strong>当前为机构档案已入账拓扑</strong>
-                          </div>
-                          <button
-                            type="button"
-                            className="preview-back-btn"
-                            onClick={() => setPreferWorkspaceGraph(false)}
-                          >
-                            切回当轮实时路径草图
-                          </button>
-                        </div>
-                      )}
-                      <div
-                        className={
-                          railGraphWide
-                            ? "rail-graph-wrap tall"
-                            : "rail-graph-wrap"
-                        }
-                      >
-                        <Graph
-                          key={
-                            wid +
-                            workspaceGraph.nodes.map((n) => n.id).join() +
-                            workspaceGraph.links.map((l) => l.id).join()
-                          }
-                          id={wid || "workspace"}
-                          fixture={workspaceGraph}
-                          expanded={railGraphWide}
-                          toggle={() => setRailGraphWide((v) => !v)}
-                          detail={setGraphDetail}
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <p className="subtle rail-empty">
-                      发送交易路径描述后，此处将自动绘制本轮资金与货物流拓扑草图。
-                    </p>
+                        }}>
+                        <option value="">不绑定 / 临时快问</option>
+                        {records.corridors?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                        <option value="new">+ 新建业务</option>
+                      </select>
+                    </label>
                   )}
                 </div>
-              ) : (
-                <div role="tabpanel" aria-labelledby="rail-tab-review">
-                  {chosen?.state === "reviewing" &&
-                  !(isSandboxTurn
-                    ? candidateOptions.length > 0
-                    : cards?.assessment_issues.length ||
-                      cards?.final_answer) ? (
-                    <section
-                      className="rail-skeleton-wrap"
-                      aria-busy="true"
-                      aria-label="正在生成判断与动作清单"
-                    >
-                      <p className="skeleton-status" role="status">
-                        {isSandboxTurn
-                          ? "正在生成候选架构方案与落地前提…"
-                          : "正在生成判断与可执行动作清单…"}
-                      </p>
-                      <div className="rail-skeleton-card" aria-hidden="true">
-                        <span className="sk-pill" />
-                        <span className="sk-bar w-100" />
-                        <span className="sk-bar w-72" />
-                      </div>
-                      <div className="rail-skeleton-card" aria-hidden="true">
-                        <span className="sk-pill" />
-                        <span className="sk-bar w-88" />
-                        <span className="sk-bar w-60" />
-                      </div>
-                    </section>
-                  ) : isSandboxTurn ? (
-                    <section>
-                      <div className="rail-sec-head">
-                        <h3>候选架构方案</h3>
-                        {!!candidateOptions.length && (
-                          <span className="count">{candidateOptions.length}</span>
-                        )}
-                      </div>
-                      {!candidateOptions.length && (
-                        <p className="subtle rail-empty">
-                          {chosen?.state === "streaming"
-                            ? "阶段一拆解完成后自动生成候选方案…"
-                            : "暂无可用候选架构方案"}
-                        </p>
-                      )}
-                      {candidateOptions.slice(0, 3).map((opt) => {
-                        const isSelected =
-                          chosen?.selected_option_id === opt.option_id
-                        const otherSelected =
-                          Boolean(chosen?.selected_option_id) && !isSelected
-                        return (
-                          <article
-                            key={opt.option_id}
-                            className={
-                              "option-card" +
-                              (opt.recommended ? " recommended" : "") +
-                              (isSelected ? " chosen" : "")
-                            }
-                            data-option-id={opt.option_id}
+                {notice && (
+                  <div className="sandbox-notice" role="status">
+                    <CheckCircle2 size={14} />
+                    <span>{notice}</span>
+                    <button type="button" onClick={() => setNotice("")}>
+                      知道了
+                    </button>
+                  </div>
+                )}
+                <div className="transcript">
+                  {!turns.length && (
+                    <div className="quick-empty">
+                      {status &&
+                        (!status.configured ||
+                          (status.mode === "external" && !status.masked_key)) && (
+                          <section
+                            className="onboarding-card"
+                            aria-label="系统初始化引导"
                           >
-                            <div className="option-head">
-                              <span className="option-code">
-                                {opt.option_id}
-                              </span>
-                              {opt.recommended && (
-                                <span className="option-rec">推荐</span>
-                              )}
-                              <strong className="option-title">
-                                {opt.title}
-                              </strong>
-                            </div>
-                            <div className="option-badges">
-                              <span
-                                className={"posture-badge " + opt.legal_posture}
-                              >
-                                {words[opt.legal_posture] || opt.legal_posture}
-                              </span>
-                              <span
-                                className={
-                                  "viability-badge " + opt.channel_viability
-                                }
-                              >
-                                {words[opt.channel_viability] ||
-                                  opt.channel_viability}
-                              </span>
-                            </div>
-                            <p className="option-risk">{opt.psp_risk_summary}</p>
-                            {!!opt.key_prerequisites.length && (
-                              <ul className="option-prereqs">
-                                {opt.key_prerequisites.slice(0, 4).map((p, i) => (
-                                  <li key={i}>{p}</li>
-                                ))}
-                              </ul>
-                            )}
-                            <div className="option-actions">
+                            <div className="onboarding-head">
+                              <h2>系统初始化引导</h2>
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="outline"
-                                disabled={!opt.preview_topology?.nodes?.length}
-                                onClick={() => {
-                                  if (!chosen) return
-                                  setPreviewOption({
-                                    turnId: chosen.id,
-                                    option: opt,
-                                  })
-                                  setRailTab("graph")
-                                }}
+                                onClick={() => open(true)}
                               >
-                                <GitBranch size={13} />
-                                预览路径草图
+                                配置模型连接
                               </Button>
-                              {isSelected ? (
-                                <span className="option-selected-tag">
-                                  <Check size={12} />
-                                  已选定并生成待审提议
-                                </span>
-                              ) : (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled={
-                                    otherSelected ||
-                                    chosen?.state !== "complete" ||
-                                    selectingOptionId !== ""
-                                  }
-                                  onClick={() =>
-                                    chosen &&
-                                    void selectCandidateOption(chosen.id, opt)
-                                  }
-                                >
-                                  <Layers size={13} />
-                                  {selectingOptionId === opt.option_id
-                                    ? "转入中…"
-                                    : "选定此方案深入核验"}
-                                </Button>
-                              )}
                             </div>
-                          </article>
-                        )
-                      })}
-                    </section>
-                  ) : (
-                    <section>
-                      <div className="rail-sec-head">
-                        <h3>判断与动作清单</h3>
-                        {((cards?.assessment_issues.length || 0) +
-                          proposals.length) > 0 && (
-                          <span className="count">
-                            {(cards?.assessment_issues.length || 0) +
-                              proposals.length}
-                          </span>
+                            <p>先配置模型连接。使用外部模型时，仅可发送已脱敏的内容。</p>
+                          </section>
                         )}
+                      <div className="quick-empty-head">
+                        <SquarePen />
+                        <h2>
+                          {sessionMode === "design_sandbox"
+                            ? "输入业务场景，推演多路径合规架构"
+                            : "选择典型场景或直接输入待核业务问题"}
+                        </h2>
                       </div>
-                      {proposals.map((p) => {
-                        const route =
-                          (p.proposal_route as ProposalRoute) || "planned_todo"
-                        const meta =
-                          PROPOSAL_ROUTE_LABELS[route] ||
-                          PROPOSAL_ROUTE_LABELS.planned_todo
-                        return (
-                          <article key={p.id} className="proposal-card highlight">
-                            <div className="proposal-head">
-                              <span className="proposal-pill">{meta.pill}</span>
-                            </div>
-                            {JSON.parse(p.package_json).objects.map(
-                              (o: { ref: string; kind: string; fields: Row }) => (
-                                <p key={o.ref}>
-                                  {formatProposalObject(o.fields)}
-                                </p>
-                              ),
-                            )}
-                            <div className="proposal-actions">
-                              <Button
-                                size="sm"
-                                onClick={() => void handleProposalConfirm(p)}
-                              >
-                                {meta.button}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  action("proposals/" + p.id + "/ignore")
+                      <div
+                        className="example-grid"
+                        aria-label="典型业务场景示例"
+                      >
+                        {EXAMPLE_SCENARIOS.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className="example-card"
+                            disabled={busy || contextBusy}
+                            onClick={() => {
+                              void updateSandboxConfig(item.mode, overlay)
+                              input(item.prompt)
+                              composerRef.current?.focus()
+                            }}
+                          >
+                            <div className="example-card-head">
+                              <strong>{item.title}</strong>
+                              <span
+                                className={
+                                  "example-mode-tag " + item.mode
                                 }
                               >
-                                忽略
-                              </Button>
+                                {words[item.mode]}
+                              </span>
                             </div>
-                          </article>
-                        )
-                      })}
-                      {!cards?.assessment_issues.length && !proposals.length && (
-                        <p className="subtle rail-empty">
-                          {chosen?.state === "streaming"
-                            ? "等待阶段一事实拆解完成…"
-                            : "发送业务问题后，此处呈现可执行动作清单。"}
-                        </p>
-                      )}
-                      {cards?.assessment_issues
-                        .slice(0, 3)
-                        .map((i, n) => renderIssue(i, n))}
-                      {(cards?.assessment_issues.length || 0) > 3 && (
-                        <details className="rail-minor">
-                          <summary>
-                            其余 {(cards?.assessment_issues.length || 0) - 3}{" "}
-                            项次要核对
-                          </summary>
-                          {cards?.assessment_issues
-                            .slice(3)
-                            .map((i, offset) => renderIssue(i, offset + 3))}
-                        </details>
-                      )}
-                      {chosen?.state === "complete" && cards && (
-                        <Button
-                          variant="outline"
-                          className="promote-btn"
-                          onClick={() => {
-                            if (!data?.session.workspace_id) {
-                              fail("请先在顶栏选择或新建机构档案")
-                              return
-                            }
-                            const entities = items(
-                              (records.entities || []).filter(
-                                (e) => Number(e.is_active ?? 1) === 1,
-                              ),
-                            )
-                            if (
-                              cards.assessment_issues.length &&
-                              !entities.length
-                            ) {
-                              fail("请先在机构档案页添加主体")
-                              return
-                            }
-                            edit({
-                              title: "转入正式评估定稿",
-                              fields: cards.assessment_issues.map((i, n) => ({
-                                key: String(n),
-                                label: i.summary + " · 承受主体",
-                                required: true,
-                                options: entities,
-                                value:
-                                  entities.length === 1 ? entities[0][0] : "",
-                              })),
-                              save: async (v) => {
-                                const r = await api<{ id: string }>(
-                                  "turns/" + chosen.id + "/promote",
-                                  "POST",
-                                  {
-                                    entity_ids: cards.assessment_issues.map(
-                                      (_, n) => v[String(n)],
-                                    ),
-                                  },
-                                )
-                                assessment(r.id)
-                                view("定稿与待办")
-                              },
-                            })
-                          }}
-                        >
-                          转入正式评估定稿
-                        </Button>
-                      )}
-                    </section>
-                  )}
-                  {chosenConfidential ? (
-                    <section
-                      className="str-confidential-card"
-                      role="alert"
-                      aria-label="涉疑事项保密限制"
-                    >
-                      <div className="str-card-head">
-                        <ShieldAlert size={15} />
-                        <h3>涉疑事项保密限制</h3>
-                      </div>
-                      <p>
-                        当前讨论涉及可疑交易报告或协助调查事项。依据法定保密与禁止通风报信要求，本轮不生成对客沟通提示，请勿向客户披露核查原因。
-                      </p>
-                    </section>
-                  ) : (
-                    (cards?.client_advisories.length || 0) > 0 && (
-                      <section className="client-advisory-sec">
-                        <div className="rail-sec-head">
-                          <h3>对客沟通提示</h3>
-                          <button
-                            type="button"
-                            className="copy-btn"
-                            onClick={() =>
-                              void copyContent(
-                                "advisory:" + (chosen?.id || ""),
-                                formatClientAdvisories(cards!.client_advisories),
-                              )
-                            }
-                          >
-                            {copiedKey === "advisory:" + (chosen?.id || "") ? (
-                              <>
-                                <Check size={12} />
-                                已复制
-                              </>
-                            ) : (
-                              <>
-                                <Copy size={12} />
-                                复制对客提示
-                              </>
-                            )}
+                            <p>{item.summary}</p>
                           </button>
-                        </div>
-                        {cards!.client_advisories.map((a, i) => (
-                          <article key={i} className="advisory-card">
-                            <b>{a.summary}</b>
-                            <p>{a.merchant_impact}</p>
-                            <p className="advisory-adj">
-                              建议：{a.suggested_client_adjustment}
-                            </p>
-                          </article>
                         ))}
-                      </section>
-                    )
+                      </div>
+                    </div>
                   )}
+                  {turns.map((t) => (
+                    <TurnAnswer key={t.id} t={t} send={send} copiedKey={copiedKey} copyContent={copyContent}
+                      canReassess={!busy && !contextBusy && (status?.mode !== "external" || !!disclose)}
+                      inspect={(id) => { selectTurn(id); setRailTab("review") }} />
+                  ))}
+                  <div ref={bottom} />
                 </div>
-              )}
-            </aside>
-          </main>
-        ) : (
-          <main className="pages">
-            {page === "档案" ? (
-              <Archive
-                key={wid}
-                wid={wid}
-                workspace={currentSpace}
-                records={records}
-                refresh={async () =>
-                  archive(await api("workspaces/" + wid + "/records"))
-                }
-                onWorkspaceChanged={async () => {
-                  await lists(wid)
-                }}
-              />
-            ) : (
-              <SectionViews
-                key={page + wid + aid}
-                title={page === "法规库" ? "法规与口径" : "定稿与待办"}
-                labels={
-                  page === "定稿与待办"
-                    ? ["评估定稿与待办", "变更冲击排查"]
-                    : ["公开法规与标准", "机构私有口径"]
-                }
-              >
-                {page === "法规库" ? <Library /> : wid ? (
-                <Assessments
-                  wid={wid}
-                  initial={aid}
-                  records={records}
-                />
-                ) : <p className="empty">请先新建或选择机构档案。</p>}
-                {!wid ? <p className="empty">请先新建或选择机构档案。</p> : page === "法规库"
-                  ? <PrivateKnowledge wid={wid} records={records} />
-                  : <RegWatch wid={wid} records={records} />}
-              </SectionViews>
-            )}
-          </main>
-        )}
+                <WorkbenchComposer {...{ composerRef, question, input, date, day, sessionMode, overlay,
+                  updateSandboxConfig, status, disclose, confirmDisclosure, busy, stop, send, saving: contextBusy }} />
+              </section>
+              <WorkbenchRail key={active.current} {...{ turns, data, wid, records, selected, selectTurn,
+                railTab, setRailTab, selectingOptionId, selectCandidateOption, copiedKey, copyContent,
+                handleProposalConfirm, action, edit, fail, openAssessment }}
+                busy={busy || contextBusy}
+                onDecide={(id, i) => { reasonText(""); chooseDecision({ id, i }) }}>
+                {wid && <WorkingBrief entries={data?.session.working_brief || []}
+                  disabled={busy || contextBusy} edit={edit}
+                  save={(working_brief) => patchContext({ working_brief })} />}
+              </WorkbenchRail>
+            </main>
+          ) : page === "机构档案与知识" ? (
+            <main className="pages lifecycle-page">
+              <Archive key={wid} wid={needsOnboarding ? "" : wid} workspace={currentSpace} records={records}
+                initial={archiveTab} focusKnowledge={focusKnowledge} refresh={reloadWorkspace}
+                onWorkspaceChanged={async () => { await lists(wid) }} />
+            </main>
+          ) : !wid ? (
+            <main className="pages"><p className="empty">请先在顶栏切换或新建机构档案。</p></main>
+          ) : page === "业务与评估" ? (
+            <BusinessHubPage key={wid} wid={wid} records={records} refresh={reloadWorkspace}
+              selection={business} select={selectBusiness} openSession={continueBusiness}
+              openInbox={(cid, kind, id) => {
+                navigate("待办与复核")
+                setInboxFilter({ cid, kind, id })
+              }} />
+          ) : (
+            <InboxReviewPage key={wid} wid={wid} records={records} inbox={inbox}
+              initial={inboxFilter} refresh={reloadWorkspace} openSession={switchTo}
+              openBusiness={(cid, controls) => {
+                selectBusiness({ cid, tab: controls ? "适用控制与抽样" : "会话与未决事项" })
+                navigate("业务与评估")
+              }}
+              openAssessment={(aid) => { void openAssessment(aid).catch((e) => fail(errText(e))) }}
+              openArchive={(knowledge) => {
+                navigate("机构档案与知识")
+                setArchiveTab(knowledge ? "knowledge" : "profile")
+                setFocusKnowledge(knowledge)
+              }} />
+          )}
+        </Suspense>
       </div>
       {error && (
         <div role="alert" className="studio-error">
@@ -2976,22 +1136,9 @@ export function App() {
             setProposalDiff(null)
             setNotice(`已更新机构档案并生成快照：${res.display_label}`)
             await refresh(active.current)
-            archive(await api("workspaces/" + wid + "/records"))
           }}
           close={() => setProposalDiff(null)}
         />
-      )}
-      {graphDetail && (
-        <Modal title={graphDetail.title} close={() => setGraphDetail(null)}>
-          <dl className="detail-list">
-            {graphDetail.records.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Modal>
       )}
       {deleteTarget && (
         <Modal title="确认删除会话" close={() => setDeleteTarget(null)}>
@@ -3041,25 +1188,6 @@ export function App() {
           </div>
         </Modal>
       )}
-    </div>
-  )
-}
-
-function SectionViews({ title, labels, children }: {
-  title: string
-  labels: [string, string]
-  children: [React.ReactNode, React.ReactNode]
-}) {
-  const [tab, select] = useState(0)
-  return (
-    <div className="document governance">
-      <h1>{title}</h1>
-      <div className="gov-tabs" role="group" aria-label={title + "视图"}>
-        {labels.map((label, i) => (
-          <button key={label} aria-pressed={i === tab} onClick={() => select(i)}>{label}</button>
-        ))}
-      </div>
-      {children[tab]}
     </div>
   )
 }

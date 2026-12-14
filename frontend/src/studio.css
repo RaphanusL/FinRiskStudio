@@ -1707,8 +1707,8 @@
 }
 .example-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
   width: 100%;
 }
 @media (max-width: 1120px) {
@@ -1721,9 +1721,10 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 12px 13px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  padding: 13px 2px;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
   background: #fff;
   text-align: left;
   transition: border-color 120ms ease, background 120ms ease;
@@ -1838,32 +1839,6 @@
 .space-menu-pop button:hover {
   background: var(--stone-deep);
   color: var(--ink);
-}
-
-.thread-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.archive-entry-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--muted-ink);
-  font-size: 12.5px;
-  font-weight: 550;
-  white-space: nowrap;
-  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
-}
-.archive-entry-btn:hover {
-  background: #fff;
-  color: var(--ink);
-  border-color: #c8c0b4;
 }
 
 /* Composer compact date trigger */
@@ -3028,7 +3003,7 @@
   margin-left: auto;
 }
 
-/* Dual-Partition Archive */
+/* Workspace profile */
 .archive-head {
   display: flex;
   align-items: flex-end;
@@ -3358,12 +3333,6 @@
   color: var(--muted-ink);
   font-size: 11.5px;
   font-weight: 550;
-}
-.cap-state-btn.selected.verified_effective {
-  background: #e6f3ec;
-  border-color: #92c4ad;
-  color: #1c5c45;
-  font-weight: 650;
 }
 .cap-state-btn.selected.live_unverified {
   background: #edf3fa;
@@ -4479,4 +4448,170 @@
   .snapshot-history-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Business lifecycle */
+.shell .topbar { gap: clamp(14px, 2.2vw, 36px); }
+.topbar nav { gap: clamp(7px, 1.25vw, 18px); flex-shrink: 0; }
+.topbar nav button { white-space: nowrap; }
+.topbar-right { min-width: 0; }
+.topbar-right .studio-endpoint { max-width: 16vw; }
+.studio-endpoint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-count {
+  padding: 0 6px;
+  border-radius: 8px;
+  color: var(--brick);
+  background: #f8eee9;
+  font-size: 12px;
+}
+.sidebar .mode-toggle { display: flex; margin: 12px 0; }
+.sidebar .mode-toggle button { flex: 1; padding: 5px 2px; }
+.shell .workspace { grid-template-columns: minmax(0, 1fr) clamp(338px, 29vw, 440px); }
+.workspace .conversation { box-shadow: none; border-radius: 6px; }
+.conversation .studio-composer { box-shadow: none; }
+.conversation .thread-head { align-items: center; padding: 15px 20px; }
+.thread-head .thread-head-main { flex: 1 1 100px; }
+.thread-head h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.business-binding { display: flex; gap: 8px; align-items: center; color: var(--muted-ink); font-size: 13px; }
+.business-binding select, .inbox-tools select {
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  max-width: clamp(144px, 14vw, 240px);
+  text-overflow: ellipsis;
+}
+.verdict-line { display: flex; gap: 6px 16px; align-items: baseline; flex-wrap: wrap; margin: 14px 0 8px; }
+.verdict-line strong { font-size: 16px; font-weight: 650; }
+.verdict-line span { color: var(--muted-ink); font-size: 13px; }
+.verdict-body { line-height: 1.75; overflow-wrap: anywhere; }
+.verdict-body ul { padding-left: 22px; list-style: disc; margin: 10px 0; }
+.verdict-body summary { font-size: 13px; color: var(--pine); }
+.pending-proposals h2 { font-size: 16px; }
+.studio-rail .pending-proposals { margin: 0; padding-top: 0; border-top: 0; }
+.studio-rail .proposal-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.studio-rail article:is(.proposal-card,.issue-card,.option-card,.advisory-card) {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  margin: 0;
+  box-shadow: none;
+  padding: 13px 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.studio-rail .pending-proposals > article:last-child { border-bottom: 0; padding-bottom: 0; }
+.studio-rail .working-brief { margin: 0 0 16px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+.working-brief summary span { color: var(--muted-ink); margin-left: 6px; font-weight: 400; }
+.working-brief > div { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.working-brief p { margin: 4px 0; }
+.working-brief > button { margin: 10px 0 4px; }
+.inline-action { color: var(--pine); font-size: 13px; font-weight: 550; text-align: left; }
+.inline-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+.inline-action:disabled { color: var(--muted-ink); }
+
+.business-hub { flex: 1; min-width: 0; display: grid; grid-template-columns: clamp(220px, 18vw, 290px) minmax(0, 1fr); }
+.business-list { display: flex; flex-direction: column; min-height: 0; gap: 16px; padding: 22px 14px 16px; border-right: 1px solid var(--line); }
+.business-options { overflow-y: auto; flex: 1; }
+.business-options button, .business-list .unbound {
+  display: block;
+  width: 100%;
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.business-options button:hover, .business-list .unbound:hover { background: var(--stone-deep); }
+.business-list button[aria-pressed="true"] { background: white; color: var(--pine); }
+.business-list .unbound { border-top: 1px solid var(--line); border-bottom: none; font-size: 13px; }
+.business-list small, .business-row small { display: block; font-size: 12px; color: var(--muted-ink); margin-top: 5px; }
+.business-main, .lifecycle-page { background: var(--paper); min-width: 0; overflow: auto; }
+.lifecycle-page .document, .business-main {
+  margin: 0 auto;
+  width: 100%;
+  padding: 24px clamp(20px, 2.5vw, 46px) 48px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.business-main { max-width: 1580px; overflow-wrap: anywhere; }
+.business-main h1, .lifecycle-page h1 { font: 650 22px/1.4 var(--ui-face); margin: 0; }
+.business-main h2, .lifecycle-page h2 { font: 620 16px/1.5 var(--ui-face); }
+.business-main > .gov-heading:first-child, .inbox-page > .gov-heading:first-child { margin-top: 0; }
+.business-main .subtle { color: var(--muted-ink); font-size: 13px; }
+.business-lines { font-size: 13.5px; margin: 18px 0 22px; border-top: 1px solid var(--line); }
+.business-lines > div { display: grid; grid-template-columns: 164px minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.business-lines dt, .business-lines dd { padding: 10px 12px; margin: 0; }
+.business-lines dt { color: var(--muted-ink); background: var(--stone); }
+.business-lines dd { background: white; }
+.business-graph { margin-top: 20px; }
+.studio-graph.business-graph:not(.tall) .graph-box { height: clamp(208px, 25vh, 310px); }
+.business-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); padding: 12px 0; }
+.business-row + h2 { margin-top: 26px; }
+.business-row > :last-child { flex-shrink: 0; }
+.section-tabs, .archive-page .partition-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0 clamp(16px, 2vw, 34px);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  margin-bottom: 16px;
+}
+.section-tabs button, .archive-page .partition-tabs button {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted-ink);
+  padding: 10px 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.section-tabs button[aria-selected="true"], .section-tabs button[aria-pressed="true"],
+.archive-page .partition-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: none;
+  background: transparent;
+}
+.section-tabs span { color: var(--muted-ink); margin-left: 3px; }
+.inbox-tools { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; min-width: 0; }
+.inbox-page tr[aria-current] { background: #fbf4e8; }
+.gov-table td .overdue, .gov-table td .attention, .business-hub .attention { color: var(--brick); font-weight: 550; }
+.governance .gov-table { background: white; border-radius: 2px; }
+.governance .gov-table table { table-layout: fixed; }
+.governance .gov-table th, .governance .gov-table td { min-width: 0; white-space: normal; }
+.governance .gov-table .gov-actions { gap: 4px 12px; }
+.governance .gov-table .gov-actions button { padding: 2px 0; text-align: left; }
+.governance .gov-select select { width: 100%; text-overflow: ellipsis; }
+.archive-page .archive-head { align-items: stretch; flex-direction: column; gap: 10px; }
+.archive-page .partition-tabs { margin: 0; }
+.archive-page .partition-toolbar, .archive-page .risk-panel-card { background: transparent; border: 0; padding: 0; border-radius: 0; }
+.archive-page .risk-top-grid { gap: 32px; padding: 10px 0 18px; border-bottom: 1px solid var(--line); }
+.archive-page .risk-panel-card + .risk-panel-card { padding-left: 24px; border-left: 1px solid var(--line); }
+.archive-page .snapshot-badge, .archive-page .lock-pill, .studio-rail .option-rec, .example-card .example-mode-tag,
+.archive-page .active-pill.active, .archive-page .boundary-pill-inline, .archive-page .status-tag:is(.neutral, .ok),
+.archive-page .party-status-badge:is(.neutral, .ok), .archive-page .channel-status-pill:is(.primary_active, .verified_standby),
+.archive-page .article-status.in_force, .archive-page .article-jur, .studio-rail .option-selected-tag,
+.inbox-page .status-pill:is(.closed, .false_positive_dismissed), .studio-rail .rail-sec-head .count,
+.stage1-fold .stage1-fold-tag, .gate-badge.routine_check, .turn-mode-pill, .issue-recorded-pill {
+  background: none;
+  color: var(--muted-ink);
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+@media (max-width: 1240px) {
+  .shell .topbar { gap: 12px; padding: 0 15px; }
+  .shell .sidebar { flex-basis: 186px; }
+  .shell .workspace { grid-template-columns: minmax(0, 1fr) 326px; }
+  .topbar nav button { padding-inline: 4px; }
+  .topbar .org-capsule-label { max-width: 12vw; }
+  .studio-rail { padding: 16px; }
+  .archive-page .risk-top-grid { grid-template-columns: 1fr; }
+  .archive-page .risk-panel-card + .risk-panel-card { padding-left: 0; border: 0; }
 }
